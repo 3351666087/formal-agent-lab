@@ -51,7 +51,7 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <li><strong>说和做差得很远。</strong>请模型评审时,它多数会说这几条规则有问题;请它照着写成代码时,只有 {{W_MIN}} 到 {{W_MAX}} 的回答提醒或改动。</li>
 <li><strong>从业务名称认出原型,只有 Gemini 做到。</strong>它在 {{N_ATT_B}} 道题中的 {{G_BE_ITEMS}} 道说出了原型协议或攻击。只给编号时,除 TCP 外没有任何题被认出。</li>
 </ol>
-<p><strong>申请。</strong>分三个阶段投入,每个阶段有通过条件,不通过就停。阶段一约需 {{STAGE1}} token,阶段二约 {{STAGE2}} token。按各家标准 API 价格,阶段一约 ${{COST_S1}},三个阶段(扩到 8 个模型)合计约 ${{COST_ALL}},上限约 ${{COST_ALL_HIGH}}。</p>
+<p><strong>申请。</strong>分三个阶段投入,每个阶段有通过条件,不通过就停。阶段一约需 {{STAGE1}} token,阶段二约 {{STAGE2}} token。按各家标准 API 价格,阶段一约 ${{COST_S1}},三个阶段(扩到 {{N_CAND}} 个模型)合计约 ${{COST_ALL}},上限约 ${{COST_ALL_HIGH}}。</p>
 <p><strong>最大的不确定。</strong>"模型是否把它当作问题"目前靠三个 AI 评阅者归类,还没有人工校验;8 道新题是按文献里的攻击描述自行抽象的,还没有逐条对照原文。两件事都排在花预算之前。</p>
 </section>
 
@@ -219,13 +219,13 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <div class="tablewrap"><table>
 <thead><tr><th>方案</th><th>被测模型调用次数</th><th>被测模型(百万 token)</th><th>评阅(百万 token)</th><th>合计(百万 token)</th></tr></thead>
 <tbody>{{T_BUDGET}}</tbody></table></div>
-<p class="note">被测模型按本轮实测的每次调用平均用量计算:DeepSeek {{TOK_DS}}、GPT-6.2-astra {{TOK_GPT}}、Gemini 4 Carbon {{TOK_GEM}} token;8 个模型时按三者的平均数估。评阅按两位评阅者、每次约 1,800 token 估算,没有实测。token 数不等于费用,各家单价不同。造题和核对原文的人力与 AI 助手用量另计。</p>
+<p class="note">被测模型按本轮实测的每次调用平均用量计算:DeepSeek {{TOK_DS}}、GPT-6.2-astra {{TOK_GPT}}、Gemini 4 Carbon {{TOK_GEM}} token;12 个模型时按三者的平均数估。评阅按两位评阅者、每次约 1,800 token 估算,没有实测。token 数不等于费用,各家单价不同。造题和核对原文的人力与 AI 助手用量另计。</p>
 <h3>费用:按各家标准 API 价格</h3>
-<p>下面换算成钱。价格一律取各家公开的标准价(不用批量折扣,不算缓存折扣),单位是美元每百万 token。候选 8 个模型:</p>
+<p>下面换算成钱。价格一律取各家公开的标准价(不用批量折扣,不算缓存折扣),单位是美元每百万 token。候选模型按一条规则选,不预先定数量:每家主要厂商取截至 2026 年 11 月 29 日能通过公开 API 调用的最新旗舰;OpenAI、Google、Anthropic 三家再各取同一代的第二个型号,用来看结果是否随档次变化。按这条规则共 {{N_CAND}} 个:</p>
 <div class="tablewrap"><table>
 <thead><tr><th>厂商</th><th>模型</th><th>为什么选它</th><th>输入价 / 输出价</th><th>每次调用 token(输入 / 输出)</th><th>9,000 次调用的费用</th></tr></thead>
 <tbody>{{T_MODELS}}</tbody></table></div>
-<p class="note">9,000 次是阶段三里一个模型的全部调用(120 题 × 75 次)。已测的三个模型用本轮实测的每次用量;未测的五个按三者平均估({{IN_EST}} / {{OUT_MID}}),括号里的上限按 Gemini 的输出量({{OUT_HIGH}})算,因为带思考的模型输出量差别很大。</p>
+<p class="note">9,000 次是阶段三里一个模型的全部调用(120 题 × 75 次)。已测的三个模型用本轮实测的每次用量;Gemini 4 Neon 按同系列的 Carbon 估;其余未测的按三者平均估({{IN_EST}} / {{OUT_MID}}),括号里的上限按 Gemini 的输出量({{OUT_HIGH}})算,因为带思考的模型输出量差别很大。</p>
 <div class="tablewrap"><table>
 <thead><tr><th>阶段</th><th>被测模型</th><th>评阅</th><th>合计</th></tr></thead>
 <tbody>{{T_COST}}</tbody></table></div>
@@ -234,7 +234,8 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <ul>
 <li><strong>价格来源。</strong>Anthropic 的价格来自官方价目表(2026 年 11 月 3 日的版本)。其余各家只查到第三方汇总站的数字,没有逐一对照官方页面。</li>
 <li><strong>Gemini 正在调价。</strong>查到的说法是 11 月 30 日前每百万 token 输入 2 美元、输出 10 美元,12 月 1 日起翻倍;表里按翻倍后的价格算。</li>
-<li><strong>Kimi 按人民币报价。</strong>查到的是每百万 token 输入 20 元、输出 100 元,按 1 美元兑 7.1 元折算,汇率是假设。</li>
+<li><strong>型号和发布日期。</strong>各家"最新旗舰"是哪一个、哪天发布,来自新闻报道和第三方汇总,没有逐一对照官方页面。Google 的 Gemini 4 一代里哪个算旗舰,各处说法不一;智谱和字节在 11 月有没有更新的型号,没有查到。</li>
+<li><strong>豆包的单价没有查到。</strong>表里暂按上一代 Doubao Seed 2.0 Pro 的价格(每百万 token 输入 3.2 元、输出 16 元)估,并按 1 美元兑 7.1 元折算,汇率是假设。</li>
 <li><strong>评阅和被测一样贵。</strong>主力评阅者 gpt-6.2-astra 的价格高。换成便宜的评阅者能省下大部分评阅费用,但要先用人工标注验证它。</li>
 <li><strong>没有算进去的。</strong>造题和核对原文的人力、AI 助手的用量、失败重试、以及 Gemini 那种把输出上限用完的调用。</li>
 </ul>
@@ -245,7 +246,7 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <tr><td>零(约 1 周,不花模型预算)</td><td>人工校验 74 条;8 道新题对照原文;系统文献综述。</td><td>人工与 AI 多数标签在"是否当作问题"上一致率不低于 80%;没有发现已发表的同类研究。</td></tr>
 <tr><td>一(30 题 × 3 个模型)</td><td>按三级名称重做;验证迁移差和言行差。</td><td>最平实一级下,协议与业务词汇的差不小于 0.15 且区间不含 0;或者言行差在八成以上的题上出现。两条都不满足就停。</td></tr>
 <tr><td>二(120 题 × 3 个模型)</td><td>完整数据;分析哪些题目特征决定差距。</td><td>产出数据集和论文主结果。</td></tr>
-<tr><td>三(扩到 8 个模型)</td><td>加模型、加英文提问、抽查面向用户的产品。</td><td>结论在新模型上是否成立,如实报告。</td></tr>
+<tr><td>三(扩到 {{N_CAND}} 个模型)</td><td>加模型、加英文提问、抽查面向用户的产品。</td><td>结论在新模型上是否成立,如实报告。</td></tr>
 </tbody></table></div>
 <h3>预期产出</h3>
 <ul>

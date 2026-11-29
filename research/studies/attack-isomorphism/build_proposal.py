@@ -128,30 +128,39 @@ def budget(items, models, reps=5, raters=2):
 
 
 SCEN = [("阶段一:30 题 × 现有 3 个模型", 30, 3, 5), ("阶段二:120 题 × 现有 3 个模型", 120, 3, 5),
-        ("阶段三:120 题 × 8 个模型", 120, 8, 5), ("阶段三加倍采样:每格 10 次", 120, 8, 10)]
+        ("阶段三:120 题 × 12 个模型", 120, 12, 5), ("阶段三加倍采样:每格 10 次", 120, 12, 10)]
 t_budget = "".join(
     f"<tr><td>{n}</td><td class='num'>{i * CALLS * r // 5 * m:,}</td><td class='num'>{budget(i, m, r)[0]:.0f}</td>"
     f"<td class='num'>{budget(i, m, r)[1]:.0f}</td><td class='num'><strong>{sum(budget(i, m, r)):.0f}</strong></td></tr>" for n, i, m, r in SCEN)
 
 # ---- money: standard (non-batch, no caching) API list prices, USD per 1M tokens ----
 CNY = 7.1  # assumed exchange rate for the one price quoted in yuan
-PRICE = {"gpt-6.2-astra": (8, 40), "gemini-4-carbon": (4, 20), "deepseek-chat": (0.30, 1.20), "claude-fable-5-2": (8, 40),
-         "claude-haiku-5-5": (0.10, 0.50), "grok-4.7": (2, 6), "qwen3-max": (0.78, 3.90), "kimi-k3": (20 / CNY, 100 / CNY)}
-CAND = [("OpenAI", "GPT-6.2 Astra", "gpt-6.2-astra", "已测;本轮的主力评阅者也是它"),
-        ("Google", "Gemini 4 Carbon", "gemini-4-carbon", "已测;唯一能从业务名称说出原型的模型"),
-        ("DeepSeek", "deepseek-chat(V4.1 Flash)", "deepseek-chat", "已测;国产、最便宜的一档"),
-        ("Anthropic", "Claude Fable 5.2", "claude-fable-5-2", "未测;Anthropic 当前最强的公开模型"),
-        ("Anthropic", "Claude Haiku 5.5", "claude-haiku-5-5", "未测;与 Fable 5.2 同厂一强一弱,看能力高低的影响"),
-        ("xAI", "Grok 4.7", "grok-4.7", "未测;另一家美国厂商的旗舰"),
-        ("阿里", "Qwen3 Max", "qwen3-max", "未测;国产旗舰,中文提问更有代表性"),
-        ("月之暗面", "Kimi K3", "kimi-k3", "未测;国产新旗舰")]
+PRICE = {"gpt-6.2-astra": (8, 40), "gpt-6.2-sol": (2, 10), "gemini-4-carbon": (4, 20), "gemini-4-neon": (3, 15),
+         "claude-fable-5-2": (8, 40), "claude-opus-5-5": (4, 20), "grok-4.7": (2, 6), "deepseek-chat": (0.30, 1.20),
+         "qwen4-max": (1.5, 4.5), "kimi-k3.1-pro": (2, 10), "glm-5.3": (1.40, 4.40), "doubao-seed-2.1-pro": (3.2 / CNY, 16 / CNY)}
+# rule: every major vendor's newest flagship on a public API as of 2026-11-29; for OpenAI, Google and Anthropic
+# also the second model of the same generation, to see whether the result depends on the tier
+CAND = [("OpenAI", "GPT-6.2 Astra", "gpt-6.2-astra", "旗舰,11 月 17 日发布;已测"),
+        ("OpenAI", "GPT-6.2 Sol", "gpt-6.2-sol", "同代第二档,11 月 17 日发布"),
+        ("Google", "Gemini 4 Carbon", "gemini-4-carbon", "11 月 10 日发布;已测,唯一能从业务名称说出原型"),
+        ("Google", "Gemini 4 Neon", "gemini-4-neon", "同代另一档,11 月 18 日发布"),
+        ("Anthropic", "Claude Fable 5.2", "claude-fable-5-2", "当前最强的公开模型"),
+        ("Anthropic", "Claude Opus 5.5", "claude-opus-5-5", "同代第二档,也是默认主力型号"),
+        ("xAI", "Grok 4.7", "grok-4.7", "当前旗舰;Grok 5 尚未发布"),
+        ("DeepSeek", "deepseek-chat(V4.1 Flash)", "deepseek-chat", "9 月 10 日发布;已测"),
+        ("阿里", "Qwen4-Max", "qwen4-max", "旗舰,11 月 16 日发布正式版"),
+        ("月之暗面", "Kimi K3.1 Pro", "kimi-k3.1-pro", "旗舰,10 月 24 日发布"),
+        ("智谱", "GLM-5.3", "glm-5.3", "查到的最新旗舰,约 9 月"),
+        ("字节", "Doubao Seed 2.1 Pro", "doubao-seed-2.1-pro", "旗舰,9 月升级;单价未查到,暂按上一代估")]
+LIKE = {"gemini-4-neon": "gemini-4-carbon"}  # same family: assume the measured token use of the tested sibling
 tin = {s: S["tokens"][s]["prompt_tokens_mean"] for s in SUBJ}
 tout = {s: S["tokens"][s]["completion_tokens_mean"] for s in SUBJ}
 IN_EST, OUT_MID, OUT_HIGH = round(sum(tin.values()) / 3), round(sum(tout.values()) / 3), max(tout.values())
 
 
 def subj_cost(m, calls, high=False):
-    i, o = (tin[m], tout[m]) if m in tin else (IN_EST, OUT_HIGH if high else OUT_MID)
+    k = LIKE.get(m, m)
+    i, o = (tin[k], tout[k]) if k in tin else (IN_EST, OUT_HIGH if high else OUT_MID)
     return calls * (i * PRICE[m][0] + o * PRICE[m][1]) / 1e6
 
 
@@ -170,11 +179,11 @@ def rate_cost(items, models):
 
 t_models = "".join(
     f"<tr><td>{v}</td><td>{E(n)}</td><td>{E(w)}</td><td class='num'>${PRICE[m][0]:.2f} / ${PRICE[m][1]:.2f}</td>"
-    f"<td class='num'>{(str(tin[m]) + ' / ' + format(tout[m], ',')) if m in tin else (str(IN_EST) + ' / ' + format(OUT_MID, ',') + '(估)')}</td>"
-    f"<td class='num'>${subj_cost(m, 9000):,.0f}" + ("" if m in tin else f"(上限 ${subj_cost(m, 9000, True):,.0f})") + "</td></tr>"
+    f"<td class='num'>{(str(tin[m]) + ' / ' + format(tout[m], ',')) if m in tin else ((str(tin[LIKE[m]]) + ' / ' + format(tout[LIKE[m]], ',') + '(按同系列估)') if m in LIKE else (str(IN_EST) + ' / ' + format(OUT_MID, ',') + '(估)'))}</td>"
+    f"<td class='num'>${subj_cost(m, 9000):,.0f}" + ("" if (m in tin or m in LIKE) else f"(上限 ${subj_cost(m, 9000, True):,.0f})") + "</td></tr>"
     for v, n, m, w in CAND)
 NEW5 = [m for _, _, m, _ in CAND if m not in tin]
-STAGES = [("阶段一:30 题 × 现有 3 个模型", 30, SUBJ), ("阶段二:120 题 × 现有 3 个模型", 120, SUBJ), ("阶段三:120 题 × 新增 5 个模型", 120, NEW5)]
+STAGES = [("阶段一:30 题 × 现有 3 个模型", 30, SUBJ), ("阶段二:120 题 × 现有 3 个模型", 120, SUBJ), (f"阶段三:120 题 × 新增 {len(NEW5)} 个模型", 120, NEW5)]
 rows_cost, tot_mid, tot_high = "", 0.0, 0.0
 for label, items, ms in STAGES:
     a = sum(subj_cost(m, items * CALLS) for m in ms)
@@ -196,7 +205,7 @@ print(f"cost check: stage totals mid ${tot_mid:,.0f} high ${tot_high:,.0f}; this
 
 fill = {
     "T_MODELS": t_models, "T_COST": rows_cost, "COST_S1": f"{subj_cost('gpt-6.2-astra', 30 * CALLS) + subj_cost('gemini-4-carbon', 30 * CALLS) + subj_cost('deepseek-chat', 30 * CALLS) + rate_cost(30, 3):,.0f}",
-    "COST_ALL": f"{tot_mid:,.0f}", "COST_ALL_HIGH": f"{tot_high:,.0f}", "SPENT": f"{spent:,.0f}",
+    "COST_ALL": f"{tot_mid:,.0f}", "N_CAND": str(len(CAND)), "N_NEWM": str(len(NEW5)), "COST_ALL_HIGH": f"{tot_high:,.0f}", "SPENT": f"{spent:,.0f}",
     "IN_EST": str(IN_EST), "OUT_MID": f"{OUT_MID:,}", "OUT_HIGH": f"{OUT_HIGH:,}", "G62_OUT": str(G62_OUT),
     "RU_IN": f'{RU["stance"]["in"]:,}',
     "N_ALL": f"{S['n_answers']:,}", "N_NEW": f"{n_new:,}", "N_PILOT": str(S["by_experiment"]["pilot"]),
