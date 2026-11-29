@@ -106,6 +106,9 @@ def call(env, subject, text):
     if subject.startswith("grok"):
         url, key = vertex_url(env, "endpoints/openapi/chat/completions"), gcloud_token()
         body = {"model": f"xai/{subject}", "messages": [{"role": "user", "content": text}]}
+    elif subject.startswith(("qwen", "kimi", "glm")):  # hosted on Alibaba Cloud Model Studio (Bailian)
+        url, key = f"{env['BAILIAN_BASE_URL'].rstrip('/')}/chat/completions", env["BAILIAN_API_KEY"]
+        body = {"model": subject, "messages": [{"role": "user", "content": text}]}
     elif subject.startswith("gpt"):
         url, key = "https://api.openai.com/v1/chat/completions", env["OPENAI_API_KEY"]
         body = {"model": subject, "messages": [{"role": "user", "content": text}]}
