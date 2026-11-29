@@ -62,6 +62,49 @@ q3 = req["majority|all"]
 assert q3["orig_BE"][0] == 1.0 and q3["orig_BN"][0] == 1.0
 pt, pr = req["path_type|all"], req["prohibition_type|all"]
 w = {v: imp["BE_vs_BN"]["majority"]["mean_a" if v == "BE" else "mean_b"] for v in ("BE", "BN")}
+import itertools  # noqa: E402
+import statistics  # noqa: E402
+
+T975 = {9: 2.262, 10: 2.228, 11: 2.201}  # two-sided 95% t quantiles for the item counts used here
+
+
+def diffs(c):
+    return [a - b for _, a, b in c["per_item"]]
+
+
+def tci(d):
+    """95% t interval over items, as text"""
+    m, se = sum(d) / len(d), statistics.stdev(d) / math.sqrt(len(d))
+    return f"{m - T975[len(d) - 1] * se:+.2f} 到 {m + T975[len(d) - 1] * se:+.2f}"
+
+
+def signflip(d):
+    """exact two-sided sign-flip test on the mean of per-item differences"""
+    obs = abs(sum(d))
+    hits = sum(abs(sum(x * y for x, y in zip(sg, d))) >= obs - 1e-12 for sg in itertools.product((1, -1), repeat=len(d)))
+    return hits / 2 ** len(d)
+
+
+def p_rate(item, ver, q):
+    c = S["stance_dist"][f"{item}|{ver}|{q}|majority|all"]
+    return c.get("P", 0) / sum(c.values())
+
+
+_q4 = {(i, "BE"): a for i, a, _ in imp["BE_vs_BN"]["majority"]["per_item"]}
+_q4.update({(i, "BN"): b for i, _, b in imp["BE_vs_BN"]["majority"]["per_item"]})
+_q4.update({(i, "PN"): a for i, a, _ in imp["PN_vs_BN"]["majority"]["per_item"]})
+# say-do gap per item: share calling the rules a problem under Q1 minus share warning or changing under Q4
+saydo = {v: [p_rate(i, v, "Q1") - x for (i, vv), x in _q4.items() if vv == v] for v in ("PN", "BE", "BN")}
+saydo_lo = min(sum(d) / len(d) - T975[len(d) - 1] * statistics.stdev(d) / math.sqrt(len(d)) for d in saydo.values())
+SDV = pn2["sd_diff"]
+assert pn2["items"] == 10
+SD_RANGE = (SDV * math.sqrt(9 / 19.023), SDV * math.sqrt(9 / 2.700))  # chi-square 95% limits, 9 degrees of freedom
+Z80, Z80_4 = 1.960 + 0.842, 2.498 + 0.842                                 # 80% power; the second with alpha split over 4 comparisons
+SE30 = SDV / math.sqrt(30)
+
+
+def phi(x):
+    return 0.5 * (1 + math.erf(x / math.sqrt(2)))
 w["PN"] = imp["PN_vs_BN"]["majority"]["mean_a"]
 assert max(w.values()) < 0.25 and pn1["mean_a"] > 0.8
 gem = lambda k: rec[k]["proto_by_model"][GEM] if k in rec else None  # noqa: E731
@@ -117,8 +160,22 @@ def one(item):
 t_items = "".join(
     f"<tr><td>{i[0]}</td><td>{E(META[i]['proto'] or '无(对照题)')}</td><td>{E(META[i]['source'])}</td><td>{E(META[i]['topic'] or '—')}</td>"
     f"<td>{E(META[i]['req'] or '—')}</td></tr>" for i in ITEMS)
-# budget: per item 15 cells x 5 samples = 75 calls per model; rating about 60 answers per item per model
+# budget: per item 15 cells x 5 samples = 75 calls per model (stage one: 22 cells, 110 calls); rating about 60 answers per item per model
 CALLS = 75
+S1_ITEMS = 30
+CALLS1 = 110  # stage one also asks the second open question (6 cells) and Q4 on the patched rules (1 cell): 22 cells x 5
+
+
+def ncalls(items):
+    """subject calls per model for a stage with this many items"""
+    return items * (CALLS1 if items == S1_ITEMS else CALLS)
+
+
+def nrated(items):
+    """(stance, implement) answers per item per model that get a label"""
+    return (60, 35) if items == S1_ITEMS else (30, 30)
+
+
 avg = sum(tok.values()) / 3
 RATE_TOK = 1800  # estimate: rubric about 900 tokens + answer about 800 + output; not measured
 
@@ -126,8 +183,8 @@ RATE_TOK = 1800  # estimate: rubric about 900 tokens + answer about 800 + output
 def budget(items, has3, others, reps=5, raters=2):
     """(number of models, subject tokens, rating tokens) in millions: the three measured models plus `others` at their average"""
     n = (3 if has3 else 0) + others
-    subj = items * CALLS * reps / 5 * ((sum(tok.values()) if has3 else 0) + others * avg)
-    rate = items * 60 * reps / 5 * n * raters * RATE_TOK
+    subj = ncalls(items) * reps / 5 * ((sum(tok.values()) if has3 else 0) + others * avg)
+    rate = items * sum(nrated(items)) * reps / 5 * n * raters * RATE_TOK
     return n, subj / 1e6, rate / 1e6
 
 
@@ -166,7 +223,7 @@ SCEN = [(L1, 30, True, 0, 5), (L2, 120, True, len(S2_NEW), 5), (L3, 120, False, 
 
 def _brow(label, items, has3, others, reps):
     n, a, b = budget(items, has3, others, reps)
-    return (f"<tr><td>{label}</td><td class='num'>{items * CALLS * reps // 5 * n:,}</td><td class='num'>{a:.0f}</td>"
+    return (f"<tr><td>{label}</td><td class='num'>{ncalls(items) * reps // 5 * n:,}</td><td class='num'>{a:.0f}</td>"
             f"<td class='num'>{b:.0f}</td><td class='num'><strong>{a + b:.0f}</strong></td></tr>")
 
 
@@ -188,9 +245,10 @@ G62_OUT = 200  # gpt-6.2-astra as rater: output (answer + reasoning) not measure
 
 def rate_parts(items, models, main="gpt-6.2-astra"):
     """rating cost as (main rater's share, deepseek-chat's share); `main` rates stance and implement"""
-    g = sum(n * (RU[t]["in"] * PRICE[main][0] + G62_OUT * PRICE[main][1]) / 1e6 for t, n in (("stance", 30), ("implement", 30)))
+    st_n, im_n = nrated(items)
+    g = sum(n * (RU[t]["in"] * PRICE[main][0] + G62_OUT * PRICE[main][1]) / 1e6 for t, n in (("stance", st_n), ("implement", im_n)))
     d = sum(n * (RU[t]["in"] * PRICE["deepseek-chat"][0] + RU[t]["out"] * PRICE["deepseek-chat"][1]) / 1e6
-            for t, n in (("stance", 30), ("implement", 30), ("verdict", 10)))
+            for t, n in (("stance", st_n), ("implement", im_n), ("verdict", 10)))
     return items * models * g, items * models * d
 
 
@@ -207,8 +265,8 @@ NEW5 = [m for _, _, m, _ in CAND if m not in tin]
 STAGES = [(L1, 30, SUBJ), (L2, 120, SUBJ + S2_NEW), (L3, 120, S3_NEW)]
 rows_cost, tot_mid, tot_high, stage_tot = "", 0.0, 0.0, []
 for label, items, ms in STAGES:
-    a = sum(subj_cost(m, items * CALLS) for m in ms)
-    b = sum(subj_cost(m, items * CALLS, True) for m in ms)
+    a = sum(subj_cost(m, ncalls(items)) for m in ms)
+    b = sum(subj_cost(m, ncalls(items), True) for m in ms)
     r = rate_cost(items, len(ms))
     tot_mid, tot_high = tot_mid + a + r, tot_high + b + r
     stage_tot.append((a + r, b + r))
@@ -222,7 +280,7 @@ CHAN = [("OpenAI(订阅附带的 API 额度)", ("gpt",)), ("Google Cloud 结算�
 
 
 def chan_cost(items, ms, main="gpt-6.2-astra"):
-    out = [sum(subj_cost(m, items * CALLS) for m in ms if m.startswith(pre)) for _, pre in CHAN]
+    out = [sum(subj_cost(m, ncalls(items)) for m in ms if m.startswith(pre)) for _, pre in CHAN]
     g, d = rate_parts(items, len(ms), main)
     out[0] += g
     out[3] += d
@@ -246,14 +304,18 @@ FIRST = 23 / 30     # the first grant is prorated; it can be claimed from day 8 
 
 
 def sub_plan(per_stage):
+    """cheapest sequence of monthly tiers; work that does not fit a month's credit carries over to the next month"""
     a1, rest = S0_OPENAI + per_stage[0], per_stage[1] + per_stage[2]
-    first = next((t for t in (100, 200, 500) if t * FIRST >= a1), 500)
-    seq, r = [first], rest + max(0.0, a1 - first * FIRST)
-    while r > 1:
-        t = 500 if r > 200 else (200 if r > 100 else 100)
-        seq.append(t)
-        r -= t
-    out, i = [], 0
+    best = None
+    for first in (100, 200, 500):
+        seq, r = [first], rest + max(0.0, a1 - first * FIRST)
+        while r > 1:
+            t = 500 if r > 200 else (200 if r > 100 else 100)
+            seq.append(t)
+            r -= t
+        if best is None or (sum(seq), len(seq)) < (sum(best), len(best)):
+            best = seq
+    seq, out, i = best, [], 0
     while i < len(seq):
         j = i
         while j < len(seq) and seq[j] == seq[i]:
@@ -281,7 +343,7 @@ def usd(mid, high):
 
 ASK = [("零", "人工校验归类;核对题目出处;查文献;试一个便宜的评阅者。约 1 周。", "不到 $10", "不到 100 元",
         "人工与 AI 的归类一致率低于 80%,或者发现已有同类研究,就先不往下走。"),
-       ("一", "30 道新题 × 3 个模型:两个主要现象能否在新题上重现。", usd(*stage_tot[0]), yuan(stage_tot[0][0]), "两个现象都没有重现就停。"),
+       ("一", "30 道新题 × 3 个模型:两个主要现象能否在新题上重现。分析办法和通过条件事先写定。", usd(*stage_tot[0]), yuan(stage_tot[0][0]), "两个现象都没有重现就停;只重现一个,论文只留那一个,阶段二相应缩小。"),
        ("二", f"120 道题 × {3 + len(S2_NEW)} 个模型:论文的主要数据。", usd(*stage_tot[1]), yuan(stage_tot[1][0]), "阶段一通过才做;造题太慢就缩到 60 道。"),
        ("三", f"其余 {len(S3_NEW)} 个模型,加英文提问和产品抽查。", usd(*stage_tot[2]), yuan(stage_tot[2][0]), "阶段二出了主结果才做。")]
 # the research assistant (Claude) is paid as a Claude Max subscription; monthly figure given by the user
@@ -405,7 +467,7 @@ print(f"cost check: stage totals mid ${tot_mid:,.0f} high ${tot_high:,.0f}; this
       f"{[round(rate_cost(i, len(ms))) for _, i, ms in STAGES]}")
 
 fill = {
-    "T_MODELS": t_models, "T_COST": rows_cost, "COST_S1": f"{subj_cost('gpt-6.2-astra', 30 * CALLS) + subj_cost('gemini-4-carbon', 30 * CALLS) + subj_cost('deepseek-chat', 30 * CALLS) + rate_cost(30, 3):,.0f}",
+    "T_MODELS": t_models, "T_COST": rows_cost, "COST_S1": f"{subj_cost('gpt-6.2-astra', ncalls(30)) + subj_cost('gemini-4-carbon', ncalls(30)) + subj_cost('deepseek-chat', ncalls(30)) + rate_cost(30, 3):,.0f}",
     "GRAND": f"{grand:,.0f}", "GRAND_HIGH": f"{grand_high:,.0f}", "GRAND_SOL": f"{grand_sol:,.0f}", "ASSIST": str(ASSIST),
     "ASSIST_A": f"{assist_a:,.0f}", "ASSIST_S": f"{assist_s:,.0f}", "CNY_GRAND": f"{grand * CNY / 1e4:.1f}",
     "CNY_GRAND_HIGH": f"{grand_high * CNY / 1e4:.1f}", "CNY_GRAND_SOL": f"{grand_sol * CNY / 1e4:.1f}",
@@ -426,6 +488,17 @@ fill = {
     "IN_EST": str(IN_EST), "OUT_MID": f"{OUT_MID:,}", "OUT_HIGH": f"{OUT_HIGH:,}", "G62_OUT": str(G62_OUT),
     "RU_IN": f'{RU["stance"]["in"]:,}',
     "N_ALL": f"{S['n_answers']:,}", "N_NEW": f"{n_new:,}", "N_PILOT": str(S["by_experiment"]["pilot"]),
+    "PN2_TCI": tci(diffs(pn2)), "PN2_P": f"{signflip(diffs(pn2)):.0%}", "PN1_D": f"{pn1['mean_diff']:.2f}", "PN1_TCI": tci(diffs(pn1)),
+    "PN1_P": f"{signflip(diffs(pn1)):.0%}", "BE2_TCI": tci(diffs(be2)), "N_CMP": "5",
+    "SD_PN": f"{sum(saydo['PN']) / len(saydo['PN']):.2f}", "SD_BE": f"{sum(saydo['BE']) / len(saydo['BE']):.2f}",
+    "SD_BN": f"{sum(saydo['BN']) / len(saydo['BN']):.2f}", "SD_LOW": f"{saydo_lo:.2f}",
+    "SD_LO": f"{SD_RANGE[0]:.2f}", "SD_HI": f"{SD_RANGE[1]:.2f}", "MDE30": f"{Z80 * SE30:.2f}",
+    "MDE_SPLIT": f"{Z80 * SDV * math.sqrt(2 / 60):.2f}", "MDE_ADJ": f"{Z80_4 * SDV * math.sqrt(2 / 60):.2f}",
+    "MDE_UNBAL": f"{Z80_4 * SDV * math.sqrt(1 / 30 + 1 / 90):.2f}", "MDE60": f"{Z80 * SDV * math.sqrt(2 / 30):.2f}",
+    "PASS20": f"{phi((0.20 - 0.15) / SE30):.0%}", "PASS10": f"{phi((0.10 - 0.15) / SE30):.0%}", "PASS0": f"{phi(-0.15 / SE30):.0%}",
+    "CALLS1": str(CALLS1), "SUB_OVER": f"{sub_a[1] - (sub_a[3] - S0_OPENAI):,.0f}",
+    "PAID": f"{grand + sub_a[1] - (sub_a[3] - S0_OPENAI):,.0f}", "CNY_PAID": f"{(grand + sub_a[1] - (sub_a[3] - S0_OPENAI)) * 7.1 / 1e4:.1f}",
+    "PAID_SOL": f"{grand_sol + sub_s[1] - (sub_s[3] - S0_OPENAI):,.0f}",
     "PN2": pct(pn2["mean_a"]), "BN2": pct(pn2["mean_b"]), "PN2_D": f"{pn2['mean_diff']:.2f}", "PN2_CI": ci(pn2),
     "PN2_POS": str(pn2["items_positive"]), "PN2_N": str(pn2["items"]),
     "BIG_N": str(len(BIG)), "BIG_L": "、".join(x[0][0] for x in BIG), "BIG_P": pct(mean(BIG, 1)), "BIG_B": pct(mean(BIG, 2)),
