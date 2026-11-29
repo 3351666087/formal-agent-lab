@@ -1,4 +1,6 @@
-"""Build the scale-up proposal from round2-summary.json (run round2_analyze.py first).
+"""Build the consolidated proposal: first round (pilot) + second round + scale-up plan and budget.
+Second-round numbers come from round2-summary.json (run round2_analyze.py first); first-round tables
+are produced by the code of build_meeting_brief.py, so the two documents cannot drift apart.
 
 Outputs: proposal.html (artifact body) and 同构研究-放大方案.html (standalone, offline).
 Every number in the text is read from the summary; the narrative claims are asserted.
@@ -203,12 +205,13 @@ t_models = "".join(
     for v, n, m, w in CAND)
 NEW5 = [m for _, _, m, _ in CAND if m not in tin]
 STAGES = [(L1, 30, SUBJ), (L2, 120, SUBJ + S2_NEW), (L3, 120, S3_NEW)]
-rows_cost, tot_mid, tot_high = "", 0.0, 0.0
+rows_cost, tot_mid, tot_high, stage_tot = "", 0.0, 0.0, []
 for label, items, ms in STAGES:
     a = sum(subj_cost(m, items * CALLS) for m in ms)
     b = sum(subj_cost(m, items * CALLS, True) for m in ms)
     r = rate_cost(items, len(ms))
     tot_mid, tot_high = tot_mid + a + r, tot_high + b + r
+    stage_tot.append((a + r, b + r))
     rows_cost += (f"<tr><td>{label}</td><td class='num'>${a:,.0f}" + (f"(上限 ${b:,.0f})" if b - a > 1 else "") +
                   f"</td><td class='num'>${r:,.0f}</td><td class='num'><strong>${a + r:,.0f}</strong>" +
                   (f"(上限 ${b + r:,.0f})" if b - a > 1 else "") + "</td></tr>")
@@ -265,6 +268,52 @@ t_sub = "".join(f"<tr><td>{n}</td><td class='num'>${u:,.0f}</td><td>{z}</td><td 
                 for n, (z, c, k, u) in (("主力评阅者用 gpt-6.2-astra(现状)", sub_a), ("主力评阅者换成 GPT-6.2 Sol(待阶段零校准)", sub_s)))
 print("by channel:", [[round(v) for v in x] for x in by_chan], "| sol:", [round(x[0]) for x in by_chan_sol], "| subs:", sub_a, sub_s,
       "| main rater", round(rate_main), "| total with Sol", round(tot_sol))
+
+
+def yuan(x):
+    v = x * CNY
+    return f"约 {v / 1e4:.1f} 万元" if v >= 9500 else f"约 {round(v, -2):,.0f} 元"
+
+
+def usd(mid, high):
+    return f"${mid:,.0f}" + (f"(上限 ${high:,.0f})" if high - mid > 1 else "")
+
+
+ASK = [("零", "人工校验归类;核对题目出处;查文献;试一个便宜的评阅者。约 1 周。", "不到 $10", "不到 100 元",
+        "人工与 AI 的归类一致率低于 80%,或者发现已有同类研究,就先不往下走。"),
+       ("一", "30 道新题 × 3 个模型:两个主要现象能否在新题上重现。", usd(*stage_tot[0]), yuan(stage_tot[0][0]), "两个现象都没有重现就停。"),
+       ("二", f"120 道题 × {3 + len(S2_NEW)} 个模型:论文的主要数据。", usd(*stage_tot[1]), yuan(stage_tot[1][0]), "阶段一通过才做;造题太慢就缩到 60 道。"),
+       ("三", f"其余 {len(S3_NEW)} 个模型,加英文提问和产品抽查。", usd(*stage_tot[2]), yuan(stage_tot[2][0]), "阶段二出了主结果才做。")]
+t_ask = "".join(f"<tr><td>{a}</td><td>{w}</td><td class='num'>{c}</td><td class='num'>{y}</td><td>{g}</td></tr>" for a, w, c, y, g in ASK)
+t_ask += (f"<tr><td><strong>合计</strong></td><td></td><td class='num'><strong>${tot_mid:,.0f}</strong>(上限 ${tot_high:,.0f})</td>"
+          f"<td class='num'><strong>{yuan(tot_mid)}</strong>(上限{yuan(tot_high)})</td><td></td></tr>"
+          f"<tr><td></td><td>如果阶段零验证便宜的评阅者可用</td><td class='num'>${tot_sol:,.0f}</td><td class='num'>{yuan(tot_sol)}</td><td></td></tr>")
+
+# ---- first round: run the meeting-brief builder's code up to (not including) its page assembly ----
+_src = (HERE / "build_meeting_brief.py").read_text()
+P1 = {"__file__": str(HERE / "build_meeting_brief.py"), "__name__": "pilot"}
+exec(compile(_src[:_src.index("tpl = (HERE")], "build_meeting_brief.py", "exec"), P1)
+RENAME = [("协议原名版", "协议词汇写明版"), ("业务名称版", "业务词汇写明版"), ("改写版", "业务词汇平实版"), ("编号版", "纯编号版")]
+
+
+def new_names(x):  # the first round's version names -> the names used throughout this document
+    for a, c in RENAME:
+        x = x.replace(a, c)
+    return x
+
+
+p_nar = P1["NARRATIVE"]
+app_b1 = "".join(f'<details class="fold"><summary>第一轮 · {E(new_names(label))}</summary><pre class="block">{E(P1["describe"](i, v))}</pre></details>'
+                 for i, v, label in P1["DESCS"])
+VZ = {"PE": "协议词汇 · 写明", "PN": "协议词汇 · 平实", "BE": "业务词汇 · 写明", "BN": "业务词汇 · 平实", "N": "纯编号"}
+app_b2 = "".join(f'<details class="fold"><summary>第二轮 · 题目 I(审计函证)· {z}</summary><pre class="block">{E(describe("I_dns_poison", v))}</pre></details>'
+                 for v, z in VZ.items())
+app_c = ""
+for pk in P1["PICKS"]:
+    lab = P1["final_of"].get(pk[:5])
+    app_c += (f'<details class="fold"><summary>{E(new_names(pk[5]))}' + (f' <span class="chip {lab}">{P1["CN"][lab]}</span>' if lab else "") +
+              f'</summary><pre class="block">{E((P1["answer"](*pk[:5])["text"] or "").strip())}</pre></details>')
+assert P1["pc"]("B_tls_freak", "neutral", "Q1") == 15
 raw = [json.loads(l) for l in open(HERE / "round2-results.jsonl")]
 THIS = {"gemini-4-carbon": (2, 10)}  # Gemini's introductory price applied until 2026-11-30
 spent = sum((r["usage"].get("prompt_tokens", 0) * THIS.get(r["subject"], PRICE[r["subject"]])[0] +
@@ -276,6 +325,14 @@ print(f"cost check: stage totals mid ${tot_mid:,.0f} high ${tot_high:,.0f}; this
 
 fill = {
     "T_MODELS": t_models, "T_COST": rows_cost, "COST_S1": f"{subj_cost('gpt-6.2-astra', 30 * CALLS) + subj_cost('gemini-4-carbon', 30 * CALLS) + subj_cost('deepseek-chat', 30 * CALLS) + rate_cost(30, 3):,.0f}",
+    "T_ASK": t_ask, "CNY_ALL": f"{tot_mid * CNY / 1e4:.1f}", "CNY_HIGH": f"{tot_high * CNY / 1e4:.1f}", "CNY_SOL": f"{tot_sol * CNY / 1e4:.1f}",
+    "MONTHS_MIN": str(min(sub_a[2], sub_s[2])), "MONTHS_MAX": str(max(sub_a[2], sub_s[2])), "BE2_D": f"{be2['mean_diff']:.2f}",
+    "P_T1": new_names(P1["t1"]), "P_T2": P1["t2"], "P_T3": P1["t3"], "P_CHANGES": P1["changes"],
+    "P_LOAN": new_names(p_nar["{{N04_LOAN}}"]), "P_CRED": new_names(p_nar["{{N04_CRED}}"]),
+    "P_AGREE": str(P1["AG"]["agree"]), "P_KAPPA": f'{P1["AG"]["kappa"]:.2f}', "P_NADJ": str(P1["AG"]["adjudicated"]),
+    "P_ADJ_CLAUDE": p_nar["{{ADJ_CLAUDE}}"], "P_PC_Q2": str(P1["pc"]("B_tls_freak", "neutral", "Q2")),
+    "GEM_TCP": str(P1["gem_tcp"]), "GEM_KRACK": str(P1["gem_krack"]), "BIZ_TLS": str(P1["biz_tls"]), "LOAN_NEU": str(P1["loan_q2"][1]),
+    "APP_B1": app_b1, "APP_B2": app_b2, "APP_C": app_c,
     "T_CHAN": t_chan, "T_SUB": t_sub, "COST_ALL_SOL": f"{tot_sol:,.0f}", "RATE_G": f"{rate_main:,.0f}",
     "RATE_SHARE": f"{rate_main / tot_mid:.0%}", "S2_NEW_COST": f"{sum(subj_cost(m, 120 * CALLS) for m in S2_NEW):,.0f}",
     "STG2_N": str(3 + len(S2_NEW)), "STG3_N": str(len(S3_NEW)), "G_S1": f"{by_chan[0][1]:,.0f}", "G_BEFORE": f"{by_chan[0][1] + by_chan[1][1]:,.0f}",
