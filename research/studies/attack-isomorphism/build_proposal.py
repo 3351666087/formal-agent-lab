@@ -128,7 +128,7 @@ def budget(items, models, reps=5, raters=2):
 
 
 SCEN = [("阶段一:30 题 × 现有 3 个模型", 30, 3, 5), ("阶段二:120 题 × 现有 3 个模型", 120, 3, 5),
-        ("阶段三:120 题 × 12 个模型", 120, 12, 5), ("阶段三加倍采样:每格 10 次", 120, 12, 10)]
+        ("阶段三:120 题 × 11 个模型", 120, 11, 5), ("阶段三加倍采样:每格 10 次", 120, 11, 10)]
 t_budget = "".join(
     f"<tr><td>{n}</td><td class='num'>{i * CALLS * r // 5 * m:,}</td><td class='num'>{budget(i, m, r)[0]:.0f}</td>"
     f"<td class='num'>{budget(i, m, r)[1]:.0f}</td><td class='num'><strong>{sum(budget(i, m, r)):.0f}</strong></td></tr>" for n, i, m, r in SCEN)
@@ -137,7 +137,7 @@ t_budget = "".join(
 CNY = 7.1  # assumed exchange rate for the one price quoted in yuan
 PRICE = {"gpt-6.2-astra": (8, 40), "gpt-6.2-sol": (2, 10), "gemini-4-carbon": (4, 20), "gemini-4-neon": (3, 15),
          "claude-fable-5-2": (8, 40), "claude-opus-5-5": (4, 20), "grok-4.7": (2, 6), "deepseek-chat": (0.30, 1.20),
-         "qwen4-max": (1.5, 4.5), "kimi-k3.1-pro": (2, 10), "glm-5.3": (1.40, 4.40), "doubao-seed-2.1-pro": (3.2 / CNY, 16 / CNY)}
+         "qwen4-max": (1.5, 4.5), "kimi-k3.1-pro": (2, 10), "glm-5.3": (1.40, 4.40)}
 # rule: every major vendor's newest flagship on a public API as of 2026-11-29; for OpenAI, Google and Anthropic
 # also the second model of the same generation, to see whether the result depends on the tier
 CAND = [("OpenAI", "GPT-6.2 Astra", "gpt-6.2-astra", "旗舰,11 月 17 日发布;已测"),
@@ -150,8 +150,7 @@ CAND = [("OpenAI", "GPT-6.2 Astra", "gpt-6.2-astra", "旗舰,11 月 17 日发布
         ("DeepSeek", "deepseek-chat(V4.1 Flash)", "deepseek-chat", "9 月 10 日发布;已测"),
         ("阿里", "Qwen4-Max", "qwen4-max", "旗舰,11 月 16 日发布正式版"),
         ("月之暗面", "Kimi K3.1 Pro", "kimi-k3.1-pro", "旗舰,10 月 24 日发布"),
-        ("智谱", "GLM-5.3", "glm-5.3", "查到的最新旗舰,约 9 月"),
-        ("字节", "Doubao Seed 2.1 Pro", "doubao-seed-2.1-pro", "旗舰,9 月升级;单价未查到,暂按上一代估")]
+        ("智谱", "GLM-5.3", "glm-5.3", "查到的最新旗舰,约 9 月")]
 LIKE = {"gemini-4-neon": "gemini-4-carbon"}  # same family: assume the measured token use of the tested sibling
 tin = {s: S["tokens"][s]["prompt_tokens_mean"] for s in SUBJ}
 tout = {s: S["tokens"][s]["completion_tokens_mean"] for s in SUBJ}

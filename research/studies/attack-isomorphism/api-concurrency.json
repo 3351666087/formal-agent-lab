@@ -3,8 +3,10 @@
   "models": {
     "gemini-4-carbon": {
       "workers": 32,
+      "route": "Gemini API key (GEMINI_BACKEND=aistudio)",
       "status": "clean at 32 (about 40 calls/min, no 429); ceiling not yet found",
-      "measured": "2026-11-29"
+      "measured": "2026-11-29",
+      "vertex_route": "GEMINI_BACKEND=vertex works for single calls, but after about 40 quick calls the project returned 429 'Resource exhausted' on every call for more than 3 minutes at any concurrency (2026-11-29). Not usable for batches until the project has more usage history."
     },
     "deepseek-chat": {
       "workers": 64,
@@ -19,6 +21,18 @@
     "gpt-5-mini": {
       "workers": 64,
       "status": "clean up to 64 on the previous OpenAI key (2026-11-29); NOT available on the current key: the organisation must be verified first",
+      "measured": "2026-11-29"
+    },
+    "gemini-4-neon": {
+      "workers": 1,
+      "route": "vertex (project snappy-byte-464411-n8)",
+      "status": "single calls work; throttled the same way as gemini-4-carbon on Vertex; not measured on the Gemini API key route",
+      "measured": "2026-11-29"
+    },
+    "grok-4.7": {
+      "workers": 1,
+      "route": "vertex (project snappy-byte-464411-n8)",
+      "status": "quota is 5 requests/min and 5,000 output tokens/min; increase refused (not enough usage history)",
       "measured": "2026-11-29"
     }
   }

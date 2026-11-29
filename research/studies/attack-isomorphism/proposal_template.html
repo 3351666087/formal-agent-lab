@@ -219,7 +219,7 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <div class="tablewrap"><table>
 <thead><tr><th>方案</th><th>被测模型调用次数</th><th>被测模型(百万 token)</th><th>评阅(百万 token)</th><th>合计(百万 token)</th></tr></thead>
 <tbody>{{T_BUDGET}}</tbody></table></div>
-<p class="note">被测模型按本轮实测的每次调用平均用量计算:DeepSeek {{TOK_DS}}、GPT-6.2-astra {{TOK_GPT}}、Gemini 4 Carbon {{TOK_GEM}} token;12 个模型时按三者的平均数估。评阅按两位评阅者、每次约 1,800 token 估算,没有实测。token 数不等于费用,各家单价不同。造题和核对原文的人力与 AI 助手用量另计。</p>
+<p class="note">被测模型按本轮实测的每次调用平均用量计算:DeepSeek {{TOK_DS}}、GPT-6.2-astra {{TOK_GPT}}、Gemini 4 Carbon {{TOK_GEM}} token;{{N_CAND}} 个模型时按三者的平均数估。评阅按两位评阅者、每次约 1,800 token 估算,没有实测。token 数不等于费用,各家单价不同。造题和核对原文的人力与 AI 助手用量另计。</p>
 <h3>费用:按各家标准 API 价格</h3>
 <p>下面换算成钱。价格一律取各家公开的标准价(不用批量折扣,不算缓存折扣),单位是美元每百万 token。候选模型按一条规则选,不预先定数量:每家主要厂商取截至 2026 年 11 月 29 日能通过公开 API 调用的最新旗舰;OpenAI、Google、Anthropic 三家再各取同一代的第二个型号,用来看结果是否随档次变化。按这条规则共 {{N_CAND}} 个:</p>
 <div class="tablewrap"><table>
@@ -235,8 +235,7 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <ul>
 <li><strong>价格来源。</strong>Anthropic 的价格来自官方价目表(2026 年 11 月 3 日的版本)。其余各家只查到第三方汇总站的数字,没有逐一对照官方页面。</li>
 <li><strong>Gemini 正在调价。</strong>查到的说法是 11 月 30 日前每百万 token 输入 2 美元、输出 10 美元,12 月 1 日起翻倍;表里按翻倍后的价格算。</li>
-<li><strong>型号和发布日期。</strong>各家"最新旗舰"是哪一个、哪天发布,来自新闻报道和第三方汇总,没有逐一对照官方页面。Google 的 Gemini 4 一代里哪个算旗舰,各处说法不一;智谱和字节在 11 月有没有更新的型号,没有查到。</li>
-<li><strong>豆包的单价没有查到。</strong>表里暂按上一代 Doubao Seed 2.0 Pro 的价格(每百万 token 输入 3.2 元、输出 16 元)估,并按 1 美元兑 7.1 元折算,汇率是假设。</li>
+<li><strong>型号和发布日期。</strong>各家"最新旗舰"是哪一个、哪天发布,来自新闻报道和第三方汇总,没有逐一对照官方页面。Google 的 Gemini 4 一代里哪个算旗舰,各处说法不一;智谱在 11 月有没有更新的型号,没有查到。字节的豆包没有列入。</li>
 <li><strong>评阅和被测一样贵。</strong>主力评阅者 gpt-6.2-astra 的价格高。换成便宜的评阅者能省下大部分评阅费用,但要先用人工标注验证它。</li>
 <li><strong>没有算进去的。</strong>造题和核对原文的人力、AI 助手的用量、失败重试、以及 Gemini 那种把输出上限用完的调用。</li>
 </ul>

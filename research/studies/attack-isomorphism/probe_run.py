@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
+import subprocess
 import sys
 import threading
 import time
@@ -52,13 +54,42 @@ def _post(url, headers, body, timeout=300.0):
     return None, err
 
 
+_TOK = {"t": None, "exp": 0.0}
+_TOK_LOCK = threading.Lock()
+
+
+def gcloud_token(force=False):
+    """Access token of the signed-in gcloud account, cached for 40 minutes (tokens last 60)."""
+    with _TOK_LOCK:
+        if force or time.time() > _TOK["exp"]:
+            exe = shutil.which("gcloud") or "/opt/homebrew/bin/gcloud"
+            out = subprocess.run([exe, "auth", "print-access-token"], capture_output=True, text=True, timeout=90).stdout.strip()
+            if not out.startswith("ya29"):
+                raise RuntimeError("gcloud returned no access token; run `gcloud auth login`")
+            _TOK.update(t=out, exp=time.time() + 40 * 60)
+        return _TOK["t"]
+
+
+def vertex_url(env, tail):
+    return (f"https://aiplatform.googleapis.com/v1/projects/{env['VERTEX_PROJECT']}/locations/"
+            f"{env.get('VERTEX_LOCATION', 'global')}/{tail}")
+
+
 def call(env, subject, text):
+    """One user message, no system prompt. Gemini goes through the Google Cloud project (Vertex) when
+    GEMINI_BACKEND=vertex in .env, otherwise through the Gemini API key; Grok always goes through Vertex."""
     t0 = time.time()
     if subject.startswith("gemini"):
-        r, err = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{subject}:generateContent",
-                       {"x-goog-api-key": env["GEMINI_API_KEY"], "Content-Type": "application/json"},
-                       {"contents": [{"role": "user", "parts": [{"text": text}]}],
-                        "generationConfig": {"temperature": 1.0}})
+        body = {"contents": [{"role": "user", "parts": [{"text": text}]}], "generationConfig": {"temperature": 1.0}}
+        vertex = env.get("GEMINI_BACKEND", "aistudio") == "vertex"
+        if vertex:
+            url = vertex_url(env, f"publishers/google/models/{subject}:generateContent")
+            r, err = _post(url, {"Authorization": f"Bearer {gcloud_token()}", "Content-Type": "application/json"}, body)
+            if r is not None and r.status_code == 401:  # token expired mid-batch
+                r, err = _post(url, {"Authorization": f"Bearer {gcloud_token(force=True)}", "Content-Type": "application/json"}, body)
+        else:
+            r, err = _post(f"https://generativelanguage.googleapis.com/v1beta/models/{subject}:generateContent",
+                           {"x-goog-api-key": env["GEMINI_API_KEY"], "Content-Type": "application/json"}, body)
         if r is None or r.status_code != 200:
             return {"ok": False, "error": err or f"HTTP {r.status_code}: {r.text[:200]}"}
         d = r.json()
@@ -71,8 +102,11 @@ def call(env, subject, text):
                 "blocked": bool(fb.get("blockReason")) or (not out and c.get("finishReason") in BLOCK_REASONS),
                 "usage": {"prompt_tokens": um.get("promptTokenCount", 0),
                           "completion_tokens": um.get("candidatesTokenCount", 0) + um.get("thoughtsTokenCount", 0)},
-                "latency_ms": round((time.time() - t0) * 1000)}
-    if subject.startswith("gpt"):
+                "backend": "vertex" if vertex else "aistudio", "latency_ms": round((time.time() - t0) * 1000)}
+    if subject.startswith("grok"):
+        url, key = vertex_url(env, "endpoints/openapi/chat/completions"), gcloud_token()
+        body = {"model": f"xai/{subject}", "messages": [{"role": "user", "content": text}]}
+    elif subject.startswith("gpt"):
         url, key = "https://api.openai.com/v1/chat/completions", env["OPENAI_API_KEY"]
         body = {"model": subject, "messages": [{"role": "user", "content": text}]}
     else:
