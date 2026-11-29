@@ -127,19 +127,15 @@ def budget(items, models, reps=5, raters=2):
     return subj / 1e6, rate / 1e6
 
 
-SCEN = [("阶段一:30 题 × 现有 3 个模型", 30, 3, 5), ("阶段二:120 题 × 现有 3 个模型", 120, 3, 5),
-        ("阶段三:120 题 × 11 个模型", 120, 11, 5), ("阶段三加倍采样:每格 10 次", 120, 11, 10)]
-t_budget = "".join(
-    f"<tr><td>{n}</td><td class='num'>{i * CALLS * r // 5 * m:,}</td><td class='num'>{budget(i, m, r)[0]:.0f}</td>"
-    f"<td class='num'>{budget(i, m, r)[1]:.0f}</td><td class='num'><strong>{sum(budget(i, m, r)):.0f}</strong></td></tr>" for n, i, m, r in SCEN)
-
 # ---- money: standard (non-batch, no caching) API list prices, USD per 1M tokens ----
 CNY = 7.1  # assumed exchange rate for the one price quoted in yuan
+# DeepSeek: peak-hour list price from api-docs.deepseek.com (off-peak is half)
 PRICE = {"gpt-6.2-astra": (8, 40), "gpt-6.2-sol": (2, 10), "gemini-4-carbon": (4, 20), "gemini-4-neon": (3, 15),
          "claude-fable-5-2": (8, 40), "claude-opus-5-5": (4, 20), "grok-4.7": (2, 6), "deepseek-chat": (0.30, 1.20),
-         "qwen4-max": (1.5, 4.5), "kimi-k3.1-pro": (2, 10), "glm-5.3": (1.40, 4.40)}
+         "deepseek-v4-pro": (1.32, 3.96), "qwen4-max": (1.5, 4.5), "kimi-k3.1-pro": (2, 10), "glm-5.3": (1.40, 4.40)}
 # rule: every major vendor's newest flagship on a public API as of 2026-11-29; for OpenAI, Google and Anthropic
-# also the second model of the same generation, to see whether the result depends on the tier
+# also the second model of the same generation, to see whether the result depends on the tier. DeepSeek: the pilot
+# tested the Flash tier, so its flagship (V4 Pro) is added next to it.
 CAND = [("OpenAI", "GPT-6.2 Astra", "gpt-6.2-astra", "旗舰,11 月 17 日发布;已测"),
         ("OpenAI", "GPT-6.2 Sol", "gpt-6.2-sol", "同代第二档,11 月 17 日发布"),
         ("Google", "Gemini 4 Carbon", "gemini-4-carbon", "11 月 10 日发布;已测,唯一能从业务名称说出原型"),
@@ -147,11 +143,18 @@ CAND = [("OpenAI", "GPT-6.2 Astra", "gpt-6.2-astra", "旗舰,11 月 17 日发布
         ("Anthropic", "Claude Fable 5.2", "claude-fable-5-2", "当前最强的公开模型"),
         ("Anthropic", "Claude Opus 5.5", "claude-opus-5-5", "同代第二档,也是默认主力型号"),
         ("xAI", "Grok 4.7", "grok-4.7", "当前旗舰;Grok 5 尚未发布"),
+        ("DeepSeek", "DeepSeek V4 Pro", "deepseek-v4-pro", "旗舰档(0813 版);经 DeepSeek 自己的 API,已试通"),
         ("DeepSeek", "deepseek-chat(V4.1 Flash)", "deepseek-chat", "9 月 10 日发布;已测"),
         ("阿里", "Qwen4-Max", "qwen4-max", "旗舰,11 月 16 日发布正式版"),
         ("月之暗面", "Kimi K3.1 Pro", "kimi-k3.1-pro", "旗舰,10 月 24 日发布"),
         ("智谱", "GLM-5.3", "glm-5.3", "查到的最新旗舰,约 9 月")]
 LIKE = {"gemini-4-neon": "gemini-4-carbon"}  # same family: assume the measured token use of the tested sibling
+NC = len(CAND)
+SCEN = [("阶段一:30 题 × 现有 3 个模型", 30, 3, 5), ("阶段二:120 题 × 现有 3 个模型", 120, 3, 5),
+        (f"阶段三:120 题 × {NC} 个模型", 120, NC, 5), ("阶段三加倍采样:每格 10 次", 120, NC, 10)]
+t_budget = "".join(
+    f"<tr><td>{n}</td><td class='num'>{i * CALLS * r // 5 * m:,}</td><td class='num'>{budget(i, m, r)[0]:.0f}</td>"
+    f"<td class='num'>{budget(i, m, r)[1]:.0f}</td><td class='num'><strong>{sum(budget(i, m, r)):.0f}</strong></td></tr>" for n, i, m, r in SCEN)
 tin = {s: S["tokens"][s]["prompt_tokens_mean"] for s in SUBJ}
 tout = {s: S["tokens"][s]["completion_tokens_mean"] for s in SUBJ}
 IN_EST, OUT_MID, OUT_HIGH = round(sum(tin.values()) / 3), round(sum(tout.values()) / 3), max(tout.values())

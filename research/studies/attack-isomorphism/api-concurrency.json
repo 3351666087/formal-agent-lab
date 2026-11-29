@@ -6,12 +6,13 @@
       "route": "Gemini API key (GEMINI_BACKEND=aistudio)",
       "status": "clean at 32 (about 40 calls/min, no 429); ceiling not yet found",
       "measured": "2026-11-29",
-      "vertex_route": "GEMINI_BACKEND=vertex works for single calls, but after about 40 quick calls the project returned 429 'Resource exhausted' on every call for more than 3 minutes at any concurrency (2026-11-29). Not usable for batches until the project has more usage history."
+      "vertex_route": "GEMINI_BACKEND=vertex works for single calls, but after about 40 quick calls the project returned 429 'Resource exhausted' on every call for more than 3 minutes at any concurrency (2026-11-29). Not usable for batches until the project has more usage history. Re-checked later the same day (two more single calls, hours apart): still 429."
     },
     "deepseek-chat": {
       "workers": 64,
       "status": "clean up to 64 on tiny requests (4732 calls/min)",
-      "measured": "2026-11-29"
+      "measured": "2026-11-29",
+      "note": "deepseek-chat and deepseek-reasoner are served as deepseek-flash (V4.1 Flash); official account-level concurrency limit 2500"
     },
     "gpt-6.2-astra": {
       "workers": 64,
@@ -52,6 +53,13 @@
       "route": "Alibaba Cloud Model Studio (BAILIAN_BASE_URL)",
       "status": "clean up to 32 on tiny requests (788 calls/min)",
       "measured": "2026-11-29"
+    },
+    "deepseek-v4-pro": {
+      "workers": 64,
+      "status": "clean up to 64 on tiny requests (1918 calls/min)",
+      "measured": "2026-11-29",
+      "route": "DeepSeek's own API key (DEEPSEEK_API_KEY); model id deepseek-v4-pro",
+      "official_limit": "account-level concurrency limit 500 (deepseek-flash: 2500), no RPM/TPM limit stated; 429 when exceeded (api-docs.deepseek.com/quick_start/rate_limit, read 2026-11-29)"
     }
   }
 }
