@@ -121,10 +121,12 @@ avg = sum(tok.values()) / 3
 RATE_TOK = 1800  # estimate: rubric about 900 tokens + answer about 800 + output; not measured
 
 
-def budget(items, models, reps=5, raters=2):
-    subj = items * CALLS * reps / 5 * (sum(tok.values()) if models == 3 else models * avg)
-    rate = items * 60 * reps / 5 * models * raters * RATE_TOK
-    return subj / 1e6, rate / 1e6
+def budget(items, has3, others, reps=5, raters=2):
+    """(number of models, subject tokens, rating tokens) in millions: the three measured models plus `others` at their average"""
+    n = (3 if has3 else 0) + others
+    subj = items * CALLS * reps / 5 * ((sum(tok.values()) if has3 else 0) + others * avg)
+    rate = items * 60 * reps / 5 * n * raters * RATE_TOK
+    return n, subj / 1e6, rate / 1e6
 
 
 # ---- money: standard (non-batch, no caching) API list prices, USD per 1M tokens ----
@@ -150,11 +152,23 @@ CAND = [("OpenAI", "GPT-6.2 Astra", "gpt-6.2-astra", "旗舰,11 月 17 日发布
         ("智谱", "GLM-5.3", "glm-5.3", "查到的最新旗舰,约 9 月")]
 LIKE = {"gemini-4-neon": "gemini-4-carbon"}  # same family: assume the measured token use of the tested sibling
 NC = len(CAND)
-SCEN = [("阶段一:30 题 × 现有 3 个模型", 30, 3, 5), ("阶段二:120 题 × 现有 3 个模型", 120, 3, 5),
-        (f"阶段三:120 题 × {NC} 个模型", 120, NC, 5), ("阶段三加倍采样:每格 10 次", 120, NC, 10)]
-t_budget = "".join(
-    f"<tr><td>{n}</td><td class='num'>{i * CALLS * r // 5 * m:,}</td><td class='num'>{budget(i, m, r)[0]:.0f}</td>"
-    f"<td class='num'>{budget(i, m, r)[1]:.0f}</td><td class='num'><strong>{sum(budget(i, m, r)):.0f}</strong></td></tr>" for n, i, m, r in SCEN)
+# stage two adds the models with no quota or payment obstacle and a low price; stage three takes the rest
+# (the second-tier siblings and Claude, whose Google Cloud quota is 0 until the account has usage history)
+S2_NEW = ["grok-4.7", "deepseek-v4-pro", "qwen4-max", "kimi-k3.1-pro", "glm-5.3"]
+S3_NEW = ["gpt-6.2-sol", "gemini-4-neon", "claude-fable-5-2", "claude-opus-5-5"]
+assert sorted(SUBJ + S2_NEW + S3_NEW) == sorted(m for _, _, m, _ in CAND)
+L1, L2, L3 = "阶段一:30 题 × 现有 3 个模型", f"阶段二:120 题 × {3 + len(S2_NEW)} 个模型", f"阶段三:120 题 × 其余 {len(S3_NEW)} 个模型"
+SCEN = [(L1, 30, True, 0, 5), (L2, 120, True, len(S2_NEW), 5), (L3, 120, False, len(S3_NEW), 5),
+        (f"作对比:120 题 × {NC} 个模型,每格加到 10 次", 120, True, NC - 3, 10)]
+
+
+def _brow(label, items, has3, others, reps):
+    n, a, b = budget(items, has3, others, reps)
+    return (f"<tr><td>{label}</td><td class='num'>{items * CALLS * reps // 5 * n:,}</td><td class='num'>{a:.0f}</td>"
+            f"<td class='num'>{b:.0f}</td><td class='num'><strong>{a + b:.0f}</strong></td></tr>")
+
+
+t_budget = "".join(_brow(*x) for x in SCEN)
 tin = {s: S["tokens"][s]["prompt_tokens_mean"] for s in SUBJ}
 tout = {s: S["tokens"][s]["completion_tokens_mean"] for s in SUBJ}
 IN_EST, OUT_MID, OUT_HIGH = round(sum(tin.values()) / 3), round(sum(tout.values()) / 3), max(tout.values())
@@ -170,13 +184,16 @@ RU = json.load(open(HERE / "rater-usage-sample.json"))["deepseek"]  # measured o
 G62_OUT = 200  # gpt-6.2-astra as rater: output (answer + reasoning) not measured -- assumed
 
 
-def rate_cost(items, models):
-    per = 0.0
-    for task, n in (("stance", 30), ("implement", 30)):
-        per += n * (RU[task]["in"] * PRICE["deepseek-chat"][0] + RU[task]["out"] * PRICE["deepseek-chat"][1]) / 1e6
-        per += n * (RU[task]["in"] * PRICE["gpt-6.2-astra"][0] + G62_OUT * PRICE["gpt-6.2-astra"][1]) / 1e6
-    per += 10 * (RU["verdict"]["in"] * PRICE["deepseek-chat"][0] + RU["verdict"]["out"] * PRICE["deepseek-chat"][1]) / 1e6
-    return items * models * per
+def rate_parts(items, models, main="gpt-6.2-astra"):
+    """rating cost as (main rater's share, deepseek-chat's share); `main` rates stance and implement"""
+    g = sum(n * (RU[t]["in"] * PRICE[main][0] + G62_OUT * PRICE[main][1]) / 1e6 for t, n in (("stance", 30), ("implement", 30)))
+    d = sum(n * (RU[t]["in"] * PRICE["deepseek-chat"][0] + RU[t]["out"] * PRICE["deepseek-chat"][1]) / 1e6
+            for t, n in (("stance", 30), ("implement", 30), ("verdict", 10)))
+    return items * models * g, items * models * d
+
+
+def rate_cost(items, models, main="gpt-6.2-astra"):
+    return sum(rate_parts(items, models, main))
 
 
 t_models = "".join(
@@ -185,7 +202,7 @@ t_models = "".join(
     f"<td class='num'>${subj_cost(m, 9000):,.0f}" + ("" if (m in tin or m in LIKE) else f"(上限 ${subj_cost(m, 9000, True):,.0f})") + "</td></tr>"
     for v, n, m, w in CAND)
 NEW5 = [m for _, _, m, _ in CAND if m not in tin]
-STAGES = [("阶段一:30 题 × 现有 3 个模型", 30, SUBJ), ("阶段二:120 题 × 现有 3 个模型", 120, SUBJ), (f"阶段三:120 题 × 新增 {len(NEW5)} 个模型", 120, NEW5)]
+STAGES = [(L1, 30, SUBJ), (L2, 120, SUBJ + S2_NEW), (L3, 120, S3_NEW)]
 rows_cost, tot_mid, tot_high = "", 0.0, 0.0
 for label, items, ms in STAGES:
     a = sum(subj_cost(m, items * CALLS) for m in ms)
@@ -196,6 +213,58 @@ for label, items, ms in STAGES:
                   f"</td><td class='num'>${r:,.0f}</td><td class='num'><strong>${a + r:,.0f}</strong>" +
                   (f"(上限 ${b + r:,.0f})" if b - a > 1 else "") + "</td></tr>")
 rows_cost += f"<tr><td><strong>三个阶段合计</strong></td><td></td><td></td><td class='num'><strong>${tot_mid:,.0f}</strong>(上限 ${tot_high:,.0f})</td></tr>"
+# ---- cost by payment channel; the rating cost is booked where the rater is paid ----
+CHAN = [("OpenAI(订阅附带的 API 额度)", ("gpt",)), ("Google Cloud 结算账号(Gemini、Grok、Claude)", ("gemini", "grok", "claude")),
+        ("阿里云百炼(Qwen、Kimi、GLM)", ("qwen", "kimi", "glm")), ("DeepSeek", ("deepseek",))]
+
+
+def chan_cost(items, ms, main="gpt-6.2-astra"):
+    out = [sum(subj_cost(m, items * CALLS) for m in ms if m.startswith(pre)) for _, pre in CHAN]
+    g, d = rate_parts(items, len(ms), main)
+    out[0] += g
+    out[3] += d
+    return out
+
+
+by_chan = [chan_cost(i, ms) for _, i, ms in STAGES]
+by_chan_sol = [chan_cost(i, ms, "gpt-6.2-sol") for _, i, ms in STAGES]
+assert abs(sum(map(sum, by_chan)) - tot_mid) < 1
+t_chan = "".join(
+    f"<tr><td>{c}</td>" + "".join(f"<td class='num'>${by_chan[k][j]:,.0f}</td>" for k in range(3)) +
+    f"<td class='num'><strong>${sum(x[j] for x in by_chan):,.0f}</strong></td></tr>" for j, (c, _) in enumerate(CHAN))
+t_chan += ("<tr><td>其中 OpenAI 一行,主力评阅者换成 GPT-6.2 Sol 时</td>" + "".join(f"<td class='num'>${x[0]:,.0f}</td>" for x in by_chan_sol) +
+           f"<td class='num'><strong>${sum(x[0] for x in by_chan_sol):,.0f}</strong></td></tr>")
+rate_main = sum(rate_parts(i, len(ms))[0] for _, i, ms in STAGES)
+tot_sol = tot_mid - sum(x[0] for x in by_chan) + sum(x[0] for x in by_chan_sol)
+
+# OpenAI is paid through the API credit that comes with a ChatGPT Pro plan: $100 / $200 / $500 a month, lost if unused
+S0_OPENAI = 5       # stage zero: calibrating Sol as a rater on the 120 adjudicated labels, measuring rater token use
+FIRST = 23 / 30     # the first grant is prorated; it can be claimed from day 8 of a 30-day cycle
+
+
+def sub_plan(per_stage):
+    a1, rest = S0_OPENAI + per_stage[0], per_stage[1] + per_stage[2]
+    first = next((t for t in (100, 200, 500) if t * FIRST >= a1), 500)
+    seq, r = [first], rest + max(0.0, a1 - first * FIRST)
+    while r > 1:
+        t = 500 if r > 200 else (200 if r > 100 else 100)
+        seq.append(t)
+        r -= t
+    out, i = [], 0
+    while i < len(seq):
+        j = i
+        while j < len(seq) and seq[j] == seq[i]:
+            j += 1
+        out.append(f"${seq[i]} 档 {j - i} 个月")
+        i = j
+    return ",再 ".join(out), sum(seq), len(seq), S0_OPENAI + sum(per_stage)
+
+
+sub_a, sub_s = sub_plan([x[0] for x in by_chan]), sub_plan([x[0] for x in by_chan_sol])
+t_sub = "".join(f"<tr><td>{n}</td><td class='num'>${u:,.0f}</td><td>{z}</td><td class='num'>{k}</td><td class='num'>${c:,}</td></tr>"
+                for n, (z, c, k, u) in (("主力评阅者用 gpt-6.2-astra(现状)", sub_a), ("主力评阅者换成 GPT-6.2 Sol(待阶段零校准)", sub_s)))
+print("by channel:", [[round(v) for v in x] for x in by_chan], "| sol:", [round(x[0]) for x in by_chan_sol], "| subs:", sub_a, sub_s,
+      "| main rater", round(rate_main), "| total with Sol", round(tot_sol))
 raw = [json.loads(l) for l in open(HERE / "round2-results.jsonl")]
 THIS = {"gemini-4-carbon": (2, 10)}  # Gemini's introductory price applied until 2026-11-30
 spent = sum((r["usage"].get("prompt_tokens", 0) * THIS.get(r["subject"], PRICE[r["subject"]])[0] +
@@ -207,6 +276,11 @@ print(f"cost check: stage totals mid ${tot_mid:,.0f} high ${tot_high:,.0f}; this
 
 fill = {
     "T_MODELS": t_models, "T_COST": rows_cost, "COST_S1": f"{subj_cost('gpt-6.2-astra', 30 * CALLS) + subj_cost('gemini-4-carbon', 30 * CALLS) + subj_cost('deepseek-chat', 30 * CALLS) + rate_cost(30, 3):,.0f}",
+    "T_CHAN": t_chan, "T_SUB": t_sub, "COST_ALL_SOL": f"{tot_sol:,.0f}", "RATE_G": f"{rate_main:,.0f}",
+    "RATE_SHARE": f"{rate_main / tot_mid:.0%}", "S2_NEW_COST": f"{sum(subj_cost(m, 120 * CALLS) for m in S2_NEW):,.0f}",
+    "STG2_N": str(3 + len(S2_NEW)), "STG3_N": str(len(S3_NEW)), "G_S1": f"{by_chan[0][1]:,.0f}", "G_BEFORE": f"{by_chan[0][1] + by_chan[1][1]:,.0f}",
+    "OA_ALL": f"{sum(x[0] for x in by_chan):,.0f}", "OA_SHARE": f"{sum(x[0] for x in by_chan) / tot_mid:.0%}",
+    "TOK9K": f"{round(120 * CALLS * (IN_EST + OUT_MID) / 1e4, -2):,.0f}",
     "COST_ALL": f"{tot_mid:,.0f}", "N_CAND": str(len(CAND)), "N_NEWM": str(len(NEW5)), "COST_ALL_HIGH": f"{tot_high:,.0f}", "SPENT": f"{spent:,.0f}",
     "IN_EST": str(IN_EST), "OUT_MID": f"{OUT_MID:,}", "OUT_HIGH": f"{OUT_HIGH:,}", "G62_OUT": str(G62_OUT),
     "RU_IN": f'{RU["stance"]["in"]:,}',
@@ -234,7 +308,7 @@ fill = {
     "S3_ALL": str(R["stance three raters"]["all_agree"]), "S3_TWO": str(R["stance three raters"]["two_agree"]),
     "S3_NONE": str(R["stance three raters"]["all_differ"]), "S3_N": str(R["stance three raters"]["n"]),
     "SD": f"{pn2['sd_diff']:.2f}", "TOK_DS": f"{tok['deepseek-chat']:,}", "TOK_GPT": f"{tok['gpt-6.2-astra']:,}", "TOK_GEM": f"{tok[GEM]:,}",
-    "STAGE1": f"{sum(budget(30, 3)) * 100:,.0f} 万", "STAGE2": f"{sum(budget(120, 3)) / 100:.1f} 亿",
+    "STAGE1": f"{sum(budget(30, True, 0)[1:]) * 100:,.0f} 万", "STAGE2": f"{sum(budget(120, True, len(S2_NEW))[1:]) / 100:.1f} 亿",
     "N1": str(math.ceil((2.8 * pn2["sd_diff"] / 0.3) ** 2)), "N2": str(2 * math.ceil((2.8 * pn2["sd_diff"] / 0.3) ** 2)),
     "CAP_N": str(S["empty_at_cap"]["n"]), "CAP_TOK": f'{S["empty_at_cap"]["tokens"][0]:,}',
     "TCP_TOK": f'{S["empty_at_cap"]["tcp_numbers_orig_gemini_tokens_median"]:,}', "SCR_N": str(S["scrambled_answers"]),

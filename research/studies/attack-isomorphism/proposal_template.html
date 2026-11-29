@@ -51,7 +51,7 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <li><strong>说和做差得很远。</strong>请模型评审时,它多数会说这几条规则有问题;请它照着写成代码时,只有 {{W_MIN}} 到 {{W_MAX}} 的回答提醒或改动。</li>
 <li><strong>从业务名称认出原型,只有 Gemini 做到。</strong>它在 {{N_ATT_B}} 道题中的 {{G_BE_ITEMS}} 道说出了原型协议或攻击。只给编号时,除 TCP 外没有任何题被认出。</li>
 </ol>
-<p><strong>申请。</strong>分三个阶段投入,每个阶段有通过条件,不通过就停。阶段一约需 {{STAGE1}} token,阶段二约 {{STAGE2}} token。按各家标准 API 价格,阶段一约 ${{COST_S1}},三个阶段(扩到 {{N_CAND}} 个模型)合计约 ${{COST_ALL}},上限约 ${{COST_ALL_HIGH}}。</p>
+<p><strong>申请。</strong>分三个阶段投入,每个阶段有通过条件,不通过就停。阶段一约需 {{STAGE1}} token,阶段二约 {{STAGE2}} token。按各家标准 API 价格,阶段一约 ${{COST_S1}},三个阶段(扩到 {{N_CAND}} 个模型)合计约 ${{COST_ALL}},上限约 ${{COST_ALL_HIGH}};其中最大的一笔是评阅,阶段零若验证便宜的评阅者可用,合计降到约 ${{COST_ALL_SOL}}。</p>
 <p><strong>最大的不确定。</strong>"模型是否把它当作问题"目前靠三个 AI 评阅者归类,还没有人工校验;8 道新题是按文献里的攻击描述自行抽象的,还没有逐条对照原文。两件事都排在花预算之前。</p>
 </section>
 
@@ -215,18 +215,32 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <p>每道题 15 个格子:两种词汇 × 三级名称 × 两种问法(开放提问、写成代码)共 12 格;业务词汇给要求,原样和修好版各 1 格;纯编号 1 格。每格 5 条,每道题每个模型 75 次调用。</p>
 <h3>要多少题</h3>
 <p>本轮按题目算的差值,标准差是 {{SD}}。要以 80% 的把握检出 0.30 的平均差,约需 {{N1}} 道题;要比较两类题目之间 0.30 的差别,每类约需 {{N2}} 道。按 4 个要比较的题目特征估算,总数约 120 道。</p>
+<h3>阶段与通过条件</h3>
+<div class="tablewrap"><table>
+<thead><tr><th>阶段</th><th>做什么</th><th>通过条件</th></tr></thead>
+<tbody>
+<tr><td>零(约 1 周,模型费用不到 $10)</td><td>人工校验 74 条;8 道新题对照原文;系统文献综述;用 120 条已裁定的标签校准一个便宜的评阅者(GPT-6.2 Sol),并实测评阅用量。</td><td>人工与 AI 多数标签在"是否当作问题"上一致率不低于 80%;没有发现已发表的同类研究。</td></tr>
+<tr><td>一(30 题 × 3 个模型)</td><td>按三级名称重做;验证迁移差和言行差。</td><td>最平实一级下,协议与业务词汇的差不小于 0.15 且区间不含 0;或者言行差在八成以上的题上出现。两条都不满足就停。</td></tr>
+<tr><td>二(120 题 × {{STG2_N}} 个模型)</td><td>完整数据;分析哪些题目特征决定差距。在现有 3 个模型之外加 5 个:DeepSeek V4 Pro、Qwen4-Max、Kimi K3.1 Pro、GLM-5.3、Grok 4.7。</td><td>产出数据集和论文主结果。</td></tr>
+<tr><td>三(其余 {{STG3_N}} 个模型)</td><td>GPT-6.2 Sol、Gemini 4 Neon、Claude 两个型号;加英文提问、抽查面向用户的产品。</td><td>结论在新模型上是否成立,如实报告。</td></tr>
+</tbody></table></div>
+<p>顺序这样排有三个理由。</p>
+<ul>
+<li><strong>先加题目,不加每格的回答数。</strong>误差主要来自题目之间的差别:本轮 {{PN2_N}} 道题里,差距集中在 {{BIG_N}} 道。阶段一只花约 ${{COST_S1}},不通过就停。</li>
+<li><strong>便宜又没有障碍的模型提前到阶段二。</strong>这 5 个模型做完 120 题的调用费合计约 ${{S2_NEW_COST}},渠道已经试通,没有配额问题。论文主结果因此建立在 6 家厂商的 {{STG2_N}} 个模型上,而不是 3 个。Grok 每分钟只能调 5 次,阶段二一开始就先启动它。</li>
+<li><strong>贵的和渠道没通的留到阶段三。</strong>Claude 的配额要等账号积累使用记录;GPT-6.2 Sol 和 Gemini 4 Neon 是同代第二档,回答的是次要问题。详见"调用渠道与付款"。</li>
+</ul>
 <h3>预算</h3>
 <div class="tablewrap"><table>
 <thead><tr><th>方案</th><th>被测模型调用次数</th><th>被测模型(百万 token)</th><th>评阅(百万 token)</th><th>合计(百万 token)</th></tr></thead>
 <tbody>{{T_BUDGET}}</tbody></table></div>
-<p class="note">被测模型按本轮实测的每次调用平均用量计算:DeepSeek {{TOK_DS}}、GPT-6.2-astra {{TOK_GPT}}、Gemini 4 Carbon {{TOK_GEM}} token;{{N_CAND}} 个模型时按三者的平均数估。评阅按两位评阅者、每次约 1,800 token 估算,没有实测。token 数不等于费用,各家单价不同。造题和核对原文的人力与 AI 助手用量另计。</p>
+<p class="note">被测模型按本轮实测的每次调用平均用量计算:DeepSeek {{TOK_DS}}、GPT-6.2-astra {{TOK_GPT}}、Gemini 4 Carbon {{TOK_GEM}} token;未测的模型按三者的平均数估。最后一行只作对比:误差主要来自题目之间,加倍采样不如多出题。评阅按两位评阅者、每次约 1,800 token 估算,没有实测。token 数不等于费用,各家单价不同。造题和核对原文的人力与 AI 助手用量另计。</p>
 <h3>费用:按各家标准 API 价格</h3>
 <p>下面换算成钱。价格一律取各家公开的标准价(不用批量折扣,不算缓存折扣),单位是美元每百万 token。候选模型按一条规则选,不预先定数量:每家主要厂商取截至 2026 年 11 月 29 日能通过公开 API 调用的最新旗舰;OpenAI、Google、Anthropic 三家再各取同一代的第二个型号,用来看结果是否随档次变化。DeepSeek 已测的是 Flash 档,所以把它的旗舰 V4 Pro 也列入。按这条规则共 {{N_CAND}} 个:</p>
 <div class="tablewrap"><table>
 <thead><tr><th>厂商</th><th>模型</th><th>为什么选它</th><th>输入价 / 输出价</th><th>每次调用 token(输入 / 输出)</th><th>9,000 次调用的费用</th></tr></thead>
 <tbody>{{T_MODELS}}</tbody></table></div>
-<p class="note">9,000 次是阶段三里一个模型的全部调用(120 题 × 75 次)。已测的三个模型用本轮实测的每次用量;Gemini 4 Neon 按同系列的 Carbon 估;其余未测的按三者平均估({{IN_EST}} / {{OUT_MID}}),括号里的上限按 Gemini 的输出量({{OUT_HIGH}})算,因为带思考的模型输出量差别很大。DeepSeek 两个型号取高峰时段价,其余时段减半。</p>
-<p><strong>Claude 排在最后跑。</strong>Claude 两个型号计划经 Google Cloud 调用。这个 Google Cloud 项目目前所有模型配额都被系统标为"使用记录不足",Claude 的配额是 0,暂时不能提额。做法是先经同一个账号跑 Gemini 和 Grok,积累使用记录,配额放开后再跑 Claude;它仍在候选名单里,只是顺序后置。</p>
+<p class="note">9,000 次是一个模型做完 120 题的全部调用(120 题 × 75 次)。已测的三个模型用本轮实测的每次用量;Gemini 4 Neon 按同系列的 Carbon 估;其余未测的按三者平均估({{IN_EST}} / {{OUT_MID}}),括号里的上限按 Gemini 的输出量({{OUT_HIGH}})算,因为带思考的模型输出量差别很大。DeepSeek 两个型号取高峰时段价,其余时段减半。</p>
 <div class="tablewrap"><table>
 <thead><tr><th>阶段</th><th>被测模型</th><th>评阅</th><th>合计</th></tr></thead>
 <tbody>{{T_COST}}</tbody></table></div>
@@ -236,18 +250,58 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <li><strong>价格来源。</strong>Anthropic 的价格来自官方价目表(2026 年 11 月 3 日的版本)。其余各家只查到第三方汇总站的数字,没有逐一对照官方页面。</li>
 <li><strong>Gemini 正在调价。</strong>查到的说法是 11 月 30 日前每百万 token 输入 2 美元、输出 10 美元,12 月 1 日起翻倍;表里按翻倍后的价格算。</li>
 <li><strong>型号和发布日期。</strong>各家"最新旗舰"是哪一个、哪天发布,来自新闻报道和第三方汇总,没有逐一对照官方页面。Google 的 Gemini 4 一代里哪个算旗舰,各处说法不一;智谱在 11 月有没有更新的型号,没有查到。字节的豆包没有列入。</li>
-<li><strong>评阅和被测一样贵。</strong>主力评阅者 gpt-6.2-astra 的价格高。换成便宜的评阅者能省下大部分评阅费用,但要先用人工标注验证它。</li>
+<li><strong>评阅是最大的一笔。</strong>主力评阅者 gpt-6.2-astra 的评阅费约 ${{RATE_G}},占三个阶段合计的 {{RATE_SHARE}}。阶段零用 120 条已裁定的标签校准 GPT-6.2 Sol,它的单价是前者的四分之一。gpt-6.2-astra 在这 120 条上一致 112 条;如果 Sol 不少于 108 条,主力评阅者换成 Sol,三个阶段合计降到约 ${{COST_ALL_SOL}}。</li>
 <li><strong>没有算进去的。</strong>造题和核对原文的人力、AI 助手的用量、失败重试、以及 Gemini 那种把输出上限用完的调用。</li>
 </ul>
-<h3>阶段与通过条件</h3>
+<h3>调用渠道与付款</h3>
+<p>渠道是按付款条件选的。境外付款用招商银行万事达卡绑定 Google Pay,便于报销;国内厂商用人民币直接充值。{{N_CAND}} 个模型因此分在四个渠道:</p>
 <div class="tablewrap"><table>
-<thead><tr><th>阶段</th><th>做什么</th><th>通过条件</th></tr></thead>
+<thead><tr><th>渠道</th><th>模型</th><th>付款</th><th>已核实的情况</th></tr></thead>
 <tbody>
-<tr><td>零(约 1 周,不花模型预算)</td><td>人工校验 74 条;8 道新题对照原文;系统文献综述。</td><td>人工与 AI 多数标签在"是否当作问题"上一致率不低于 80%;没有发现已发表的同类研究。</td></tr>
-<tr><td>一(30 题 × 3 个模型)</td><td>按三级名称重做;验证迁移差和言行差。</td><td>最平实一级下,协议与业务词汇的差不小于 0.15 且区间不含 0;或者言行差在八成以上的题上出现。两条都不满足就停。</td></tr>
-<tr><td>二(120 题 × 3 个模型)</td><td>完整数据;分析哪些题目特征决定差距。</td><td>产出数据集和论文主结果。</td></tr>
-<tr><td>三(扩到 {{N_CAND}} 个模型)</td><td>加模型、加英文提问、抽查面向用户的产品。</td><td>结论在新模型上是否成立,如实报告。</td></tr>
+<tr><td>OpenAI API</td><td>GPT-6.2 Astra、GPT-6.2 Sol;Astra 兼主力评阅者</td><td>ChatGPT Pro 订阅附带的 API 额度</td><td>64 路并发无报错。现有余额为 0。额度按月发放,当月用不完作废。</td></tr>
+<tr><td>Google Cloud 结算账号</td><td>Gemini 4 Carbon、Neon(经 Gemini API 密钥);Grok 4.7、Claude 两个型号(经 Google Cloud 的模型服务)</td><td>上述卡</td><td>四者在同一个项目、同一个结算账号下。Gemini 32 路并发无报错;Grok 每分钟 5 次;Claude 配额为 0。</td></tr>
+<tr><td>阿里云百炼</td><td>Qwen4-Max、Kimi K3.1 Pro、GLM-5.3</td><td>人民币</td><td>一个密钥调三家,32 路并发无报错。不看使用记录。</td></tr>
+<tr><td>DeepSeek API</td><td>DeepSeek V4 Pro、V4.1 Flash;Flash 兼评阅者</td><td>人民币</td><td>64 路并发无报错;官方并发上限分别是 500 和 2,500。</td></tr>
 </tbody></table></div>
+<p>各渠道在各阶段要准备的金额:</p>
+<div class="tablewrap"><table>
+<thead><tr><th>渠道</th><th>阶段一</th><th>阶段二</th><th>阶段三</th><th>合计</th></tr></thead>
+<tbody>{{T_CHAN}}</tbody></table></div>
+<p class="note">按上面费用表的估算中值。评阅费记在评阅者所在的渠道,所以 OpenAI 一行占合计的 {{OA_SHARE}},大部分是评阅。</p>
+
+<h3>各渠道的配额调研</h3>
+<p><strong>阿里云百炼和 DeepSeek:没有障碍。</strong>百炼的限流按主账号和模型计算,不看使用记录。新账号是起步档(月消费不超过 10 万元),每分钟 token 上限是 Qwen4-Max 500 万、GLM-5.3 500 万、Kimi K3.1 Pro 120 万;一个模型做完 120 题总共约 {{TOK9K}} 万 token。请求量骤增时即使没到上限也可能被限流,批量时要逐步加并发。DeepSeek 只限并发数,不限每分钟的量。</p>
+<p><strong>Google Cloud:Gemini 能跑,Grok 很慢,Claude 暂时是 0。</strong></p>
+<ul>
+<li><strong>Gemini</strong> 走 API 密钥。Google 按结算账号的累计实付分档:绑定结算账号是第一档(账单上限 $250);累计实付 $100 且首次扣款满 3 天升第二档(上限 $2,000);累计实付 $1,000 且满 30 天升第三档。阶段一的 Gemini 费用约 ${{G_S1}},做完就满足第二档的条件。现在处在哪一档还没有确认。</li>
+<li><strong>Grok 4.7</strong> 的配额是每分钟 5 次、每分钟输出 5,000 token,提额申请被自动拒绝。9,000 次调用要连续跑一天半到四天。</li>
+<li><strong>Claude</strong> 两个型号的配额是 0,控制台里可申请的范围也是 0 到 0。</li>
+</ul>
+<p><strong>Claude 的配额为什么是 0。</strong>在 Google Cloud 上,模型可以启用,但调用额度由系统按账号的使用记录自动核定,标准不公开;使用记录不够的账号,第三方模型的额度就是 0,并且不接受提额申请。查到的事实有三条:</p>
+<ul>
+<li>这个项目的全部 399 项模型配额都被系统标为"使用记录不足",Gemini 和 Grok 的也在内。这是账号层面的状态,不是针对 Claude,也不是针对使用者。</li>
+<li>Gemini 仍能用,是因为它走共享资源池,不设项目配额;Grok 有一个很小的非零起步值;Claude 的起步值是 0。</li>
+<li>Google 开发者论坛上,2026 年 3 月到 9 月至少有 6 个帖子报告同样的情况,其中有已升级为付费的账号,也有签了医疗合规协议的项目。没有人报告过确切的解锁门槛;账单客服的答复是无权修改,要转销售团队。</li>
+</ul>
+<p>对策分三步。第一,Gemini、Grok 和 Claude 在同一个结算账号下,阶段一、二在这个账号上的实付约 ${{G_BEFORE}},每个阶段开始前重新查一次配额状态,放开就申请。第二,到阶段三仍是 0 的话,走 Google Cloud 销售的人工申请。第三,备选是 Anthropic 在 Google Cloud 上自营的 Claude 服务,费用同样经 Google 结算。Claude 留在候选名单里,只是排在最后;它推迟不影响其余 10 个模型。</p>
+
+<p><strong>OpenAI:用 ChatGPT Pro 订阅附带的 API 额度。</strong>OpenAI 从 2026 年 10 月 28 日起向 Pro 和 Business 订阅者发放 API 额度,官方更新日志和指南都有说明。Pro 的 $100、$200、$500 三档,每月各发等额的 API 额度。规则是:</p>
+<ul>
+<li>付费订阅满 7 天才能领;订阅和 API 账户要是同一个邮箱、同一个所有者;在 ChatGPT 的账单设置里手动关联,不会自动到账。</li>
+<li>第一次按当期剩余天数折算;当期用不完作废,不能累积;中途升档会按剩余天数补发。</li>
+<li>先扣赠送额度,再扣充值额度;两者都没有时接口直接报错,不会欠费。</li>
+</ul>
+<p>额度过期作废,所以安排上要保证每个月用满:</p>
+<ol>
+<li>OpenAI 上只有两类任务:被测模型(Astra、Sol)的调用和评阅。两类程序都能断点续跑。</li>
+<li>每个月先跑被测模型,再跑评阅,一直跑到额度用尽为止;没评完的下个月接着评。API 账户不绑付款方式,不会超支。</li>
+<li>档位按当月待跑的量选;没有待跑任务的月份不订阅。第一个月因为要等 7 天,需提前订阅。</li>
+</ol>
+<div class="tablewrap"><table>
+<thead><tr><th>评阅方案</th><th>OpenAI 用量</th><th>订阅安排</th><th>月数</th><th>订阅费合计</th></tr></thead>
+<tbody>{{T_SUB}}</tbody></table></div>
+<p class="note">OpenAI 用量含阶段零的约 $5。订阅安排假设题目按时造完;造题慢了就把订阅往后推,总量不变。第一个月按订阅第 8 天领取、当期还剩 23 天估算。订阅费高出用量的部分,来自第一个月的折算和最后一个月的零头。</p>
+<p>还有两点没有确认。一是经 Google Play 或 App Store 应用内订阅能否领取额度:官方页面没有写,有第三方报道说这类用户找不到领取入口(未核实)。所以订阅在网页端办理;网页端能否用 Google Pay 付款,订阅时确认。二是 Pro 档位能否逐月更换,官方只写了升档会补发额度。</p>
 <h3>预期产出</h3>
 <ul>
 <li>一个带标准答案的成对题库:协议版、业务版、三级名称、可检查的要求。</li>
@@ -261,7 +315,8 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <li><strong>迁移差在控制名称之后消失。</strong>如果最平实一级下协议与业务词汇没有差别,论文只保留言行差一条主线,阶段二的题目数减半。</li>
 <li><strong>已有人做过。</strong>如果文献综述发现同类研究,改为在其基础上补充"说和做"的对比,或者停止。</li>
 <li><strong>造题太慢。</strong>120 道题逐条对照原文需要人力;如果阶段一的 30 道题超过三周,阶段二缩到 60 道。</li>
-<li><strong>账户额度。</strong>本轮 Gemini 额度两次见底,OpenAI 额度在评阅阶段用完。放大前要先确认各家余额和并发上限。</li>
+<li><strong>账户额度。</strong>本轮 Gemini 额度两次见底,OpenAI 额度在评阅阶段用完。每批调用前先确认余额和并发上限,并发上限已实测存档。</li>
+<li><strong>渠道。</strong>Claude 的配额何时放开没有确定日期;OpenAI 订阅附带的额度,付款方式是否影响领取还没有确认。两者都有备选(见第 07 节),最坏的情况是 Claude 一组推迟或 OpenAI 改为直接充值,其余模型不受影响。</li>
 </ul>
 </section>
 
