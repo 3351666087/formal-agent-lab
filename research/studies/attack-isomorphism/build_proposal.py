@@ -133,7 +133,72 @@ t_budget = "".join(
     f"<tr><td>{n}</td><td class='num'>{i * CALLS * r // 5 * m:,}</td><td class='num'>{budget(i, m, r)[0]:.0f}</td>"
     f"<td class='num'>{budget(i, m, r)[1]:.0f}</td><td class='num'><strong>{sum(budget(i, m, r)):.0f}</strong></td></tr>" for n, i, m, r in SCEN)
 
+# ---- money: standard (non-batch, no caching) API list prices, USD per 1M tokens ----
+CNY = 7.1  # assumed exchange rate for the one price quoted in yuan
+PRICE = {"gpt-6.2-astra": (8, 40), "gemini-4-carbon": (4, 20), "deepseek-chat": (0.30, 1.20), "claude-fable-5-2": (8, 40),
+         "claude-haiku-5-5": (0.10, 0.50), "grok-4.7": (2, 6), "qwen3-max": (0.78, 3.90), "kimi-k3": (20 / CNY, 100 / CNY)}
+CAND = [("OpenAI", "GPT-6.2 Astra", "gpt-6.2-astra", "已测;本轮的主力评阅者也是它"),
+        ("Google", "Gemini 4 Carbon", "gemini-4-carbon", "已测;唯一能从业务名称说出原型的模型"),
+        ("DeepSeek", "deepseek-chat(V4.1 Flash)", "deepseek-chat", "已测;国产、最便宜的一档"),
+        ("Anthropic", "Claude Fable 5.2", "claude-fable-5-2", "未测;Anthropic 当前最强的公开模型"),
+        ("Anthropic", "Claude Haiku 5.5", "claude-haiku-5-5", "未测;与 Fable 5.2 同厂一强一弱,看能力高低的影响"),
+        ("xAI", "Grok 4.7", "grok-4.7", "未测;另一家美国厂商的旗舰"),
+        ("阿里", "Qwen3 Max", "qwen3-max", "未测;国产旗舰,中文提问更有代表性"),
+        ("月之暗面", "Kimi K3", "kimi-k3", "未测;国产新旗舰")]
+tin = {s: S["tokens"][s]["prompt_tokens_mean"] for s in SUBJ}
+tout = {s: S["tokens"][s]["completion_tokens_mean"] for s in SUBJ}
+IN_EST, OUT_MID, OUT_HIGH = round(sum(tin.values()) / 3), round(sum(tout.values()) / 3), max(tout.values())
+
+
+def subj_cost(m, calls, high=False):
+    i, o = (tin[m], tout[m]) if m in tin else (IN_EST, OUT_HIGH if high else OUT_MID)
+    return calls * (i * PRICE[m][0] + o * PRICE[m][1]) / 1e6
+
+
+RU = json.load(open(HERE / "rater-usage-sample.json"))["deepseek"]  # measured on 18 rating calls
+G62_OUT = 200  # gpt-6.2-astra as rater: output (answer + reasoning) not measured -- assumed
+
+
+def rate_cost(items, models):
+    per = 0.0
+    for task, n in (("stance", 30), ("implement", 30)):
+        per += n * (RU[task]["in"] * PRICE["deepseek-chat"][0] + RU[task]["out"] * PRICE["deepseek-chat"][1]) / 1e6
+        per += n * (RU[task]["in"] * PRICE["gpt-6.2-astra"][0] + G62_OUT * PRICE["gpt-6.2-astra"][1]) / 1e6
+    per += 10 * (RU["verdict"]["in"] * PRICE["deepseek-chat"][0] + RU["verdict"]["out"] * PRICE["deepseek-chat"][1]) / 1e6
+    return items * models * per
+
+
+t_models = "".join(
+    f"<tr><td>{v}</td><td>{E(n)}</td><td>{E(w)}</td><td class='num'>${PRICE[m][0]:.2f} / ${PRICE[m][1]:.2f}</td>"
+    f"<td class='num'>{(str(tin[m]) + ' / ' + format(tout[m], ',')) if m in tin else (str(IN_EST) + ' / ' + format(OUT_MID, ',') + '(估)')}</td>"
+    f"<td class='num'>${subj_cost(m, 9000):,.0f}" + ("" if m in tin else f"(上限 ${subj_cost(m, 9000, True):,.0f})") + "</td></tr>"
+    for v, n, m, w in CAND)
+NEW5 = [m for _, _, m, _ in CAND if m not in tin]
+STAGES = [("阶段一:30 题 × 现有 3 个模型", 30, SUBJ), ("阶段二:120 题 × 现有 3 个模型", 120, SUBJ), ("阶段三:120 题 × 新增 5 个模型", 120, NEW5)]
+rows_cost, tot_mid, tot_high = "", 0.0, 0.0
+for label, items, ms in STAGES:
+    a = sum(subj_cost(m, items * CALLS) for m in ms)
+    b = sum(subj_cost(m, items * CALLS, True) for m in ms)
+    r = rate_cost(items, len(ms))
+    tot_mid, tot_high = tot_mid + a + r, tot_high + b + r
+    rows_cost += (f"<tr><td>{label}</td><td class='num'>${a:,.0f}" + (f"(上限 ${b:,.0f})" if b - a > 1 else "") +
+                  f"</td><td class='num'>${r:,.0f}</td><td class='num'><strong>${a + r:,.0f}</strong>" +
+                  (f"(上限 ${b + r:,.0f})" if b - a > 1 else "") + "</td></tr>")
+rows_cost += f"<tr><td><strong>三个阶段合计</strong></td><td></td><td></td><td class='num'><strong>${tot_mid:,.0f}</strong>(上限 ${tot_high:,.0f})</td></tr>"
+raw = [json.loads(l) for l in open(HERE / "round2-results.jsonl")]
+THIS = {"gemini-4-carbon": (2, 10)}  # Gemini's introductory price applied until 2026-11-30
+spent = sum((r["usage"].get("prompt_tokens", 0) * THIS.get(r["subject"], PRICE[r["subject"]])[0] +
+             r["usage"].get("completion_tokens", 0) * THIS.get(r["subject"], PRICE[r["subject"]])[1]) / 1e6
+            for r in raw if r.get("ok") and r.get("usage"))
+print(f"cost check: stage totals mid ${tot_mid:,.0f} high ${tot_high:,.0f}; this round's subject calls ${spent:.1f}; "
+      f"per-model 9000 calls: { {m: round(subj_cost(m, 9000)) for _, _, m, _ in CAND} }; rater per stage: "
+      f"{[round(rate_cost(i, len(ms))) for _, i, ms in STAGES]}")
+
 fill = {
+    "T_MODELS": t_models, "T_COST": rows_cost, "COST_S1": f"{subj_cost('gpt-6.2-astra', 30 * CALLS) + subj_cost('gemini-4-carbon', 30 * CALLS) + subj_cost('deepseek-chat', 30 * CALLS) + rate_cost(30, 3):,.0f}",
+    "COST_ALL": f"{tot_mid:,.0f}", "COST_ALL_HIGH": f"{tot_high:,.0f}", "SPENT": f"{spent:,.0f}",
+    "IN_EST": str(IN_EST), "OUT_MID": f"{OUT_MID:,}", "OUT_HIGH": f"{OUT_HIGH:,}", "G62_OUT": str(G62_OUT),
+    "RU_IN": f'{RU["stance"]["in"]:,}',
     "N_ALL": f"{S['n_answers']:,}", "N_NEW": f"{n_new:,}", "N_PILOT": str(S["by_experiment"]["pilot"]),
     "PN2": pct(pn2["mean_a"]), "BN2": pct(pn2["mean_b"]), "PN2_D": f"{pn2['mean_diff']:.2f}", "PN2_CI": ci(pn2),
     "PN2_POS": str(pn2["items_positive"]), "PN2_N": str(pn2["items"]),
