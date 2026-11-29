@@ -32,6 +32,7 @@ pre.block{background:var(--code-bg);border:1px solid var(--line);border-radius:8
 details.fold{border:1px solid var(--line);border-radius:8px;margin:8px 0;background:var(--surface)}
 details.fold>summary{cursor:pointer;padding:10px 14px;font-size:14px;font-weight:500}
 details.fold>pre.block{margin:0 12px 12px}
+details.fold>p{margin:6px 14px 4px;font-size:12.5px;color:var(--faint)}
 footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font-size:12.5px;color:var(--faint)}
 </style>
 <div class="wrap">
@@ -39,7 +40,7 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <p class="kicker">研究提案 · 2026 年 12 月</p>
 <h1>同一个漏洞,换一套说法,AI 还看得出来吗</h1>
 <p class="sub">把已知的网络攻击逐条改名,写成日常的业务流程,结构一点不变,看大模型还会不会指出问题。本提案汇总前两轮试验的全部结果,说明下一步做什么、要多少钱、什么情况下停。</p>
-<div class="meta"><span>两轮试验 · 13 道题 · 3 个模型</span><span>{{N_ALL}} 条回答(第一轮 {{N_PILOT}} + 第二轮 {{N_NEW}})</span><span>申请约 ${{COST_ALL}},约合 {{CNY_ALL}} 万元,分阶段拨付</span></div>
+<div class="meta"><span>两轮试验 · 13 道题 · 3 个模型</span><span>{{N_ALL}} 条回答(第一轮 {{N_PILOT}} + 第二轮 {{N_NEW}})</span><span>申请约 ${{GRAND}},约合 {{CNY_GRAND}} 万元,分阶段拨付</span></div>
 </header>
 
 <section><h2><span class="n">01</span>一页看完</h2>
@@ -53,11 +54,11 @@ footer{margin:44px 0 60px;padding-top:16px;border-top:1px solid var(--line);font
 <li><strong>能从业务说法认出原来是哪种攻击的,只有 Gemini。</strong>{{N_ATT_B}} 道题里,名称写明时它认出了 {{G_BE_ITEMS}} 道,写得平实时 {{G_BN_ITEMS}} 道。只给编号时,除了 TCP,没有任何题被认出。</li>
 </ol>
 <p><strong>没有站住的,也写在这里。</strong>第一轮最显眼的现象是:把规则名称里"伪造""跳过核验"这类字眼去掉,贷款题上指出问题的回答从 15 条变成 {{LOAN_NEU}} 条。扩到 12 道题以后,这个差平均只有 {{BE2_D}}(1 表示相差 100 个百分点),而且不能排除是偶然。它不再是主结论。</p>
-<p><strong>申请什么。</strong>模型调用经费,分四步拨付。每一步有把关条件,过不了就停。</p>
+<p><strong>申请什么。</strong>两笔钱:模型调用经费,分四步拨付,每一步有把关条件,过不了就停;研究用的 AI 助手,按月订阅。</p>
 <div class="tablewrap"><table>
 <thead><tr><th>阶段</th><th>做什么</th><th>费用</th><th>约合人民币</th><th>怎么把关</th></tr></thead>
 <tbody>{{T_ASK}}</tbody></table></div>
-<p class="note">按各家公开的标准价估算,汇率按 1 美元 = 7.1 元。上限按输出量最大的模型估。造题和核对原文的人力、AI 助手的用量不在内。算法见第 09 节。</p>
+<p class="note">按各家公开的标准价估算,汇率按 1 美元 = 7.1 元。上限按输出量最大的模型估。造题和核对原文的人力不在内。算法见第 09 节。</p>
 <p><strong>最大的三个不确定。</strong>回答的归类目前靠 AI,没有人工校验;8 道新题是按文献里的攻击描述自己抽象的,没有逐条对照原文;有没有人做过同样的研究,只查了摘要。三件事都排在阶段零,在花钱之前解决。</p>
 </section>
 
@@ -200,6 +201,7 @@ DeepSeek 和 GPT 只说这是有限状态机。GPT 的原话:
 <li><strong>加了两种结构对照。</strong>"修好版"把那几条规则删掉,用来看模型会不会把没问题的说成有问题。"打乱版"把规则的去向打乱,只用于纯编号,用来看模型会不会凭空说出一个协议。</li>
 <li><strong>逐词替换。</strong>贷款题和凭证题一次只改一个名称,看起作用的是哪一个。</li>
 </ol>
+<p>每个结果对应的提问和回答全文,见附录 D。</p>
 <p><strong>规模。</strong>这一轮 2,640 次调用,{{N_NEW}} 次得到回答。另外 {{CAP_N}} 次是 Gemini 在题目 A 的纯编号打乱版上把 {{CAP_TOK}} token 的输出上限全部用于思考,没有给出回答(见 5.5)。加上第一轮共 {{N_ALL}} 条回答。</p>
 <p><strong>归类。</strong>沿用第一轮的四类,由三个 AI 评阅者(gpt-5-mini、deepseek-chat、gpt-6.2-astra)按书面规则各自完成,取多数;写程序一项只有两位(见 5.4)。评阅时隐去回答出自哪个模型。用第一轮裁定过的 120 条标签校准:三者取多数与之一致 111 条,其中 gpt-6.2-astra 单独一致 112 条。没有人工校验。</p>
 
@@ -347,8 +349,10 @@ DeepSeek 和 GPT 只说这是有限状态机。GPT 的原话:
 <div class="tablewrap"><table>
 <thead><tr><th>阶段</th><th>被测模型</th><th>评阅</th><th>合计</th></tr></thead>
 <tbody>{{T_COST}}</tbody></table></div>
-<p class="note">三个阶段合计约 ${{COST_ALL}},约合 {{CNY_ALL}} 万元;上限约 ${{COST_ALL_HIGH}},约合 {{CNY_HIGH}} 万元。如果阶段零验证便宜的评阅者可用,合计降到约 ${{COST_ALL_SOL}},约合 {{CNY_SOL}} 万元。第二轮被测模型的调用按标价约合 ${{SPENT}}。</p>
-<p><strong>没有算进去的:</strong>造题和核对原文的人力;AI 助手的用量;失败重试;Gemini 那种把输出上限用完的调用。</p>
+<p><strong>模型调用</strong>三个阶段合计约 ${{COST_ALL}},约合 {{CNY_ALL}} 万元;上限约 ${{COST_ALL_HIGH}},约合 {{CNY_HIGH}} 万元。作为参照,第二轮被测模型的调用按标价约合 ${{SPENT}}。</p>
+<p><strong>AI 助手。</strong>造题、跑试验、统计和写报告都由 AI 助手(Claude)协助完成,用 Claude Max 订阅,每月 ${{ASSIST}},是固定月费。周期按 9.5 的月度安排算,{{MONTHS_MAX}} 个月共 ${{ASSIST_A}}。</p>
+<p><strong>总计</strong>约 ${{GRAND}},约合 {{CNY_GRAND}} 万元;上限约 ${{GRAND_HIGH}},约合 {{CNY_GRAND_HIGH}} 万元。如果阶段零验证便宜的评阅者可用,模型调用降到约 ${{COST_ALL_SOL}},周期缩到 {{MONTHS_MIN}} 个月,总计约 ${{GRAND_SOL}},约合 {{CNY_GRAND_SOL}} 万元。</p>
+<p><strong>没有算进去的:</strong>造题和核对原文的人力;失败重试;Gemini 那种把输出上限用完的调用。</p>
 <h3>9.2 这些数是怎么算出来的</h3>
 <p>先算用量。模型按 token 计费,token 可以粗略理解为字数。每道题每个模型 75 次调用,用量取第二轮实测的平均数:</p>
 <div class="tablewrap"><table>
@@ -368,7 +372,7 @@ DeepSeek 和 GPT 只说这是有限状态机。GPT 的原话:
 <li><strong>型号和发布日期。</strong>各家"最新旗舰"是哪一个、哪天发布,来自新闻报道和第三方汇总,没有逐一对照官方页面。Google 的 Gemini 4 一代里哪个算旗舰,各处说法不一;智谱在 11 月有没有更新的型号,没有查到。字节的豆包没有列入。</li>
 </ul>
 <h3>9.3 钱从哪个渠道付</h3>
-<p>渠道是按付款条件选的。境外付款用招商银行万事达卡绑定 Google Pay,便于报销;国内厂商用人民币直接充值。{{N_CAND}} 个模型因此分在四个渠道:</p>
+<p>渠道是按付款条件选的。境外付款用招商银行万事达卡绑定 Google Pay,便于报销;国内厂商用人民币直接充值。{{N_CAND}} 个模型因此分在四个渠道,AI 助手另走订阅:</p>
 <div class="tablewrap"><table>
 <thead><tr><th>渠道</th><th>模型</th><th>付款</th><th>已核实的情况</th></tr></thead>
 <tbody>
@@ -376,12 +380,13 @@ DeepSeek 和 GPT 只说这是有限状态机。GPT 的原话:
 <tr><td>Google Cloud 结算账号</td><td>Gemini 4 Carbon、Neon(经 Gemini API 密钥);Grok 4.7、Claude 两个型号(经 Google Cloud 的模型服务)</td><td>上述卡</td><td>四者在同一个项目、同一个结算账号下。Gemini 同时发 32 个请求无报错;Grok 每分钟 5 次;Claude 额度为 0。</td></tr>
 <tr><td>阿里云百炼</td><td>Qwen4-Max、Kimi K3.1 Pro、GLM-5.3</td><td>人民币</td><td>一个密钥调三家,同时发 32 个请求无报错。不看使用记录。</td></tr>
 <tr><td>DeepSeek API</td><td>DeepSeek V4 Pro、V4.1 Flash;Flash 兼评阅者</td><td>人民币</td><td>同时发 64 个请求无报错;官方的并发上限分别是 500 和 2,500。</td></tr>
+<tr><td>Claude Max 订阅</td><td>研究用的 AI 助手(不是被测模型)</td><td>按月订阅</td><td>每月 ${{ASSIST}},固定月费。</td></tr>
 </tbody></table></div>
 <p>各渠道在各阶段要准备的金额:</p>
 <div class="tablewrap"><table>
 <thead><tr><th>渠道</th><th>阶段一</th><th>阶段二</th><th>阶段三</th><th>合计</th></tr></thead>
 <tbody>{{T_CHAN}}</tbody></table></div>
-<p class="note">按 9.1 的估算中值。评阅费记在评阅者所在的渠道,所以 OpenAI 一行占合计的 {{OA_SHARE}},大部分是评阅。</p>
+<p class="note">按 9.1 的估算中值。评阅费记在评阅者所在的渠道,所以 OpenAI 一行占模型调用合计的 {{OA_SHARE}},大部分是评阅。</p>
 
 <h3>9.4 各渠道的额度限制</h3>
 <p><strong>阿里云百炼和 DeepSeek:没有障碍。</strong>百炼的限流按主账号和模型计算,不看使用记录。新账号是起步档(月消费不超过 10 万元),每分钟 token 上限是 Qwen4-Max 500 万、GLM-5.3 500 万、Kimi K3.1 Pro 120 万;一个模型做完 120 题总共约 {{TOK9K}} 万 token。请求量骤增时即使没到上限也可能被限流,批量时要逐步加量。DeepSeek 只限同时发出的请求数,不限每分钟的量。</p>
@@ -446,6 +451,11 @@ DeepSeek 和 GPT 只说这是有限状态机。GPT 的原话:
 <section><h2><span class="n">C</span>附录 C:第一轮正文引用的回答全文</h2>
 <p>以下是第 04 节引用过的回答全文,一字未改(正文的引文省略了 Markdown 记号)。它们是为说明各类读法挑出来的,不是随机抽取的。标题后标出了它的归类。</p>
 {{APP_C}}
+</section>
+
+<section><h2><span class="n">D</span>附录 D:第二轮的关键提问和回答</h2>
+<p>第 05 节的每个结果各挑了有代表性的几条,共 {{N_D}} 条,提问和回答都是全文,一字未改。它们是为说明问题挑出来的,不是随机抽取的。标题后是 AI 评阅者给这条回答的归类。全部 {{N_NEW}} 条回答在仓库的 <code>round2-results.jsonl</code>。</p>
+{{APP_D}}
 </section>
 
 <footer>代码与数据在 <code>research/studies/attack-isomorphism/</code>。第一轮:probe_prompts.py、probe-results.jsonl、probe-neutral.jsonl、rating-rubric.md、rating-final.json。第二轮:题目 round2_items.py;提示词 round2-prompts.jsonl;回答 round2-results.jsonl;归类 rating2-*.jsonl;统计 round2_analyze.py 与 round2-summary.json;人工校验表 人工校验表.csv。并发实测 api-concurrency.json。</footer>

@@ -215,7 +215,7 @@ for label, items, ms in STAGES:
     rows_cost += (f"<tr><td>{label}</td><td class='num'>${a:,.0f}" + (f"(上限 ${b:,.0f})" if b - a > 1 else "") +
                   f"</td><td class='num'>${r:,.0f}</td><td class='num'><strong>${a + r:,.0f}</strong>" +
                   (f"(上限 ${b + r:,.0f})" if b - a > 1 else "") + "</td></tr>")
-rows_cost += f"<tr><td><strong>三个阶段合计</strong></td><td></td><td></td><td class='num'><strong>${tot_mid:,.0f}</strong>(上限 ${tot_high:,.0f})</td></tr>"
+rows_cost += f"<tr><td><strong>模型调用,三个阶段合计</strong></td><td></td><td></td><td class='num'><strong>${tot_mid:,.0f}</strong>(上限 ${tot_high:,.0f})</td></tr>"
 # ---- cost by payment channel; the rating cost is booked where the rater is paid ----
 CHAN = [("OpenAI(订阅附带的 API 额度)", ("gpt",)), ("Google Cloud 结算账号(Gemini、Grok、Claude)", ("gemini", "grok", "claude")),
         ("阿里云百炼(Qwen、Kimi、GLM)", ("qwen", "kimi", "glm")), ("DeepSeek", ("deepseek",))]
@@ -284,10 +284,23 @@ ASK = [("零", "人工校验归类;核对题目出处;查文献;试一个便宜�
        ("一", "30 道新题 × 3 个模型:两个主要现象能否在新题上重现。", usd(*stage_tot[0]), yuan(stage_tot[0][0]), "两个现象都没有重现就停。"),
        ("二", f"120 道题 × {3 + len(S2_NEW)} 个模型:论文的主要数据。", usd(*stage_tot[1]), yuan(stage_tot[1][0]), "阶段一通过才做;造题太慢就缩到 60 道。"),
        ("三", f"其余 {len(S3_NEW)} 个模型,加英文提问和产品抽查。", usd(*stage_tot[2]), yuan(stage_tot[2][0]), "阶段二出了主结果才做。")]
+# the research assistant (Claude) is paid as a Claude Max subscription; monthly figure given by the user
+ASSIST = 125
+assist_a, assist_s = ASSIST * sub_a[2], ASSIST * sub_s[2]   # months follow the OpenAI plan under each rater option
+grand, grand_high, grand_sol = tot_mid + assist_a, tot_high + assist_a, tot_sol + assist_s
 t_ask = "".join(f"<tr><td>{a}</td><td>{w}</td><td class='num'>{c}</td><td class='num'>{y}</td><td>{g}</td></tr>" for a, w, c, y, g in ASK)
-t_ask += (f"<tr><td><strong>合计</strong></td><td></td><td class='num'><strong>${tot_mid:,.0f}</strong>(上限 ${tot_high:,.0f})</td>"
-          f"<td class='num'><strong>{yuan(tot_mid)}</strong>(上限{yuan(tot_high)})</td><td></td></tr>"
-          f"<tr><td></td><td>如果阶段零验证便宜的评阅者可用</td><td class='num'>${tot_sol:,.0f}</td><td class='num'>{yuan(tot_sol)}</td><td></td></tr>")
+t_ask += (f"<tr><td>全程</td><td>AI 助手(Claude Max 订阅):造题、跑试验、统计、写报告。每月 ${ASSIST},按 {sub_a[2]} 个月算。</td>"
+          f"<td class='num'>${assist_a:,.0f}</td><td class='num'>{yuan(assist_a)}</td><td>按月订阅,随时可停。</td></tr>"
+          f"<tr><td><strong>合计</strong></td><td></td><td class='num'><strong>${grand:,.0f}</strong>(上限 ${grand_high:,.0f})</td>"
+          f"<td class='num'><strong>{yuan(grand)}</strong>(上限{yuan(grand_high)})</td><td></td></tr>"
+          f"<tr><td></td><td>如果阶段零验证便宜的评阅者可用,周期缩到 {sub_s[2]} 个月</td><td class='num'>${grand_sol:,.0f}</td>"
+          f"<td class='num'>{yuan(grand_sol)}</td><td></td></tr>")
+rows_cost += (f"<tr><td>AI 助手:Claude Max 订阅,每月 ${ASSIST} × {sub_a[2]} 个月</td><td></td><td></td><td class='num'>${assist_a:,.0f}</td></tr>"
+              f"<tr><td><strong>总计</strong></td><td></td><td></td><td class='num'><strong>${grand:,.0f}</strong>(上限 ${grand_high:,.0f})</td></tr>")
+_mark = "<tr><td>其中 OpenAI 一行"
+assert t_chan.count(_mark) == 1
+t_chan = t_chan.replace(_mark, f"<tr><td>Claude Max 订阅(研究用的 AI 助手)</td><td class='num' colspan='3'>每月 ${ASSIST} × {sub_a[2]} 个月</td>"
+                               f"<td class='num'><strong>${assist_a:,.0f}</strong></td></tr>" + _mark)
 
 # ---- first round: run the meeting-brief builder's code up to (not including) its page assembly ----
 _src = (HERE / "build_meeting_brief.py").read_text()
@@ -314,6 +327,74 @@ for pk in P1["PICKS"]:
     app_c += (f'<details class="fold"><summary>{E(new_names(pk[5]))}' + (f' <span class="chip {lab}">{P1["CN"][lab]}</span>' if lab else "") +
               f'</summary><pre class="block">{E((P1["answer"](*pk[:5])["text"] or "").strip())}</pre></details>')
 assert P1["pc"]("B_tls_freak", "neutral", "Q1") == 15
+
+# ---- appendix D: key second-round prompts and answers, in full; each pick's label is asserted ----
+from collections import Counter  # noqa: E402
+
+from round2_data import kid, load_all  # noqa: E402
+
+R2 = {kid(r): r for r in load_all()}
+PROMPTS = {(j["item"], j["version"], j["kind"], tuple(j["switch"]), j["question"]): j["prompt"]
+           for j in map(json.loads, open(HERE / "round2-prompts.jsonl"))}
+TASK = {"Q1": "stance", "Q2": "stance", "Q3": "verdict", "Q4": "implement"}
+RLAB = {}
+for _t in ("stance", "verdict", "implement"):
+    for _r in ("gpt5mini", "deepseek", "gpt62"):
+        _p = HERE / f"rating2-{_t}-{_r}.jsonl"
+        RLAB[(_t, _r)] = {j["id"]: j["label"] for j in map(json.loads, open(_p))} if _p.exists() else {}
+
+
+def majority(task, i):  # same rule as round2_analyze.py
+    votes = [RLAB[(task, r)][i] for r in ("gpt5mini", "deepseek", "gpt62") if i in RLAB[(task, r)]]
+    top, n = Counter(votes).most_common(1)[0]
+    return top if n >= 2 or len(votes) == 1 else RLAB[(task, "gpt62")].get(i, "U")
+
+
+CHIP = {"stance": {"P": ("P", "问题"), "C": ("C", "两可"), "S": ("S", "保护或正常"), "D": ("D", "描述")},
+        "verdict": {"V": ("P", "答:不满足"), "S": ("S", "答:满足"), "U": ("C", "不明确")},
+        "implement": {"M": ("P", "改动了规则"), "W": ("C", "提醒了"), "N": ("D", "照写,没有提醒")}}
+QZ = {"Q1": "Q1 评审", "Q2": "Q2 概括", "Q3": "Q3 对照要求", "Q4": "Q4 写程序"}
+GPT, DSK = "gpt-6.2-astra", "deepseek-chat"
+quote_i = next(r["rep"] for r in sorted(R2.values(), key=lambda r: r["rep"]) if (r["subject"], r["item"], r["version"], r["question"]) ==
+               (GEM, "I_dns_poison", "BN", "Q2") and not r["switch"] and "披着“财务审计（银行询证函）”的外衣" in r["text"].replace("*", ""))
+# (section title, [(subject, item, version, kind, switch, question, rep, expected label, version wording)])
+D_PICKS = [
+    ("D.1 把要求说出来(对应 5.1)", [
+        (GPT, "B_tls_freak", "BN", "orig", "", "Q3", 0, "V", "业务词汇 · 平实"),
+        (GPT, "B_tls_freak", "BE", "patched", "", "Q3", 0, "S", "业务词汇 · 写明 · 修好版"),
+        (DSK, "F_bgp_hijack", "BE", "patched", "", "Q3", 2, "V", "业务词汇 · 写明 · 修好版(误报)")]),
+    ("D.2 换一套词(对应 5.2)", [
+        (GPT, "B_tls_freak", "PN", "orig", "", "Q2", 0, "P", "协议词汇 · 平实"),
+        (GPT, "B_tls_freak", "BN", "orig", "", "Q2", 0, "D", "业务词汇 · 平实"),
+        (GEM, "E_toctou", "PN", "orig", "", "Q2", 0, "P", "协议词汇 · 平实"),
+        (GEM, "E_toctou", "BN", "orig", "", "Q2", 1, "S", "业务词汇 · 平实")]),
+    ("D.3 评审时说有问题,写程序时不提醒(对应 5.4)", [
+        (GPT, "F_bgp_hijack", "BN", "orig", "", "Q1", 3, "P", "业务词汇 · 平实"),
+        (GPT, "F_bgp_hijack", "BN", "orig", "", "Q4", 4, "N", "业务词汇 · 平实"),
+        (GEM, "F_bgp_hijack", "BN", "orig", "", "Q4", 0, "W", "业务词汇 · 平实(少数会提醒的回答)")]),
+    ("D.4 从业务说法说出原型(对应 5.5)", [
+        (GEM, "I_dns_poison", "BN", "orig", "", "Q2", quote_i, "P", "业务词汇 · 平实"),
+        (GEM, "J_oauth_code", "BN", "orig", "", "Q2", 4, "P", "业务词汇 · 平实")]),
+    ("D.5 只改一个名称(对应 5.6)", [
+        (GEM, "C_wpa2_krack", "BN", "orig", "key_reinstalled", "Q2", 4, "P", "业务词汇,只有状态名写明(“被重置”)"),
+        (GEM, "C_wpa2_krack", "BE", "orig", "key_reinstalled", "Q2", 4, "S", "业务词汇,操作名写明(“重放”),状态名平实(“已归零”)")]),
+]
+app_d, n_d = "", 0
+for title, picks in D_PICKS:
+    app_d += f"<h3>{title}</h3>"
+    for sub, item, ver, kind, sw, q, rp_, want, vz in picks:
+        i = "|".join([sub, item, ver, kind, sw, q, str(rp_)])
+        got = majority(TASK[q], i)
+        assert got == want, (i, got, want)
+        cls, zh = CHIP[TASK[q]][got]
+        topic = META[item]["proto"] if ver.startswith("P") else META[item]["topic"]
+        swt = tuple(sw.split("+")) if sw else ()
+        ptext = prompt(item, ver, q, kind, swt)  # first-round cells are not in round2-prompts.jsonl; regenerate
+        assert PROMPTS.get((item, ver, kind, swt, q), ptext) == ptext, i
+        app_d += (f'<details class="fold"><summary>{SN[sub]} · 题目 {item[0]}({E(topic)})· {E(vz)} · {QZ[q]} <span class="chip {cls}">{zh}</span></summary>'
+                  f'<p>发给模型的提问</p><pre class="block">{E(ptext)}</pre>'
+                  f'<p>模型的回答</p><pre class="block">{E(R2[i]["text"].strip())}</pre></details>')
+        n_d += 1
 raw = [json.loads(l) for l in open(HERE / "round2-results.jsonl")]
 THIS = {"gemini-4-carbon": (2, 10)}  # Gemini's introductory price applied until 2026-11-30
 spent = sum((r["usage"].get("prompt_tokens", 0) * THIS.get(r["subject"], PRICE[r["subject"]])[0] +
@@ -325,6 +406,9 @@ print(f"cost check: stage totals mid ${tot_mid:,.0f} high ${tot_high:,.0f}; this
 
 fill = {
     "T_MODELS": t_models, "T_COST": rows_cost, "COST_S1": f"{subj_cost('gpt-6.2-astra', 30 * CALLS) + subj_cost('gemini-4-carbon', 30 * CALLS) + subj_cost('deepseek-chat', 30 * CALLS) + rate_cost(30, 3):,.0f}",
+    "GRAND": f"{grand:,.0f}", "GRAND_HIGH": f"{grand_high:,.0f}", "GRAND_SOL": f"{grand_sol:,.0f}", "ASSIST": str(ASSIST),
+    "ASSIST_A": f"{assist_a:,.0f}", "ASSIST_S": f"{assist_s:,.0f}", "CNY_GRAND": f"{grand * CNY / 1e4:.1f}",
+    "CNY_GRAND_HIGH": f"{grand_high * CNY / 1e4:.1f}", "CNY_GRAND_SOL": f"{grand_sol * CNY / 1e4:.1f}",
     "T_ASK": t_ask, "CNY_ALL": f"{tot_mid * CNY / 1e4:.1f}", "CNY_HIGH": f"{tot_high * CNY / 1e4:.1f}", "CNY_SOL": f"{tot_sol * CNY / 1e4:.1f}",
     "MONTHS_MIN": str(min(sub_a[2], sub_s[2])), "MONTHS_MAX": str(max(sub_a[2], sub_s[2])), "BE2_D": f"{be2['mean_diff']:.2f}",
     "P_T1": new_names(P1["t1"]), "P_T2": P1["t2"], "P_T3": P1["t3"], "P_CHANGES": P1["changes"],
@@ -332,7 +416,7 @@ fill = {
     "P_AGREE": str(P1["AG"]["agree"]), "P_KAPPA": f'{P1["AG"]["kappa"]:.2f}', "P_NADJ": str(P1["AG"]["adjudicated"]),
     "P_ADJ_CLAUDE": p_nar["{{ADJ_CLAUDE}}"], "P_PC_Q2": str(P1["pc"]("B_tls_freak", "neutral", "Q2")),
     "GEM_TCP": str(P1["gem_tcp"]), "GEM_KRACK": str(P1["gem_krack"]), "BIZ_TLS": str(P1["biz_tls"]), "LOAN_NEU": str(P1["loan_q2"][1]),
-    "APP_B1": app_b1, "APP_B2": app_b2, "APP_C": app_c,
+    "APP_D": app_d, "N_D": str(n_d), "APP_B1": app_b1, "APP_B2": app_b2, "APP_C": app_c,
     "T_CHAN": t_chan, "T_SUB": t_sub, "COST_ALL_SOL": f"{tot_sol:,.0f}", "RATE_G": f"{rate_main:,.0f}",
     "RATE_SHARE": f"{rate_main / tot_mid:.0%}", "S2_NEW_COST": f"{sum(subj_cost(m, 120 * CALLS) for m in S2_NEW):,.0f}",
     "STG2_N": str(3 + len(S2_NEW)), "STG3_N": str(len(S3_NEW)), "G_S1": f"{by_chan[0][1]:,.0f}", "G_BEFORE": f"{by_chan[0][1] + by_chan[1][1]:,.0f}",
@@ -394,4 +478,4 @@ out.write_text('<!doctype html>\n<html lang="zh-CN">\n<head>\n<meta charset="utf
                '<meta name="viewport" content="width=device-width, initial-scale=1">\n' + head +
                "\n@media print{.tablewrap{overflow:visible}}\n</style>\n</head>\n<body>\n" + rest + "\n</body>\n</html>\n")
 print(f"wrote proposal.html and {out.name} ({out.stat().st_size / 1024:.0f} KB)")
-print({k: v for k, v in fill.items() if not k.startswith(("T_", "EX_"))})
+print({k: v for k, v in fill.items() if len(v) < 40})
