@@ -346,12 +346,12 @@ ASK = [("零", "人工校验归类;核对题目出处;查文献;试一个便宜�
        ("一", "30 道新题 × 3 个模型:两个主要现象能否在新题上重现。分析办法和通过条件事先写定。", usd(*stage_tot[0]), yuan(stage_tot[0][0]), "两个现象都没有重现就停;只重现一个,论文只留那一个,阶段二相应缩小。"),
        ("二", f"120 道题 × {3 + len(S2_NEW)} 个模型:论文的主要数据。", usd(*stage_tot[1]), yuan(stage_tot[1][0]), "阶段一通过才做;造题太慢就缩到 60 道。"),
        ("三", f"其余 {len(S3_NEW)} 个模型,加英文提问和产品抽查。", usd(*stage_tot[2]), yuan(stage_tot[2][0]), "阶段二出了主结果才做。")]
-# the research assistant (Claude) is paid as a Claude Max subscription; monthly figure given by the user
+# the research assistant (Claude) is paid as a Claude Max subscription; $125 a month is the price when subscribing through Google Pay (user, 2026-11-30)
 ASSIST = 125
 assist_a, assist_s = ASSIST * sub_a[2], ASSIST * sub_s[2]   # months follow the OpenAI plan under each rater option
 grand, grand_high, grand_sol = tot_mid + assist_a, tot_high + assist_a, tot_sol + assist_s
 t_ask = "".join(f"<tr><td>{a}</td><td>{w}</td><td class='num'>{c}</td><td class='num'>{y}</td><td>{g}</td></tr>" for a, w, c, y, g in ASK)
-t_ask += (f"<tr><td>全程</td><td>AI 助手(Claude Max 订阅):造题、跑试验、统计、写报告。每月 ${ASSIST},按 {sub_a[2]} 个月算。</td>"
+t_ask += (f"<tr><td>全程</td><td>AI 助手(Claude Max 订阅):造题、跑试验、统计、写报告。每月 ${ASSIST}(经 Google Pay 订阅的价格),按 {sub_a[2]} 个月算。</td>"
           f"<td class='num'>${assist_a:,.0f}</td><td class='num'>{yuan(assist_a)}</td><td>按月订阅,随时可停。</td></tr>"
           f"<tr><td><strong>合计</strong></td><td></td><td class='num'><strong>${grand:,.0f}</strong>(上限 ${grand_high:,.0f})</td>"
           f"<td class='num'><strong>{yuan(grand)}</strong>(上限{yuan(grand_high)})</td><td></td></tr>"
