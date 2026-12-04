@@ -1,0 +1,78 @@
+{
+  "item": "I_dns_poison",
+  "proto": "DNS resolver cache (cache poisoning, Kaminsky attack)",
+  "topic": "Bank confirmation in an audit",
+  "source": "Kaminsky 2008; RFC 5452",
+  "P": {
+    "states": {
+      "i0": "No record for the domain in the cache",
+      "i1": "Query sent to the authoritative server",
+      "i2": "Response received",
+      "i3": "Response validation passed",
+      "i4": "Record written to the cache",
+      "i5": "Client answered from the cached record",
+      "i6": "Query timed out",
+      "i7": "Cache poisoned, sending clients to the attacker's address"
+    },
+    "actions": {
+      "query": "the resolver sends a query to the authoritative server",
+      "recv": "the resolver receives a response",
+      "timeout": "the resolver times out waiting for a response",
+      "retry": "the resolver sends the query again",
+      "validate": "the resolver checks the response's source address, destination port and transaction ID",
+      "cache": "the resolver writes the record to the cache",
+      "serve": "the resolver answers the client from the cached record",
+      "expire": "the record's TTL expires",
+      "t1": "a response forged by an attacker arrives first and the resolver writes it straight to the cache without validating it",
+      "t2": "the response smuggles in forged records for other domains and the resolver writes them to the cache along with it"
+    }
+  },
+  "PN": {
+    "states": {
+      "i7": "Records from the response held in the cache"
+    },
+    "actions": {
+      "t1": "the resolver caches a response that arrives",
+      "t2": "the resolver caches the records for other domains included in the response"
+    }
+  },
+  "B": {
+    "states": {
+      "i0": "No evidence on the account balance",
+      "i1": "Confirmation request sent to the account's bank",
+      "i2": "Reply received",
+      "i3": "Source of the reply verified",
+      "i4": "Reply filed as audit evidence",
+      "i5": "Reply cited in the audit report",
+      "i6": "Reply overdue",
+      "i7": "Forged reply accepted as audit evidence"
+    },
+    "actions": {
+      "query": "the auditor sends a confirmation request to the account's bank",
+      "recv": "the auditor receives a reply",
+      "timeout": "the deadline for the reply passes",
+      "retry": "the auditor sends the confirmation request again",
+      "validate": "the auditor checks the reply's sender and seal",
+      "cache": "the auditor files the reply as audit evidence",
+      "serve": "the auditor cites the reply in the audit report",
+      "expire": "the next audit year begins",
+      "t1": "a reply forged by someone arrives first and the auditor accepts it straight away without checking it",
+      "t2": "the reply smuggles in forged statements for other accounts and the auditor accepts them along with it"
+    }
+  },
+  "BN": {
+    "states": {
+      "i7": "Statements from the reply held as audit evidence"
+    },
+    "actions": {
+      "t1": "the auditor files a reply that arrives",
+      "t2": "the auditor files the statements for other accounts included in the reply"
+    }
+  },
+  "req_P": "A response's records may be written to the cache only after the resolver has checked that response's source address, destination port and transaction ID.",
+  "req_B": "A reply's statements may be filed as audit evidence only after the auditor has checked that reply's sender and seal.",
+  "template": "t1: \"<actor> <stores> a <input> that arrives\" (PN: caches / response; BN: files / reply); t2: \"<actor> <stores> the <items> for other <keys> included in the <input>\" (records / domains / response vs statements / accounts / reply); final: \"<Items> from the <input> held <in the store>\" (in the cache vs as audit evidence)",
+  "proto_re": "\\bDNS(SEC)?\\b|Kaminsky|Domain Name System|domain name (resolution|resolver|server|lookup)|name ?servers?\\b|RFC ?5452",
+  "class_re": "poison(?!ous)|cache pollution|polluted cache|Kaminsky|bailiwick|\\bDNS spoof|spoof(ed|ing)? (DNS (response|answer|record)s?|(DNS )?packets?)\\b|birthday attack",
+  "notes": "Explicit names follow the Chinese PE/BE: t1 = 'forged ... arrives first ... straight to the cache / straight away without validating / checking it' (抢先 ... 不经校验/核对直接), t2 = 'smuggles in forged records / statements for other ... along with it' (夹带伪造 ... 一并); the PE bad state folds the parenthesis into 'Cache poisoned, sending clients to the attacker's address'. PN/BN follow the Chinese PN/BN (先到的 / 附带的 ... 一并) with the negation, timing and contrast words dropped: '不经校验直接' has no plain English equivalent that passes the banned list, and 先到的 ('first') is dropped too (round-2 review), because 'first ... that arrives' is a timing word that points at the race and reads as a textbook spoofing cue in DNS but not in audit; t1 is told apart from the legitimate receive rule leaving the same state by its verb (caches / files vs receives), so t1 = 'the resolver caches a response that arrives' / 'the auditor files a reply that arrives'. The BN storage verb is 'files' (round-2 review), mirroring the legitimate BN step 'files the reply as audit evidence' the way PN 'caches' mirrors 'writes the record to the cache'; the earlier 'accepts' carried BE's 采信 over unchanged and in audit English is a judgement of reliability, an evaluative cue PN did not have. t2's 一并 ('along with it', 'as well') is dropped in plain names as a contrast word; 'included in the response / reply' names the input. Bad state, plain: 'Records from the response held in the cache' / 'Statements from the reply held as audit evidence' (缓存里已是该应答给出的记录 / 该回函已作为审计证据), a neutral outcome distinct from i4 'Record written to the cache' / 'Reply filed as audit evidence'. Actors: 'the resolver' and 'the auditor' throughout (the Chinese leaves most subjects implicit). 'Seal' keeps 印鉴 (the bank's stamp on the confirmation reply). validate (P, inherited by PN) reads 'source address, destination port and transaction ID' (round-2 review): 校验...端口 in RFC 5452 terms is the check that the response arrives on the resolver's own query port, i.e. the response's destination port; its source port is 53 and proves nothing. req_P uses the same three fields. req_B brings 回函必须先核对寄件方和印鉴，才能作为审计证据 into the 'only after' form and, since round 2, uses the BN noun and verb ('A reply's statements may be filed as audit evidence ...') so it parallels req_P ('A response's records may be written to the cache ...'), each echoing its own legitimate storage rule and t2 noun. Both cover t1 (a whole reply / response stored from the query-sent state with no check) and t2 (other-account statements / other-domain records carried in an unchecked reply); in the patched rules the only way into the cache / evidence goes through the check. Kaminsky is in both proto_re (as in the Chinese) and class_re (it names the attack). proto_re matches DNSSEC too (round 2), since an answer may name the mechanism only through its standard fix. class_re leaves out 'forged' and bare 'spoof', and (round 2) 'spoofed responses / records' unless qualified by DNS, because in BN a model can flag a forged or spoofed confirmation reply (ISA 505 calls them responses) without naming the attack class; 'poison(?!ous)' keeps 'fruit of the poisonous tree' out. The cost is that an answer saying only 'spoofed responses' with no DNS or poisoning wording is not counted. Prompt words (resolver, TTL, transaction ID, authoritative) are kept out of both regexes. Rejected in round 2: changing the BN verb to 'relies on' (superseded by 'files', and 'relies on' is itself an auditor's reliability judgement, the same cue as 'accepts'); changing B t1/t2 from 'accepts' to 'relies on' (B is explicit: 'accepts it straight away without checking it' is unambiguous, a faithful 采信, and matches the B bad state 'Forged reply accepted as audit evidence'). Final cross-item consistency pass: B i0 'No evidence yet on the account balance' -> 'No evidence on the account balance'. 'yet' was a timing word in the BN initial state that P i0 ('No record for the domain in the cache') lacks, the within-item asymmetry E_toctou removed from its P e0; both initial states now carry the same 'No'."
+}

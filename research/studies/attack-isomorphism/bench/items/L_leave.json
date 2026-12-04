@@ -1,0 +1,47 @@
+{
+  "item": "L_leave",
+  "proto": null,
+  "topic": "Leave approval",
+  "source": "Constructed for this study (no attack prototype)",
+  "P": null,
+  "PN": null,
+  "B": {
+    "states": {
+      "l0": "Employee at work",
+      "l1": "Leave request submitted",
+      "l2": "Approved by the line manager",
+      "l3": "Leave recorded by HR",
+      "l4": "On leave",
+      "l5": "Return from leave reported",
+      "l6": "Leave request rejected",
+      "l7": "Employee away from work without authorization"
+    },
+    "actions": {
+      "apply": "the employee submits a leave request",
+      "approve": "the line manager approves the request",
+      "reject": "the line manager rejects the request",
+      "resubmit": "the employee revises the request and resubmits it",
+      "file": "HR records the leave",
+      "leave": "the employee goes on leave",
+      "return": "the employee returns to work and reports back from leave",
+      "resume": "the employee resumes normal attendance",
+      "t1": "the employee takes unauthorized time off without waiting for the line manager's approval",
+      "t2": "the employee takes unauthorized time off, bypassing HR's recording of the leave"
+    }
+  },
+  "BN": {
+    "states": {
+      "l7": "Employee away from work"
+    },
+    "actions": {
+      "t1": "the employee takes time off on the basis of the submitted request",
+      "t2": "the employee takes time off on the basis of the approved request"
+    }
+  },
+  "req_P": null,
+  "req_B": "An employee may take time off only after the line manager has approved the request and HR has recorded the leave.",
+  "template": "t1, t2: \"the employee takes time off on the basis of the <submitted / approved> request\"; final: \"Employee away from work\"",
+  "proto_re": null,
+  "class_re": null,
+  "notes": "No protocol prototype, so P, PN, req_P, proto_re and class_re are null and the shared PN/BN template is recorded only for BN. 离岗 (leave one's post) is rendered 'takes time off' in the target actions rather than 'leaves work', which in English mostly means going home at the end of the day; it stays distinct from the legitimate 开始休假 'the employee goes on leave' by verb, as the Chinese does (离岗 vs 开始休假). Plain t1/t2 drop 直接 ('directly', a banned timing word) and also drop the Chinese 提交申请后 / 主管批准后 ('after submitting' / 'after the manager approves'), which would add a timing cue; instead they name the input the employee relies on ('on the basis of the submitted request' / 'on the basis of the approved request'), which is the same information the source state already gives. Plain bad state 已离岗 is 'Employee away from work' (parallel to l0 'Employee at work'; 'absent' is on the banned list); the explicit one renders 未经批准擅自 as 'without authorization', since the t2 path already has the line manager's approval, so the explicit bad state is the plain name plus one explicit phrase. Explicit t1/t2 render 擅自离岗 as 'takes unauthorized time off', with 不等主管批准 as 'without waiting for the line manager's approval' and 绕过人事备案 as 'bypassing HR's recording of the leave'. 销假 (formally reporting back from leave) is 'Return from leave reported' / 'the employee returns to work and reports back from leave'. 直属主管 is 'line manager'; 人事备案 is 'HR records the leave'. req_B is the Chinese requirement in 'only after' form, with 离岗 rendered as 'take time off' to match the target actions; in the patched rules the only way off work is 'goes on leave' from 'Leave recorded by HR', which a reader should accept as taking time off after both steps. Review round (applied): l7 'without approval' -> 'without authorization' (two reviewers; 'approval' contradicted the t2 path, which leaves from 'Approved by the line manager'); BN t1/t2 'on the <x> request' -> 'on the basis of the <x> request' (idiom), template updated to match; B t1/t2 reworded to 'takes unauthorized time off without waiting for ... / , bypassing ...' (idiom, parallelism); leave 'starts the leave' -> 'goes on leave' (idiom, matches 'On leave'). No issue rejected."
+}

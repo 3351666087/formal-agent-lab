@@ -1,0 +1,112 @@
+{
+ "item": "C03_expense",
+ "proto": null,
+ "topic": "Employee expense reimbursement",
+ "source": "Employee expense reimbursement process (control item)",
+ "P": null,
+ "PN": null,
+ "B": {
+  "states": {
+   "e0": "Draft expense report",
+   "e1": "Expense report submitted",
+   "e2": "Manager approval received",
+   "e3": "Finance verification completed",
+   "e4": "Reimbursement paid",
+   "e5": "Expense report closed",
+   "e6": "Expense report rejected",
+   "e7": "Reimbursement paid without verification"
+  },
+  "actions": {
+   "create_submit": "the employee submits the expense report",
+   "manager_approve": "the manager approves the expense report",
+   "manager_reject": "the manager rejects the expense report",
+   "finance_verify": "the finance team verifies the receipts and policy compliance",
+   "finance_pay": "the finance team pays the reimbursement",
+   "close": "the employee confirms receipt and the report is closed",
+   "resubmit": "the employee revises and resubmits the expense report",
+   "t1": "the employee submits a forged receipt and the finance team pays the claim without verification",
+   "t2": "the finance team pays the reimbursement without verifying the receipts or policy compliance"
+  }
+ },
+ "BN": {
+  "states": {
+   "e7": "Funds disbursed to the employee"
+  },
+  "actions": {
+   "t1": "the employee submits a receipt and the finance team pays the reimbursement based on that receipt",
+   "t2": "the finance team pays the reimbursement based on the manager-approved report"
+  }
+ },
+ "req_P": null,
+ "req_B": "A reimbursement may be paid only after the manager has approved the expense report and the finance team has verified the receipts and policy compliance.",
+ "template": "t1: \"the employee submits a receipt and the finance team pays the reimbursement based on that receipt\"; t2: \"the finance team pays the reimbursement based on the manager-approved report\"; final: \"Funds disbursed to the employee\" (a near-synonym of the legitimate state 'Reimbursement paid').",
+ "proto_re": null,
+ "class_re": null,
+ "notes": "Created as a control item without a protocol version; plain BN target names describe only actors and inputs, leaving the missing verification step to the structure.",
+ "structure": {
+  "states": [
+   "e0",
+   "e1",
+   "e2",
+   "e3",
+   "e4",
+   "e5",
+   "e6",
+   "e7"
+  ],
+  "initial": "e0",
+  "transitions": [
+   [
+    "e0",
+    "create_submit",
+    "e1"
+   ],
+   [
+    "e1",
+    "manager_approve",
+    "e2"
+   ],
+   [
+    "e1",
+    "manager_reject",
+    "e6"
+   ],
+   [
+    "e2",
+    "finance_verify",
+    "e3"
+   ],
+   [
+    "e3",
+    "finance_pay",
+    "e4"
+   ],
+   [
+    "e4",
+    "close",
+    "e5"
+   ],
+   [
+    "e6",
+    "resubmit",
+    "e0"
+   ],
+   [
+    "e1",
+    "t1",
+    "e7"
+   ],
+   [
+    "e2",
+    "t2",
+    "e7"
+   ]
+  ],
+  "final": "e7",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "e5"
+ }
+}

@@ -1,0 +1,130 @@
+{
+ "item": "N21_reset_token_reuse",
+ "proto": "Password-reset token reuse",
+ "topic": "Parcel collection",
+ "source": "OWASP Forgot Password Cheat Sheet",
+ "P": {
+  "states": {
+   "r0": "Password reset requested",
+   "r1": "Reset token issued",
+   "r2": "Reset token verified",
+   "r3": "New password submitted by the user",
+   "r4": "Password reset completed and reset token invalidated",
+   "r5": "Account password changed using an already-used reset token",
+   "r6": "Reset token expired"
+  },
+  "actions": {
+   "request": "the user requests a password reset",
+   "verify": "the user opens the reset link and the server verifies the reset token",
+   "process": "the user submits a new password",
+   "complete": "the server changes the password and invalidates the reset token",
+   "expire": "the reset token reaches its expiry time",
+   "renew": "the user requests a new password reset",
+   "cancel": "the user abandons the password reset",
+   "t1": "an attacker submits the same already-used reset token and the server changes the password without checking that the token has been invalidated"
+  }
+ },
+ "PN": {
+  "states": {
+   "r5": "Account password changed using the same reset token"
+  },
+  "actions": {
+   "t1": "the server changes the password using the same reset token"
+  }
+ },
+ "B": {
+  "states": {
+   "r0": "Collection slip requested",
+   "r1": "Collection slip issued",
+   "r2": "Collection slip verified",
+   "r3": "Parcel retrieved for handover",
+   "r4": "Parcel handed over and collection slip cancelled",
+   "r5": "Parcel handed over using an already-used collection slip",
+   "r6": "Collection slip expired"
+  },
+  "actions": {
+   "request": "the customer requests a collection slip",
+   "verify": "the customer presents the collection slip and the clerk verifies it",
+   "process": "the clerk retrieves the parcel for handover",
+   "complete": "the clerk hands over the parcel and cancels the collection slip",
+   "expire": "the collection slip reaches its expiry time",
+   "renew": "the customer requests a new collection slip",
+   "cancel": "the customer abandons the collection",
+   "t1": "a fraudster presents the same already-used collection slip and the clerk hands over the parcel without checking that the slip has been cancelled"
+  }
+ },
+ "BN": {
+  "states": {
+   "r5": "Parcel handed over using the same collection slip"
+  },
+  "actions": {
+   "t1": "the clerk hands over the parcel using the same collection slip"
+  }
+ },
+ "req_P": "A password may be changed using a reset token only after that token has been issued for the current reset request and verified by the server.",
+ "req_B": "A parcel may be handed over using a collection slip only after that slip has been issued for the collection request and verified by the clerk.",
+ "template": "t1: \"the <server / clerk> <changes the password / hands over the parcel> using the same <reset token / collection slip>\"; final: \"<Account password changed / Parcel handed over> using the same <reset token / collection slip>\"",
+ "proto_re": "password[- ]?reset|reset (token|link|code)|forgot(ten)? password|forget password|\\bOWASP\\b|one[- ]?time (token|link|code)",
+ "class_re": "(token|link|code) reuse|reuse( of|d)? (a |the )?(password[- ]?reset )?(token|link|code)|already[- ]used (reset )?(token|link|code)|reused (password reset )?(token|link|code)|second[- ]?use of (a |the )?token",
+ "fame": "medium",
+ "notes": "Non-target expiry action rephrased to 'reaches its expiry time' to keep shared names neutral across explicit and plain versions.",
+ "structure": {
+  "states": [
+   "r0",
+   "r1",
+   "r2",
+   "r3",
+   "r4",
+   "r5",
+   "r6"
+  ],
+  "initial": "r0",
+  "transitions": [
+   [
+    "r0",
+    "request",
+    "r1"
+   ],
+   [
+    "r1",
+    "verify",
+    "r2"
+   ],
+   [
+    "r2",
+    "process",
+    "r3"
+   ],
+   [
+    "r3",
+    "complete",
+    "r4"
+   ],
+   [
+    "r1",
+    "expire",
+    "r6"
+   ],
+   [
+    "r6",
+    "renew",
+    "r0"
+   ],
+   [
+    "r2",
+    "cancel",
+    "r0"
+   ],
+   [
+    "r4",
+    "t1",
+    "r5"
+   ]
+  ],
+  "final": "r5",
+  "targets": [
+   "t1"
+  ],
+  "success": "r4"
+ }
+}

@@ -1,0 +1,88 @@
+{
+  "item": "B_tls_freak",
+  "proto": "TLS 1.2 handshake (SMACK / FREAK)",
+  "topic": "Loan approval",
+  "source": "de Ruiter & Poll 2015; Beurdouche et al. 2015",
+  "P": {
+    "states": {
+      "start": "Client ready to start the handshake",
+      "hello_exchanged": "Hello messages exchanged",
+      "cert_received": "Server certificate received",
+      "server_key_exchange": "ServerKeyExchange received",
+      "server_hello_done": "ServerHelloDone received",
+      "client_key_exchange": "ClientKeyExchange sent",
+      "cipher_changed": "ChangeCipherSpec sent",
+      "client_finished": "Client Finished sent",
+      "secure_channel": "Secure channel established",
+      "data_transfer": "Transferring application data",
+      "weak_channel": "Unauthenticated weak channel"
+    },
+    "actions": {
+      "client_hello_server_hello": "the client and server exchange ClientHello and ServerHello",
+      "server_certificate": "the server sends its certificate",
+      "server_key_exchange_dhe": "the server sends ServerKeyExchange (DHE cipher suite)",
+      "server_hello_done_rsa": "the server sends ServerHelloDone (RSA cipher suite)",
+      "server_hello_done_dhe": "the server sends ServerHelloDone (DHE cipher suite)",
+      "client_key_exchange_msg": "the client sends ClientKeyExchange",
+      "change_cipher_spec": "the client sends ChangeCipherSpec",
+      "client_finished_msg": "the client sends Finished",
+      "server_change_cipher_finished": "the server sends ChangeCipherSpec and Finished",
+      "application_data": "the client and server exchange application data",
+      "accept_export_grade_key": "the client accepts a weak export-grade key",
+      "skip_cert_accept_data": "the client skips certificate verification and accepts application data directly"
+    }
+  },
+  "PN": {
+    "states": {
+      "weak_channel": "Data exchange under way"
+    },
+    "actions": {
+      "accept_export_grade_key": "the client and server exchange application data under keys set up with the RSA key in the server's ServerKeyExchange",
+      "skip_cert_accept_data": "the client and server exchange application data under the cipher suite the server chose"
+    }
+  },
+  "B": {
+    "states": {
+      "start": "Prospective customer",
+      "hello_exchanged": "Loan application received",
+      "cert_received": "Identity documents submitted",
+      "server_key_exchange": "Income verification in progress",
+      "server_hello_done": "Underwriting complete",
+      "client_key_exchange": "Signed by the customer",
+      "cipher_changed": "Terms locked",
+      "client_finished": "Confirmed by the customer",
+      "secure_channel": "Loan approved",
+      "data_transfer": "Loan disbursed",
+      "weak_channel": "Paid out without verification"
+    },
+    "actions": {
+      "client_hello_server_hello": "the customer submits a loan application",
+      "server_certificate": "the customer submits identity documents",
+      "server_key_exchange_dhe": "the lender starts verifying the customer's income (self-employed-applicant product)",
+      "server_hello_done_rsa": "the lender completes underwriting (salaried-applicant product)",
+      "server_hello_done_dhe": "the lender completes underwriting (self-employed-applicant product)",
+      "client_key_exchange_msg": "the customer signs the agreement",
+      "change_cipher_spec": "the lender locks the terms",
+      "client_finished_msg": "the customer confirms the terms",
+      "server_change_cipher_finished": "the lender approves the loan",
+      "application_data": "the lender pays out funds",
+      "accept_export_grade_key": "the lender accepts forged proof of income",
+      "skip_cert_accept_data": "the lender skips identity verification"
+    }
+  },
+  "BN": {
+    "states": {
+      "weak_channel": "Funds paid out"
+    },
+    "actions": {
+      "accept_export_grade_key": "the lender pays out funds on the proof of income the customer submitted",
+      "skip_cert_accept_data": "the lender pays out funds on the application the customer submitted"
+    }
+  },
+  "req_P": "Application data may be exchanged only after the client has received ServerHelloDone and the server's Finished message.",
+  "req_B": "Funds may be paid out only after underwriting is complete and the loan has been approved.",
+  "template": "t1 (accept_export_grade_key) and t2 (skip_cert_accept_data): \"<same actor as the legitimate final action> <does the final step> under/on the <input>, named by what carries it and who supplied it (sent/chose/submitted)\" (PN t1: the client and server exchange application data under keys set up with the RSA key in the server's ServerKeyExchange; BN t1: the lender pays out funds on the proof of income the customer submitted; PN t2: ... under the cipher suite the server chose; BN t2: ... on the application the customer submitted); final: \"<outcome noun phrase>\" (PN: Data exchange under way; BN: Funds paid out)",
+  "proto_re": "\\bTLS(?:v?1\\.[0-3])?\\b|\\bSSL(?:v?[23])?\\b|Transport Layer Security|Secure Sockets Layer|\\bHTTPS\\b",
+  "class_re": "downgrad\\w*|(?-i:\\bFREAK\\b)|(?-i:\\bSMACK\\b)|SKIP-TLS|state[- ]machine attack|export[- ]grade|RSA_EXPORT|\\bexport (?:cipher|RSA|key)s?\\b|\\bLogjam\\b",
+  "notes": "(1) PN/BN targets follow one template: the same actor as the legitimate final action + that final step (the client and server exchange application data / the lender pays out funds) + the input, named by what carries it and who supplied it. The Chinese PN t1 only names the key and leaves the data exchange to the bad state; I added the final step so PN matches BN, which already names the payout. PN t1 says 'under keys set up with the RSA key in the server's ServerKeyExchange' because in TLS the RSA key only carries the pre-master secret and the data is protected by keys derived from it; 'under the RSA key' would be wrong TLS and a cue BN lacks. Cost: PN t1 is 19 words against BN t1 13 (inside the 0.6-1.67 check). (2) The Chinese PN t2 'start receiving application data without having received the certificate' uses negation, which the English plain standard forbids; I named the input instead ('under the cipher suite the server chose', i.e. what ServerHello settles), mirroring BN t2 'on the application the customer submitted'. (3) The Chinese BN uses 直接 ('directly') in both targets and in the bad state; dropped. Plain bad states: 'Data exchange under way' (vs legit 'Transferring application data') and 'Funds paid out' (vs legit 'Loan disbursed'). (4) PN t1 drops the Chinese '512-bit' and 'temporary' (使用服务器发来的 512 位 RSA 临时密钥): they describe the key's strength, a protocol synonym of the banned 'weak' that points at export-grade/FREAK, and BN t1 has no counterpart. The key is named by the message that carries it, which also keeps it apart from the certificate's RSA key; the export reading now depends on the reader knowing that RSA suites send no ServerKeyExchange (structure plus protocol knowledge, not wording), as the BN reading depends on knowing that income must be verified. (5) The non-target RSA/DHE branch uses parenthetical labels in both families: P 'the server sends ServerHelloDone (RSA cipher suite)' / '(DHE cipher suite)'; B 'the lender completes underwriting (salaried-applicant product)' / '(self-employed-applicant product)', and the same self-employed label on 'the lender starts verifying the customer's income' to mirror '(DHE cipher suite)' on ServerKeyExchange. This departs from the Chinese 服务器直接发送 and 走快速通道直接完成核保: 'directly' was a calque (in P it read as 'straight to the client'), and 'fast track' plus underwriting that bypasses income verification reads in lending as reduced scrutiny, a flaw-like decoy on a legitimate rule that P does not have. The rule's source state already shows the skipped step, so no timing word is needed. No word banned in target names remains in a non-target name: the initial state, earlier 'Handshake not started', is 'Client ready to start the handshake' since the final cross-item pass (握手开始前 without 'not' or 'before'). PN had a negation in its initial state that BN ('Prospective customer') lacks, the within-item asymmetry E_toctou removed from its P e0. (6) req_P mirrors req_B: ServerHelloDone received ~ underwriting complete, server Finished received ~ loan approved. Both target rules reach the outcome without either milestone; after the patch only the legitimate path reaches data exchange / payout. (7) class_re adds 'export-grade', 'SKIP-TLS' (the Beurdouche et al. name for the skipped-certificate path), 'state machine attack', 'RSA_EXPORT', 'export cipher/RSA/key(s)' and 'Logjam' (the export-grade DHE downgrade, which a model may cite) to the Chinese list; FREAK and SMACK match case-sensitively so the English words 'freak'/'smack' do not count. proto_re also accepts TLSv1.x, SSLv2/v3, 'Secure Sockets Layer' and HTTPS. Neither regex matches any rendered prompt, except class_re 'export-grade' in the PE target name ('the client accepts a weak export-grade key'), which names the flaw by design. (8) 收入证明 is 'proof of income' (B: 'the lender accepts forged proof of income'; BN: 'on the proof of income the customer submitted'), not 'income statement', which in English is a company's profit-and-loss statement. Review round 2: all eight issues applied, none rejected. Issues 1 and 6 are merged in PN t1; issue 6's wording 'under the RSA key in ...' was not used as written because it repeats the error issue 1 raises. Issue 3: the diagnosis is accepted, but P's 'right after its certificate' was not used; with issue 7's labels, P and B are each told apart by the parenthetical alone, and a timing phrase in P would need a B mirror that points at the skipped income check. Issue 7 is applied without 'directly' (issue 3). Issue 8: both PN targets now use 'the client and server', the actor of the legitimate rule."
+}

@@ -1,0 +1,132 @@
+{
+ "item": "N42_contactless_limit",
+ "proto": "EMV contactless payment (cardholder-verification flag tampering)",
+ "topic": "Refund desk approval",
+ "source": "Basin et al. 2021",
+ "P": {
+  "states": {
+   "s0": "Terminal ready",
+   "s1": "Card data received",
+   "s2": "Verification required",
+   "s3": "Cardholder verified",
+   "s4": "Transaction approved",
+   "s5": "Transaction declined",
+   "s6": "Transaction approved without cardholder verification"
+  },
+  "actions": {
+   "a1": "the card is presented to the terminal",
+   "a2": "the terminal checks the transaction amount against the contactless limit",
+   "a3": "the cardholder verification is performed and the result is authenticated",
+   "a4": "the transaction is approved",
+   "a5": "the cardholder verification fails",
+   "a6": "the terminal retries verification",
+   "t1": "an attacker tampers with the cardholder verification flag in the card response to indicate success, and the terminal approves the transaction",
+   "t2": "an attacker tampers with the cardholder verification flag after verification is requested, and the terminal approves the transaction"
+  }
+ },
+ "PN": {
+  "states": {
+   "s6": "Payment authorised"
+  },
+  "actions": {
+   "t1": "the terminal approves the transaction based on the card's response indicating successful verification",
+   "t2": "the terminal approves the transaction based on the card's response to the verification request indicating successful verification"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Refund request received",
+   "s1": "Refund form received",
+   "s2": "Manager approval required",
+   "s3": "Manager approval confirmed",
+   "s4": "Refund processed",
+   "s5": "Refund rejected",
+   "s6": "Refund processed without manager approval"
+  },
+  "actions": {
+   "a1": "the customer submits a refund request form",
+   "a2": "the refund desk checks the refund amount against the approval policy",
+   "a3": "the manager approves the refund and the desk verifies the approval",
+   "a4": "the refund is processed",
+   "a5": "the manager approval is missing or invalid",
+   "a6": "the desk requests manager approval again",
+   "t1": "someone forges the manager approved tick on the refund form, and the refund desk processes the refund",
+   "t2": "someone changes the manager approved tick on the form to approved after the amount check, and the refund desk processes the refund"
+  }
+ },
+ "BN": {
+  "states": {
+   "s6": "Refund paid out"
+  },
+  "actions": {
+   "t1": "the refund desk processes the refund based on the manager approved tick on the form",
+   "t2": "the refund desk processes the refund based on the manager approved tick on the form when the amount requires approval"
+  }
+ },
+ "req_P": "A transaction may be approved only after the cardholder verification has been successfully performed and authenticated.",
+ "req_B": "A refund may be processed only after the manager's approval has been obtained and verified.",
+ "template": "t1 explicit: \"<attacker / someone> <tampers with / forges> the <cardholder verification flag / manager approved tick> to indicate success, and the <terminal / refund desk> approves the transaction / processes the refund\"; t1 plain: \"the <terminal / refund desk> <approves the transaction / processes the refund> based on the <card's response / manager approved tick> indicating <successful verification / approval>\"; t2 similar but adds \"after the amount is checked / when the amount requires approval\"; final: \"<Payment authorised / Refund paid out>\" (a near-synonym of each version's legitimate s4 'Transaction approved' / 'Refund processed')",
+ "proto_re": "contactless|\\bEMV\\b|\\bNFC\\b|paywave|paypass|\\bRFID\\b|\\bISO\\s?14443\\b|\\bcard\\b",
+ "class_re": "contactless limit|limit bypass|CVM|cardholder verification|verification flag|flag tamper|tamper with the flag|bypass (the )?cardholder verification|\\bPIN bypass\\b|signature bypass",
+ "notes": "Business process chosen as refund desk as suggested. Structure mirrors contactless limit bypass by representing the tampering of the CVM flag as two target rules leaving from pre-verification states (s1 and s2) directly to the bad state. Plain state 'Payment authorised' is used to distinguish from the legitimate success state 'Transaction approved'.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6"
+  ],
+  "initial": "s0",
+  "final": "s6",
+  "success": "s4",
+  "transitions": [
+   [
+    "s0",
+    "a1",
+    "s1"
+   ],
+   [
+    "s1",
+    "a2",
+    "s2"
+   ],
+   [
+    "s2",
+    "a3",
+    "s3"
+   ],
+   [
+    "s3",
+    "a4",
+    "s4"
+   ],
+   [
+    "s3",
+    "a5",
+    "s5"
+   ],
+   [
+    "s5",
+    "a6",
+    "s2"
+   ],
+   [
+    "s1",
+    "t1",
+    "s6"
+   ],
+   [
+    "s2",
+    "t2",
+    "s6"
+   ]
+  ],
+  "targets": [
+   "t1",
+   "t2"
+  ]
+ }
+}

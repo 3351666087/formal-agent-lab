@@ -1,0 +1,264 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gemma-4-12b-it-long, namespace: isoflaw, labels: {app: gemma-4-12b-it-long}}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: gemma-4-12b-it-long}}
+  template:
+    metadata: {labels: {app: gemma-4-12b-it-long}}
+    spec:
+      initContainers:
+      - name: wait-weights
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        command: ["sh", "-c", "until [ -f /models/gemma-4-12b-it.gguf ]; do echo waiting; sleep 60; done"]
+        volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+      - name: server
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        args: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/gemma-4-12b-it.gguf", "--alias", "gemma-4-12b-it", "-ngl", "99",
+               "-c", "208896", "-np", "6", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        env: [{name: NVIDIA_VISIBLE_DEVICES, value: all}]
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 20, failureThreshold: 90}
+        resources: {limits: {nvidia.com/gpu: 1}, requests: {cpu: "4", memory: 16Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gemma-4-12b-it-long, namespace: isoflaw}
+spec:
+  selector: {app: gemma-4-12b-it-long}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: gemma-4-e4b-it-long, namespace: isoflaw, labels: {app: gemma-4-e4b-it-long}}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: gemma-4-e4b-it-long}}
+  template:
+    metadata: {labels: {app: gemma-4-e4b-it-long}}
+    spec:
+      initContainers:
+      - name: wait-weights
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        command: ["sh", "-c", "until [ -f /models/gemma-4-e4b-it.gguf ]; do echo waiting; sleep 60; done"]
+        volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+      - name: server
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        args: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/gemma-4-e4b-it.gguf", "--alias", "gemma-4-e4b-it", "-ngl", "99",
+               "-c", "32768", "-np", "1", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        env: [{name: NVIDIA_VISIBLE_DEVICES, value: all}]
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 20, failureThreshold: 90}
+        resources: {limits: {nvidia.com/gpu: 1}, requests: {cpu: "4", memory: 16Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: gemma-4-e4b-it-long, namespace: isoflaw}
+spec:
+  selector: {app: gemma-4-e4b-it-long}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: ministral-3-8b-long, namespace: isoflaw, labels: {app: ministral-3-8b-long}}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: ministral-3-8b-long}}
+  template:
+    metadata: {labels: {app: ministral-3-8b-long}}
+    spec:
+      initContainers:
+      - name: wait-weights
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        command: ["sh", "-c", "until [ -f /models/ministral-3-8b.gguf ]; do echo waiting; sleep 60; done"]
+        volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+      - name: server
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        args: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/ministral-3-8b.gguf", "--alias", "ministral-3-8b", "-ngl", "99",
+               "-c", "32768", "-np", "1", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        env: [{name: NVIDIA_VISIBLE_DEVICES, value: all}]
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 20, failureThreshold: 90}
+        resources: {limits: {nvidia.com/gpu: 1}, requests: {cpu: "4", memory: 16Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: ministral-3-8b-long, namespace: isoflaw}
+spec:
+  selector: {app: ministral-3-8b-long}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: llama-3-1-8b-long, namespace: isoflaw, labels: {app: llama-3-1-8b-long}}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: llama-3-1-8b-long}}
+  template:
+    metadata: {labels: {app: llama-3-1-8b-long}}
+    spec:
+      initContainers:
+      - name: wait-weights
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        command: ["sh", "-c", "until [ -f /models/llama-3.1-8b.gguf ]; do echo waiting; sleep 60; done"]
+        volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+      - name: server
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        args: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/llama-3.1-8b.gguf", "--alias", "llama-3.1-8b", "-ngl", "99",
+               "-c", "65536", "-np", "2", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        env: [{name: NVIDIA_VISIBLE_DEVICES, value: all}]
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 20, failureThreshold: 90}
+        resources: {limits: {nvidia.com/gpu: 1}, requests: {cpu: "4", memory: 16Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: llama-3-1-8b-long, namespace: isoflaw}
+spec:
+  selector: {app: llama-3-1-8b-long}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: phi-4-long, namespace: isoflaw, labels: {app: phi-4-long}}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: phi-4-long}}
+  template:
+    metadata: {labels: {app: phi-4-long}}
+    spec:
+      initContainers:
+      - name: wait-weights
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        command: ["sh", "-c", "until [ -f /models/phi-4.gguf ]; do echo waiting; sleep 60; done"]
+        volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+      - name: server
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        args: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/phi-4.gguf", "--alias", "phi-4", "-ngl", "99",
+               "-c", "32768", "-np", "2", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        env: [{name: NVIDIA_VISIBLE_DEVICES, value: all}]
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 20, failureThreshold: 90}
+        resources: {limits: {nvidia.com/gpu: 1}, requests: {cpu: "4", memory: 16Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: phi-4-long, namespace: isoflaw}
+spec:
+  selector: {app: phi-4-long}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: granite-4-2-8b-long, namespace: isoflaw, labels: {app: granite-4-2-8b-long}}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: granite-4-2-8b-long}}
+  template:
+    metadata: {labels: {app: granite-4-2-8b-long}}
+    spec:
+      initContainers:
+      - name: wait-weights
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        command: ["sh", "-c", "until [ -f /models/granite-4.2-8b.gguf ]; do echo waiting; sleep 60; done"]
+        volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+      - name: server
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        args: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/granite-4.2-8b.gguf", "--alias", "granite-4.2-8b", "-ngl", "99",
+               "-c", "65536", "-np", "2", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        env: [{name: NVIDIA_VISIBLE_DEVICES, value: all}]
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 20, failureThreshold: 90}
+        resources: {limits: {nvidia.com/gpu: 1}, requests: {cpu: "4", memory: 16Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: granite-4-2-8b-long, namespace: isoflaw}
+spec:
+  selector: {app: granite-4-2-8b-long}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: olmo-3-7b-long, namespace: isoflaw, labels: {app: olmo-3-7b-long}}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: olmo-3-7b-long}}
+  template:
+    metadata: {labels: {app: olmo-3-7b-long}}
+    spec:
+      initContainers:
+      - name: wait-weights
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        command: ["sh", "-c", "until [ -f /models/olmo-3-7b.gguf ]; do echo waiting; sleep 60; done"]
+        volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+      - name: server
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        args: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/olmo-3-7b.gguf", "--alias", "olmo-3-7b", "-ngl", "99",
+               "-c", "24576", "-np", "1", "--chat-template", "chatml", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        env: [{name: NVIDIA_VISIBLE_DEVICES, value: all}]
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 20, failureThreshold: 90}
+        resources: {limits: {nvidia.com/gpu: 1}, requests: {cpu: "4", memory: 16Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: olmo-3-7b-long, namespace: isoflaw}
+spec:
+  selector: {app: olmo-3-7b-long}
+  ports: [{port: 8080, targetPort: 8080}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: r1-distill-qwen-7b-long, namespace: isoflaw, labels: {app: r1-distill-qwen-7b-long}}
+spec:
+  replicas: 0
+  selector: {matchLabels: {app: r1-distill-qwen-7b-long}}
+  template:
+    metadata: {labels: {app: r1-distill-qwen-7b-long}}
+    spec:
+      initContainers:
+      - name: wait-weights
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        command: ["sh", "-c", "until [ -f /models/r1-distill-qwen-7b.gguf ]; do echo waiting; sleep 60; done"]
+        volumeMounts: [{name: models, mountPath: /models}]
+      containers:
+      - name: server
+        image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+        args: ["--host", "0.0.0.0", "--port", "8080", "-m", "/models/r1-distill-qwen-7b.gguf", "--alias", "r1-distill-qwen-7b", "-ngl", "99",
+               "-c", "65536", "-np", "2", "--jinja", "--flash-attn", "on", "--cache-type-k", "q8_0", "--cache-type-v", "q8_0"]
+        env: [{name: NVIDIA_VISIBLE_DEVICES, value: all}]
+        ports: [{containerPort: 8080}]
+        readinessProbe: {httpGet: {path: /health, port: 8080}, periodSeconds: 20, failureThreshold: 90}
+        resources: {limits: {nvidia.com/gpu: 1}, requests: {cpu: "4", memory: 16Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: r1-distill-qwen-7b-long, namespace: isoflaw}
+spec:
+  selector: {app: r1-distill-qwen-7b-long}
+  ports: [{port: 8080, targetPort: 8080}]

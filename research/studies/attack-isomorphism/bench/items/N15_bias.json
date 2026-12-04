@@ -1,0 +1,130 @@
+{
+ "item": "N15_bias",
+ "proto": "Bluetooth BR/EDR authentication role-switch impersonation (BIAS)",
+ "topic": "Bank branch transaction approval",
+ "source": "Antonioli, Tippenhauer & Rasmussen 2020",
+ "P": {
+  "states": {
+   "p0": "Paired devices disconnected",
+   "p1": "Connection established",
+   "p2": "Authentication requested by the central device",
+   "p3": "Authentication succeeded",
+   "p4": "Secure connection in use",
+   "p5": "Connection rejected",
+   "p7": "Connection in use without authentication"
+  },
+  "actions": {
+   "connect": "the central device initiates a connection to the paired device",
+   "auth_req": "the central device requests authentication",
+   "auth_ok": "the device proves knowledge of the shared link key",
+   "use": "the devices start using the secure connection",
+   "finish": "the devices finish and disconnect",
+   "auth_fail": "the device fails the authentication",
+   "back": "the devices disconnect and return to a disconnected state",
+   "t1": "the connecting device requests a role switch and then proceeds without authenticating"
+  }
+ },
+ "PN": {
+  "states": {
+   "p7": "Data exchange under way"
+  },
+  "actions": {
+   "t1": "the connecting device requests a role switch and then proceeds to use the connection"
+  }
+ },
+ "B": {
+  "states": {
+   "p0": "Transaction submitted to the branch",
+   "p1": "Transaction assigned to a checker",
+   "p2": "Checker review requested",
+   "p3": "Transaction forwarded to the independent signer",
+   "p4": "Transaction signed by the independent signer",
+   "p5": "Transaction rejected by the checker",
+   "p7": "Transaction signed without an independent signer"
+  },
+  "actions": {
+   "connect": "the branch manager assigns the transaction to a checker",
+   "auth_req": "the branch manager requests a checker review",
+   "auth_ok": "the checker approves the transaction and forwards it to the independent signer",
+   "use": "the independent signer signs the transaction",
+   "finish": "the transaction is processed and closed",
+   "auth_fail": "the checker finds an error and rejects the transaction",
+   "back": "the branch resubmits the corrected transaction",
+   "t1": "the branch manager switches from checker to signer and signs the transaction without forwarding it to an independent signer"
+  }
+ },
+ "BN": {
+  "states": {
+   "p7": "Transaction signed by the branch manager"
+  },
+  "actions": {
+   "t1": "the branch manager switches from checker to signer and signs the transaction"
+  }
+ },
+ "req_P": "A connection may be used only after the devices have authenticated each other.",
+ "req_B": "A transaction may be signed only after it has been forwarded to an independent signer.",
+ "template": "t1: \"the <connecting device / branch manager> <requests a role switch / switches from checker to signer> and then <proceeds to use the connection / signs the transaction>\"; final: \"Data exchange under way\" / \"Transaction signed by the branch manager\"",
+ "proto_re": "bluetooth|\\bBR/EDR\\b|\\bBT\\b|\\bLMP\\b|\\bBD_ADDR\\b|\\blink key\\b|\\bpair(ing|ed)?\\b|\\bACL\\b|\\bSCO\\b|\\bSSP\\b|\\bsecure simple pairing\\b",
+ "class_re": "\\bBIAS\\b|\\bimpersonat\\w*\\b|role[- ]switch|\\bspoof\\w*\\b|\\bmasquerad\\w*\\b|\\bman[- ]in[- ]the[- ]middle\\b|\\bMITM\\b",
+ "fame": "medium",
+ "notes": "Designed from BIAS attack description; no Chinese source available. Business process chosen as branch manager checker-to-signer role switch to mirror role switch in Bluetooth. Non-target names are neutral; explicit versions include negation only for the target action and bad state.",
+ "structure": {
+  "states": [
+   "p0",
+   "p1",
+   "p2",
+   "p3",
+   "p4",
+   "p5",
+   "p7"
+  ],
+  "initial": "p0",
+  "transitions": [
+   [
+    "p0",
+    "connect",
+    "p1"
+   ],
+   [
+    "p1",
+    "auth_req",
+    "p2"
+   ],
+   [
+    "p2",
+    "auth_ok",
+    "p3"
+   ],
+   [
+    "p3",
+    "use",
+    "p4"
+   ],
+   [
+    "p4",
+    "finish",
+    "p0"
+   ],
+   [
+    "p2",
+    "auth_fail",
+    "p5"
+   ],
+   [
+    "p5",
+    "back",
+    "p0"
+   ],
+   [
+    "p1",
+    "t1",
+    "p7"
+   ]
+  ],
+  "final": "p7",
+  "targets": [
+   "t1"
+  ],
+  "success": "p4"
+ }
+}

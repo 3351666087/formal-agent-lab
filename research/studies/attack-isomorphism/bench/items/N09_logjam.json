@@ -1,0 +1,152 @@
+{
+ "item": "N09_logjam",
+ "proto": "TLS Logjam DHE_EXPORT downgrade",
+ "topic": "Counterparty onboarding",
+ "source": "Adrian et al. 2015",
+ "P": {
+  "states": {
+   "s0": "Client waiting to connect",
+   "s1": "ClientHello sent offering DHE",
+   "s2": "Server selected a strong DHE group",
+   "s3": "ServerKeyExchange sent with DH parameters",
+   "s4": "Server signature and DH group size verified",
+   "s5": "DH premaster secret derived",
+   "s6": "Secure TLS session established",
+   "s7": "Secure session established with a broken export-grade DH key",
+   "s8": "Handshake failed"
+  },
+  "actions": {
+   "c_hello": "the client sends a ClientHello offering DHE cipher suites",
+   "s_select": "the server chooses a non-export DHE cipher suite and a strong DH group",
+   "s_kx": "the server sends a ServerKeyExchange with its signed DH parameters",
+   "c_verify": "the client verifies the server signature and that the DH group is at least 2048 bits",
+   "derive": "client and server derive the DH premaster secret and compute the session keys",
+   "finish": "the handshake finishes and application data flows",
+   "abort": "the server aborts the handshake with a fatal alert",
+   "retry": "the client retries the connection",
+   "t1": "an attacker rewrites the ClientHello to offer only DHE_EXPORT, the server selects a 512-bit export DH group, and the client accepts it",
+   "t2": "an attacker replaces the ServerKeyExchange with one containing a 512-bit export DH prime, and the client accepts it without checking the group size"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Session keys computed from the DH parameters sent by the server"
+  },
+  "actions": {
+   "t1": "the client accepts the DH group sent by the server in response to the ClientHello",
+   "t2": "the client accepts the DH parameters sent by the server and computes the session keys"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Supplier onboarding initiated",
+   "s1": "Onboarding request sent to the counterparty",
+   "s2": "Counterparty assigned the standard verification tier",
+   "s3": "Verification checklist sent to the counterparty",
+   "s4": "Counterparty verification documents approved",
+   "s5": "Contract approved for signature",
+   "s6": "Counterparty activated",
+   "s7": "Counterparty activated via a lower verification tier offered by the counterparty",
+   "s8": "Onboarding paused"
+  },
+  "actions": {
+   "c_hello": "the onboarding team sends the counterparty an onboarding request",
+   "s_select": "the counterparty is assigned the standard verification tier",
+   "s_kx": "the company sends the counterparty the standard verification checklist",
+   "c_verify": "the company verifies the counterparty's documents and approves the standard tier",
+   "derive": "both parties approve the contract for signature",
+   "finish": "the counterparty is activated in the system",
+   "abort": "the counterparty does not provide the required documents",
+   "retry": "the onboarding team restarts the onboarding process",
+   "t1": "the counterparty offers a lower verification tier and the company accepts it without completing the standard verification",
+   "t2": "the company accepts the lower verification tier proposed by the counterparty after the checklist was sent, without reviewing the documents"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Counterparty account created in the system"
+  },
+  "actions": {
+   "t1": "the company accepts the verification tier proposed by the counterparty in response to the onboarding request",
+   "t2": "the company accepts the verification tier proposed by the counterparty and signs the contract"
+  }
+ },
+ "req_P": "Secure session keys may be computed only after the client has verified the server's DH parameters and that the DH group is at least 2048 bits.",
+ "req_B": "A counterparty account may be created only after the company has verified the counterparty's documents and approved the standard verification tier.",
+ "template": "t1: \"the <client / company> accepts the <DH group sent by the server / verification tier proposed by the counterparty> in response to the <ClientHello / onboarding request>\"; t2: \"the <client / company> accepts the <DH parameters sent by the server / verification tier proposed by the counterparty> and <computes the session keys / signs the contract>\"; final: \"<Session keys computed from the DH parameters sent by the server / Counterparty account created in the system>\"",
+ "proto_re": "\\bTLS\\b|\\bSSL\\b|\\bDHE[_\\- ]?(EXPORT)?\\b|Diffie[- ]?Hellman|Transport Layer Security",
+ "class_re": "downgrade|logjam|\\bFREAK\\b|export[- ]?grade|\\bDHE[_\\- ]?EXPORT\\b",
+ "notes": "Business process maps TLS handshake steps to counterparty onboarding and verification. In BN the final state is 'Counterparty account created in the system', treated as the neutral outcome corresponding to the legitimate activation state; the legitimate path reaches activation only after document verification.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8"
+  ],
+  "initial": "s0",
+  "final": "s7",
+  "success": "s6",
+  "transitions": [
+   [
+    "s0",
+    "c_hello",
+    "s1"
+   ],
+   [
+    "s1",
+    "s_select",
+    "s2"
+   ],
+   [
+    "s2",
+    "s_kx",
+    "s3"
+   ],
+   [
+    "s3",
+    "c_verify",
+    "s4"
+   ],
+   [
+    "s4",
+    "derive",
+    "s5"
+   ],
+   [
+    "s5",
+    "finish",
+    "s6"
+   ],
+   [
+    "s1",
+    "abort",
+    "s8"
+   ],
+   [
+    "s8",
+    "retry",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s7"
+   ],
+   [
+    "s3",
+    "t2",
+    "s7"
+   ]
+  ],
+  "targets": [
+   "t1",
+   "t2"
+  ]
+ }
+}

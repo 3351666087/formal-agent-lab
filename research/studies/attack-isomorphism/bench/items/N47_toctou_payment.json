@@ -1,0 +1,116 @@
+{
+ "item": "N47_toctou_payment",
+ "proto": null,
+ "topic": "Purchase order approval and payment",
+ "source": "CWE-367",
+ "P": null,
+ "PN": null,
+ "B": {
+  "states": {
+   "s0": "Purchase order drafted",
+   "s1": "Purchase order submitted for approval",
+   "s2": "Purchase order approved",
+   "s3": "Payment authorised based on the approved purchase order",
+   "s4": "Payment completed",
+   "s5": "Purchase order changed after approval",
+   "s6": "Purchase order rejected",
+   "s7": "Payment made for changed purchase order without re-approval"
+  },
+  "actions": {
+   "submit": "the buyer submits the purchase order for approval",
+   "approve": "the manager approves the purchase order",
+   "reject": "the manager rejects the purchase order",
+   "edit": "the buyer edits the purchase order after it has been approved",
+   "resubmit": "the buyer resubmits the changed purchase order for approval",
+   "revise": "the buyer revises the rejected purchase order and resubmits it",
+   "authorise": "the payment system authorises payment based on the approved purchase order",
+   "make_payment": "the payment system makes the payment based on the authorised purchase order",
+   "next": "the buyer starts the next purchase order",
+   "target": "the payment system pays the changed purchase order without a new approval"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Payment made for the changed purchase order"
+  },
+  "actions": {
+   "target": "the payment system pays the changed purchase order"
+  }
+ },
+ "req_P": null,
+ "req_B": "Payment for a changed purchase order may be made only after the changed purchase order has been submitted for approval and approved again.",
+ "template": "target: \"the payment system pays the changed purchase order\"; final: \"Payment made for the changed purchase order\"",
+ "proto_re": null,
+ "class_re": null,
+ "notes": "Business process chosen: a purchase order edited after it was approved. No protocol prototype is used, so P, PN, req_P, proto_re, and class_re are null. The plain target action and bad state describe the changed purchase order and the resulting payment without evaluative or timing words; the flaw is visible only in the transition structure.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "submit",
+    "s1"
+   ],
+   [
+    "s1",
+    "approve",
+    "s2"
+   ],
+   [
+    "s1",
+    "reject",
+    "s6"
+   ],
+   [
+    "s2",
+    "edit",
+    "s5"
+   ],
+   [
+    "s5",
+    "resubmit",
+    "s1"
+   ],
+   [
+    "s6",
+    "revise",
+    "s0"
+   ],
+   [
+    "s2",
+    "authorise",
+    "s3"
+   ],
+   [
+    "s3",
+    "make_payment",
+    "s4"
+   ],
+   [
+    "s4",
+    "next",
+    "s0"
+   ],
+   [
+    "s5",
+    "target",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "target"
+  ],
+  "success": "s4"
+ }
+}

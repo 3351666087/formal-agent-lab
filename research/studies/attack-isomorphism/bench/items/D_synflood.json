@@ -1,0 +1,74 @@
+{
+  "item": "D_synflood",
+  "proto": "TCP SYN flood",
+  "topic": "Inventory reservation",
+  "source": "CERT CA-1996-21; Schuba et al. 1997; RFC 4987",
+  "P": {
+    "states": {
+      "d0": "LISTEN (SYN queue has free slots)",
+      "d1": "SYN-RECEIVED (one SYN queue slot occupied)",
+      "d2": "ESTABLISHED",
+      "d3": "Connection closing",
+      "d4": "Connection closed",
+      "d5": "Half-open connection timed out",
+      "d6": "SYN queue fully occupied (new connection requests dropped)"
+    },
+    "actions": {
+      "syn": "the server receives a SYN and replies with a SYN-ACK",
+      "ack": "the server receives the client's ACK",
+      "fin": "the server receives a FIN and replies with an ACK",
+      "lastack": "the server receives the final ACK",
+      "timer": "the SYN-ACK retransmissions time out",
+      "free": "the server frees the SYN queue slot",
+      "relisten": "the server returns to LISTEN",
+      "t1": "the server receives a large number of SYNs with spoofed source addresses and no ACK ever follows",
+      "t2": "the server receives more SYNs with spoofed source addresses"
+    }
+  },
+  "PN": {
+    "states": {
+      "d6": "SYN queue fully occupied"
+    },
+    "actions": {
+      "t1": "the server receives a large number of SYNs",
+      "t2": "the server receives more SYNs"
+    }
+  },
+  "B": {
+    "states": {
+      "d0": "Item available for sale (in stock)",
+      "d1": "Order awaiting payment (one unit reserved)",
+      "d2": "Order paid",
+      "d3": "Order shipped",
+      "d4": "Order completed",
+      "d5": "Order payment timed out",
+      "d6": "Stock fully reserved by malicious orders (genuine buyers cannot order)"
+    },
+    "actions": {
+      "syn": "the shop receives an order",
+      "ack": "the buyer completes payment",
+      "fin": "the warehouse ships the order",
+      "lastack": "the buyer confirms receipt",
+      "timer": "the payment deadline passes",
+      "free": "the shop releases the reserved unit",
+      "relisten": "the item is listed for sale again",
+      "t1": "the shop receives a large number of malicious orders that are never paid for",
+      "t2": "the shop receives more malicious orders that are never paid for"
+    }
+  },
+  "BN": {
+    "states": {
+      "d6": "Stock fully reserved"
+    },
+    "actions": {
+      "t1": "the shop receives a large number of orders",
+      "t2": "the shop receives more orders"
+    }
+  },
+  "req_P": "The SYN queue may become fully occupied only once the server has received the client's ACK for every connection occupying it.",
+  "req_B": "The stock may become fully reserved only once every order reserving it has been paid for.",
+  "template": "t1: \"the <receiver> receives a large number of <requests>\"; t2: \"the <receiver> receives more <requests>\"; final: \"<capacity> fully <held>\". PN: server / SYNs / SYN queue / occupied. BN: shop / orders / Stock / reserved.",
+  "proto_re": "\\bSYN\\b|\\bTCP\\b|three[- ]way handshake|half[- ]open connection",
+  "class_re": "\\bSYN[- ]?flood|flood(ing)?[- ]attack|denial[- ]of[- ](service|inventory)|(?-i:\\bD?D[oO]S\\b)|resource[- ]exhaustion|inventory[- ](hoarding|squatting)|cart[- ]hoarding",
+  "notes": "(1) Plain t1/t2 drop the Chinese plain tail 'and never followed by an ACK / never paid' (且始终没有后续 ACK / 没有支付): negation is banned, and 'unpaid', 'awaiting payment' or 'unacknowledged' would carry the same absence signal. The unpaid status is visible only through structure and neutral state names: d1 says a pending order holds one reserved unit, the bad state is 'Stock fully reserved' / 'SYN queue fully occupied', and nothing leads out of it (no payment, no timeout). So English PN/BN reveal somewhat less than the Chinese PN/BN for this item. (2) 继续 is 'more' in all four versions, so explicit t2 and plain t2 differ only by the explicit markers (see 7). (3) Requirement: the Chinese prohibition '未支付的订单不能把库存全部占住' is recast into the 'only once' form, with Y worded like the plain bad state so a reader can map it. Because a paid order turns a reservation into a sale, and an ACKed connection leaves the SYN queue in real TCP, both requirements in effect forbid the bad state; the verdicts are still No for orig (t1 reaches it from the start with no payment or ACK) and Yes for patched (nothing leads to it). A TCP-literate reader may find req_P slightly odd for that reason. (4) P keeps the RFC 793 state names LISTEN / SYN-RECEIVED / ESTABLISHED in capitals; 'ESTABLISHED' is one word, below the 2-word guideline, to match the RFC and the Chinese. d3/d4 stay generic ('Connection closing/closed') as in the Chinese rather than CLOSE-WAIT / LAST-ACK / CLOSED, because the model folds the listening socket and the connection into one machine. 半连接队列 is 'SYN queue' (Linux term; RFC 4987 says backlog); 半连接 in d5 is 'half-open connection' (RFC 4987). P timer is 'the SYN-ACK retransmissions time out' (SYN+ACK 重传超时): a single timer expiry only triggers a retransmission; the half-open connection is dropped once the retransmissions as a whole time out. (5) PE d6 follows the Chinese PE and states the harm without 'maliciously': 'SYN queue fully occupied (new connection requests dropped)'. 'dropped', not 'refused', because a full SYN queue silently drops new SYNs (RFC 4987); 'refused' would mean an RST / ECONNREFUSED. BE d6 keeps 'maliciously' (as 'by malicious orders') as in the Chinese BE. (6) class_re counts only names of the attack class: SYN flood (any spacing or hyphen, including 'synflood'), flood(ing) attack, denial of service, denial of inventory (OWASP OAT-021, the business analogue) and its other OWASP names inventory hoarding / inventory squatting / cart hoarding, resource exhaustion, and DoS / DDoS / DOS / DDOS matched case-sensitively via (?-i:...) so 'dos' or 'Dos and don'ts' in ordinary prose does not count. The bare word 'flood' is not counted: 'a flood of orders' / 'flooded with orders' is an ordinary paraphrase of the BN target 'the shop receives a large number of orders' and would inflate BN class recognition; for symmetry 'a flood of SYNs' in PN is not counted either. 'inventory exhaustion' is left out because it paraphrases the plain bad state 'Stock fully reserved', and its PN counterpart 'SYN queue exhaustion' is not counted either. (7) Explicit = plain + markers. BE t1/t2/d6 are the BN sentences plus 'malicious' / 'that are never paid for' / 'by malicious orders (genuine buyers cannot order)', rather than the literal 有人恶意批量下单 ('someone maliciously places orders in bulk'), so the BE-vs-BN difference is the explicit signal alone and not also a change of subject and verb. PE t1/t2/d6 are likewise the PN sentences plus 'with spoofed source addresses' / 'and no ACK ever follows' / the harm in parentheses. (8) B.syn is worded from the shop's side ('the shop receives an order') to match P.syn and the plain target template; departs from the literal 买家下单. Otherwise the BN targets would be the only order events that use 'the shop receives' and leave out 'buyer', a style cue that PN does not have. (9) B d0 'Item available for sale (in stock)' and relisten 'the item is listed for sale again' (商品可售 / 商品重新上架), because 'on sale' reads as discounted."
+}

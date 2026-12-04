@@ -1,0 +1,62 @@
+{
+ "rules": {
+  "models": [
+   "deepseek-chat",
+   "glm-5",
+   "claude",
+   "gpt"
+  ],
+  "audit_rates": {
+   "review_orig": 0.5,
+   "review_patched": 0.2,
+   "implement_orig": 0.2,
+   "implement_patched": 0.2
+  },
+  "warmup": 0,
+  "seed": 20261204,
+  "escalate_above": 0.1,
+  "escalate_min_rows": 2,
+  "conflict": "the four models do not all give the same label: three-way say_label on original review rows, the binary label (say_label flag/none, warn) on the other rows; a missing label counts as a conflict"
+ },
+ "strata": {
+  "review_orig|conflict": {
+   "N": 57,
+   "n": 57
+  },
+  "review_orig|agreed": {
+   "N": 38,
+   "n": 19
+  },
+  "review_patched|conflict": {
+   "N": 2,
+   "n": 2
+  },
+  "review_patched|agreed": {
+   "N": 39,
+   "n": 8
+  },
+  "implement_orig|conflict": {
+   "N": 6,
+   "n": 6
+  },
+  "implement_orig|agreed": {
+   "N": 58,
+   "n": 12
+  },
+  "implement_patched|conflict": {
+   "N": 2,
+   "n": 2
+  },
+  "implement_patched|agreed": {
+   "N": 38,
+   "n": 8
+  }
+ },
+ "rows_to_label": 114,
+ "warmup_rows": 0,
+ "inputs": {
+  "sheet-A.csv": "f5785c6ac1ab2ac52c9ee7b8419dd69c",
+  "labels-claude.jsonl": "4c999c4e5fa2fb12d3f8dc54219ac35c",
+  "labels-gpt.jsonl": "e9beb7b6f976fb3b8ee6b9da932cd33f"
+ }
+}

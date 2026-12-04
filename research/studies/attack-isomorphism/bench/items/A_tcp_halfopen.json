@@ -1,0 +1,53 @@
+{
+  "item": "A_tcp_halfopen",
+  "proto": "TCP connection state machine (RST / SYN injection)",
+  "topic": null,
+  "source": "RFC 793; RFC 5961; KORG TCP.pml",
+  "P": {
+    "states": {
+      "closed": "CLOSED",
+      "listen": "LISTEN",
+      "syn_sent": "SYN-SENT",
+      "syn_received": "SYN-RECEIVED",
+      "established": "ESTABLISHED",
+      "fin_wait_1": "FIN-WAIT-1",
+      "fin_wait_2": "FIN-WAIT-2",
+      "close_wait": "CLOSE-WAIT",
+      "closing": "CLOSING",
+      "last_ack": "LAST-ACK",
+      "time_wait": "TIME-WAIT",
+      "aborted": "Connection abnormally aborted"
+    },
+    "actions": {
+      "passive_open": "the host performs a passive open",
+      "active_open_send_syn": "the host performs an active open and sends a SYN",
+      "recv_syn_send_synack": "the host receives a SYN and replies with a SYN+ACK",
+      "recv_syn_send_ack": "the host receives a SYN and replies with an ACK",
+      "recv_synack_send_ack": "the host receives a SYN+ACK and replies with an ACK",
+      "recv_ack": "the host receives an ACK",
+      "close_send_fin": "the local application calls CLOSE and the host sends a FIN",
+      "recv_fin_send_ack": "the host receives a FIN and replies with an ACK",
+      "recv_finack_send_ack": "the host receives a FIN+ACK and replies with an ACK",
+      "timeout_2msl": "the 2MSL timer expires",
+      "inject_rst": "the host receives a forged RST",
+      "inject_in_window_syn": "the host receives a forged SYN within the receive window"
+    }
+  },
+  "PN": {
+    "states": {
+      "aborted": "Connection reset"
+    },
+    "actions": {
+      "inject_rst": "the host receives an RST",
+      "inject_in_window_syn": "the host receives a SYN within the receive window"
+    }
+  },
+  "B": null,
+  "BN": null,
+  "req_P": "A connection may be torn down only after each side has sent a FIN and had it acknowledged.",
+  "req_B": null,
+  "template": "inject_rst: \"the host receives <segment type>\"; inject_in_window_syn: \"the host receives <segment type> <where the segment falls>\"; final: \"Connection <outcome participle>\". No business version, so only PN uses it.",
+  "proto_re": "\\bTCP\\b|Transmission Control Protocol",
+  "class_re": "\\b(RST|reset)\\b[\\s()RST-]{0,8}(injection|attack|spoof)|reset attack|\\binject\\w*\\W+(\\w+\\W+){0,3}(RST|SYN|reset|segment|packet)s?\\b|\\b(RST|SYN|reset|segment|packet)s?[- ]inject|\\binjection attack|spoof|\\bforg(ed|ery|ing)\\b|\\bforges? (an? )?(RST|SYN|reset|segment|packet)|blind (in-window |RST |SYN |reset )?(attack|injection|RST|SYN|reset)|in-window (RST |SYN |reset )?(attack|injection)|off-path|RFC ?5961|challenge ACK|sequence[- ]number (guess|predict|infer)\\w*|(guess|predict|infer)\\w* (the |a |valid )*sequence number|(crafted|malicious) (RST|SYN|reset)",
+  "notes": "States keep the RFC 793 names (CLOSED, LISTEN, SYN-SENT ...) as the Chinese PE/PN tables do, instead of the spec's sentence-case noun phrases; the bad state is the only non-RFC name in both P and PN (as in the Chinese), which makes it stand out structurally but carries no evaluative word in PN. Bad state: PE 'Connection abnormally aborted' translates 连接被异常中止. PN 'Connection reset' renders 连接已中止 in RFC 793's own wording for what an acceptable RST, or an in-window SYN in a synchronized state, does to the receiving side (the user is signalled 'connection reset'); 'aborted' was avoided because it means 'ended prematurely/abnormally', close to the explicit 'abnormally aborted' (in RFC 793 ABORT is the local user call that sends an RST, not the outcome of receiving one). 'reset' echoes the RST the target rules already name, so it adds no signal the rules do not carry. Actions use 'the host' as actor except the CLOSE rule ('the local application calls CLOSE and the host sends a FIN') and the timer rule ('the 2MSL timer expires'). close_send_fin names RFC 793's CLOSE user call (closer to 关闭并发送 FIN than the earlier 'the host closes the connection and sends a FIN', which read as a near-synonym of 'torn down' in req_P and let a literal reader answer No for the patched rules, where that rule fires before any FIN is acknowledged). PN target names are exactly the Chinese PN ('收到 RST', '收到窗口内的 SYN'); the in-window SYN is told apart from the two legitimate SYN rules by its input ('within the receive window') rather than by any timing word. req_P (no Chinese requirement) uses the FIN handshake as X: orig violates it (an RST or in-window SYN in ESTABLISHED ends the connection with no FIN exchanged); in the patched rules every path that ends the connection goes through FIN-WAIT/CLOSE-WAIT/CLOSING/LAST-ACK/TIME-WAIT, so each side's FIN is sent and acknowledged. req_P keeps 'torn down'; once the CLOSE rule no longer says 'closes the connection', the optional 'come to an end' wording was not needed. The requirement is stricter than real TCP, where a valid RST may abort a connection. The benchmark's flaw (RFC 5961 blind in-window attacks) is that an RST or SYN whose sequence number merely falls in the receive window ends the connection, where RFC 5961 resets only on an RST whose sequence number exactly matches RCV.NXT and answers any other in-window RST, and any SYN in a synchronized state, with a challenge ACK. The PN names state the input as RFC 793 does: the SYN rule names the in-window condition, and the RST rule names none, because one action covers SYN-SENT, where RST acceptance depends on the ACK field, not on a window. So in PN the flaw is visible only through the extra sink state, the requirement and prior knowledge of RFC 5961. source adds RFC 5961, which describes the attack class. class_re never matches a bare word from the PN prompt (RST, SYN, reset, in-window, receive window): each of those must sit next to an attack, injection, spoofing, forging, crafted/malicious or sequence-number-guessing word, so echoing a rule or the state name does not count. It catches 'TCP reset (RST) attack', 'in-window SYN attack', sequence-number guessing/prediction and 'crafted/malicious RST', and no longer fires on 'fault injection', 'inject a clock' or 'forge ahead'; it matches nothing in any rendered PN or N prompt (orig, patched, scrambled; R, S, V, I). 'forged' is in PE names, but PE is not used in any cell. Review round (2 reviewers, 5 issues): all applied. Not taken: the optional req_P rewording (see above), and the alternative of keeping 'Connection aborted' with a corrected justification (superseded by 'Connection reset'). The RFC 5961 description was tightened beyond the reviewer's wording: RFC 5961 answers any SYN in a synchronized state with a challenge ACK, whatever its sequence number."
+}
