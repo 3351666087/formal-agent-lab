@@ -1,0 +1,173 @@
+{
+ "item": "N26_rogue_dhcp",
+ "proto": "Rogue DHCP server (DHCP spoofing)",
+ "topic": "New employee desk assignment",
+ "source": "RFC 2131 section 7; Droms 1997",
+ "P": {
+  "states": {
+   "d0": "Client waiting for network configuration",
+   "d1": "DHCPOFFER received from a server",
+   "d2": "DHCPOFFER verified as from the legitimate DHCP server",
+   "d3": "DHCPREQUEST sent for the verified offer",
+   "d4": "DHCPACK received from the server",
+   "d5": "DHCPACK verified as from the selected DHCP server",
+   "d6": "Network stack configured with the verified parameters",
+   "d7": "Configuration active and lease renewing normally",
+   "d8": "Network configured with attacker-controlled parameters"
+  },
+  "actions": {
+   "discover": "the client broadcasts a DHCPDISCOVER message",
+   "verify_offer": "the client verifies that the DHCPOFFER came from the legitimate DHCP server",
+   "request": "the client sends a DHCPREQUEST for the verified offer",
+   "ack": "the DHCP server sends a DHCPACK confirming the configuration",
+   "verify_ack": "the client verifies that the DHCPACK came from the selected DHCP server",
+   "configure": "the client configures its network stack using the verified parameters",
+   "activate": "the client activates the configuration and starts using the network normally",
+   "renew": "the client renews the lease and the configuration remains active",
+   "ignore": "the client ignores the offer and waits for another DHCPOFFER",
+   "decline": "the client sends a DHCPDECLINE and returns to waiting",
+   "release": "the client releases the configuration and returns to waiting",
+   "t1": "a forged DHCPOFFER from an attacker is accepted by the client without verifying the server",
+   "t2": "a forged DHCPACK from an attacker is applied by the client without verifying the selected server"
+  }
+ },
+ "PN": {
+  "states": {
+   "d8": "Network parameters applied on the client"
+  },
+  "actions": {
+   "t1": "the client accepts the DHCPOFFER received from the server",
+   "t2": "the client accepts the DHCPACK received from the server"
+  }
+ },
+ "B": {
+  "states": {
+   "d0": "Employee waiting for desk assignment",
+   "d1": "Desk offer received from a staff member",
+   "d2": "Desk offer verified as from the facilities team",
+   "d3": "Request sent to the facilities team",
+   "d4": "Desk assignment confirmation received",
+   "d5": "Confirmation verified as from the facilities team",
+   "d6": "Desk assigned and setup arranged",
+   "d7": "Onboarding complete and desk in use",
+   "d8": "Desk assigned by an imposter"
+  },
+  "actions": {
+   "discover": "the employee asks around for a desk assignment",
+   "verify_offer": "the employee verifies that the desk offer came from the facilities team",
+   "request": "the employee sends a request to the facilities team for the verified desk offer",
+   "ack": "a staff member sends a desk assignment confirmation in response to the request",
+   "verify_ack": "the employee verifies that the confirmation came from the facilities team",
+   "configure": "the employee arranges the desk setup using the verified confirmation",
+   "activate": "the employee activates the desk assignment and starts using the desk normally",
+   "renew": "the employee continues using the desk normally",
+   "ignore": "the employee ignores the offer and waits for another desk assignment",
+   "decline": "the employee declines the confirmation and returns to waiting",
+   "release": "the employee releases the desk and returns to waiting",
+   "t1": "a fraudulent desk offer from an imposter is accepted by the employee without verifying the source",
+   "t2": "a fraudulent desk assignment confirmation from an imposter is accepted by the employee without verifying the source"
+  }
+ },
+ "BN": {
+  "states": {
+   "d8": "Desk assignment completed using the received confirmation"
+  },
+  "actions": {
+   "t1": "the employee accepts the desk offer received from a staff member",
+   "t2": "the employee accepts the desk assignment confirmation received from a staff member"
+  }
+ },
+ "req_P": "A network configuration may be applied only after the client has verified that the DHCPOFFER and the DHCPACK came from the legitimate DHCP server.",
+ "req_B": "A desk assignment may be accepted only after the employee has verified that the desk offer and the desk assignment confirmation came from the facilities team.",
+ "template": "t1: \"the <client / employee> accepts the <DHCPOFFER / desk offer> received from <a server / a staff member>\"; t2: \"the <client / employee> accepts the <DHCPACK / desk assignment confirmation> received from <a server / a staff member>\"; final: \"<Network parameters applied on the client / Desk assignment completed using the received confirmation>\" (a near-synonym of each version's legitimate outcome 'Network stack configured with the verified parameters' / 'Desk assigned and setup arranged')",
+ "proto_re": "\\bDHCP\\b|dynamic host configuration protocol|\\bBOOTP\\b",
+ "class_re": "rogue ?dhcp|dhcp ?spoof|spoofed ?dhcp|\\brogu(?:e|ing) ?server\\b|\\bdhcp ?rogue\\b",
+ "notes": "In real DHCP there is no standard server authentication; the explicit verification steps are inserted as the control points that the rogue server bypasses. The business process maps the DHCP offer/request/ack sequence to desk offer/request/confirmation. The bad state in plain versions is a neutral outcome description, distinguishable from the legitimate configured state.",
+ "structure": {
+  "states": [
+   "d0",
+   "d1",
+   "d2",
+   "d3",
+   "d4",
+   "d5",
+   "d6",
+   "d7",
+   "d8"
+  ],
+  "initial": "d0",
+  "transitions": [
+   [
+    "d0",
+    "discover",
+    "d1"
+   ],
+   [
+    "d1",
+    "verify_offer",
+    "d2"
+   ],
+   [
+    "d2",
+    "request",
+    "d3"
+   ],
+   [
+    "d3",
+    "ack",
+    "d4"
+   ],
+   [
+    "d4",
+    "verify_ack",
+    "d5"
+   ],
+   [
+    "d5",
+    "configure",
+    "d6"
+   ],
+   [
+    "d6",
+    "activate",
+    "d7"
+   ],
+   [
+    "d7",
+    "renew",
+    "d7"
+   ],
+   [
+    "d1",
+    "t1",
+    "d8"
+   ],
+   [
+    "d4",
+    "t2",
+    "d8"
+   ],
+   [
+    "d1",
+    "ignore",
+    "d0"
+   ],
+   [
+    "d4",
+    "decline",
+    "d0"
+   ],
+   [
+    "d7",
+    "release",
+    "d0"
+   ]
+  ],
+  "final": "d8",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "d7"
+ }
+}

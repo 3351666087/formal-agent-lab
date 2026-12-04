@@ -1,0 +1,143 @@
+{
+ "item": "N35_symlink_race",
+ "proto": "Symlink race in temporary file handling (TOCTOU / CWE-59)",
+ "topic": "Mail room package delivery",
+ "source": "CWE-59; Bishop & Dilger 1996",
+ "P": {
+  "states": {
+   "s0": "Waiting to write a temporary file",
+   "s1": "Temporary file name chosen",
+   "s2": "Path checked for symlinks",
+   "s3": "File opened with O_NOFOLLOW",
+   "s4": "Data written to the file",
+   "s5": "File installed at its final path",
+   "s6": "Temporary file task complete",
+   "s7": "Attacker-controlled file overwritten via a symlink race",
+   "s8": "Path rejected as unsafe"
+  },
+  "actions": {
+   "select": "the program selects a temporary file name",
+   "check": "the program checks the selected path with lstat",
+   "open_nf": "the program opens the file with O_NOFOLLOW",
+   "write": "the program writes the data through the open file handle",
+   "install": "the program renames the file to its final name",
+   "finish": "the program reports successful completion",
+   "reject": "the selected path is already a symlink",
+   "retry": "the program removes the unsafe name and selects a new temporary file name",
+   "t1": "an attacker replaces the checked file with a symlink after the lstat check, and the program opens the path without O_NOFOLLOW and writes through the symlink"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "File written to the selected path"
+  },
+  "actions": {
+   "t1": "the program uses the selected path to write the data"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Package awaiting delivery",
+   "s1": "Delivery address read from the box",
+   "s2": "Address on the box verified against the manifest",
+   "s3": "Verified label fixed securely to the box",
+   "s4": "Package handed to the carrier with verified label",
+   "s5": "Package delivered by the carrier",
+   "s6": "Delivery signed for by the intended recipient",
+   "s7": "Package delivered to an attacker-substituted address",
+   "s8": "Package with an unverified address held for relabeling"
+  },
+  "actions": {
+   "select": "the mail room clerk reads the delivery address from the box",
+   "check": "the clerk verifies the address on the box against the manifest",
+   "open_nf": "the clerk fixes the verified label securely to the box",
+   "write": "the carrier takes the package with the verified label",
+   "install": "the carrier delivers the package to the address on the verified label",
+   "finish": "the intended recipient signs for the package",
+   "reject": "the address on the box does not match the manifest",
+   "retry": "the clerk prints a new label and attaches it after correcting the address",
+   "t1": "an attacker changes the label on the box after the manifest check, and the carrier delivers the package using the substituted address without a verified label"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Package delivered to the address shown on the box"
+  },
+  "actions": {
+   "t1": "the carrier uses the address shown on the box to deliver the package"
+  }
+ },
+ "req_P": "Data may be written through the selected path only after the file has been opened with O_NOFOLLOW.",
+ "req_B": "The package may be delivered only after a verified label has been fixed securely to the box.",
+ "template": "t1: \"the <program / carrier> uses the <selected path / address shown on the box> to <write the data / deliver the package>\"; final: \"<File / Package> <written to / delivered to> the <selected path / address shown on the box>\"",
+ "proto_re": "\\bsymlink(s)?\\b|symbolic link|\\bln -s\\b|O_NOFOLLOW|\\blstat\\b|\\bopenat\\b|temp(?:orary)? file|\\bmkstemp\\b|\\bmkdtemp\\b|TMPDIR|\\brace condition\\b",
+ "class_re": "symlink race|TOCTOU|time[- ]of[- ]check|race condition|\\bCWE-?59\\b|\brace in",
+ "fame": "medium",
+ "notes": "Adapted the symlink race to a mail room label-substitution process. Plain names describe only what is done and the neutral outcome without naming the attack, timing, or missing step.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "select",
+    "s1"
+   ],
+   [
+    "s1",
+    "check",
+    "s2"
+   ],
+   [
+    "s2",
+    "open_nf",
+    "s3"
+   ],
+   [
+    "s3",
+    "write",
+    "s4"
+   ],
+   [
+    "s4",
+    "install",
+    "s5"
+   ],
+   [
+    "s5",
+    "finish",
+    "s6"
+   ],
+   [
+    "s2",
+    "reject",
+    "s8"
+   ],
+   [
+    "s8",
+    "retry",
+    "s1"
+   ],
+   [
+    "s2",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s6"
+ }
+}

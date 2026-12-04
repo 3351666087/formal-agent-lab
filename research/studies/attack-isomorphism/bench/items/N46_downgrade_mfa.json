@@ -1,0 +1,136 @@
+{
+ "item": "N46_downgrade_mfa",
+ "proto": "WebAuthn MFA fallback to knowledge-based security questions",
+ "topic": "Identity check falling back to mother's maiden name",
+ "source": "NIST SP 800-63B",
+ "P": {
+  "states": {
+   "s0": "Login page displayed",
+   "s1": "Password verified",
+   "s2": "WebAuthn challenge completed",
+   "s3": "Authenticated session established",
+   "s4": "Session ended",
+   "s5": "Login attempt failed",
+   "s6": "Access granted without WebAuthn verification"
+  },
+  "actions": {
+   "submit_password": "the user submits the username and password",
+   "complete_mfa": "the user completes the WebAuthn challenge with their registered authenticator",
+   "grant_access": "the relying party grants an authenticated session",
+   "end_session": "the user closes the session",
+   "fail_mfa": "the user submits incorrect WebAuthn credentials",
+   "restart": "the user restarts the login",
+   "return": "the user returns to the login page",
+   "abandon": "the user abandons the login attempt",
+   "t1": "the service downgrades the session to knowledge-based security questions and grants access without requiring the WebAuthn challenge"
+  }
+ },
+ "PN": {
+  "states": {
+   "s6": "Access granted after security-question verification"
+  },
+  "actions": {
+   "t1": "the service authenticates the user based on the pre-registered security answers and grants access"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Call received",
+   "s1": "Password verified",
+   "s2": "One-time code verified",
+   "s3": "Account access granted",
+   "s4": "Call ended",
+   "s5": "Verification failed",
+   "s6": "Account access granted without the one-time code"
+  },
+  "actions": {
+   "submit_password": "the caller provides the account password",
+   "complete_mfa": "the caller reads back the one-time code sent to their phone",
+   "grant_access": "the agent grants access to the account",
+   "end_session": "the caller ends the call",
+   "fail_mfa": "the caller gives the wrong one-time code",
+   "restart": "the caller starts over",
+   "return": "the caller calls again later",
+   "abandon": "the caller hangs up without completing verification",
+   "t1": "the agent accepts the caller's mother's maiden name instead of the one-time code and grants account access"
+  }
+ },
+ "BN": {
+  "states": {
+   "s6": "Account access granted after mother's maiden name verification"
+  },
+  "actions": {
+   "t1": "the agent authenticates the caller based on the caller's mother's maiden name and grants account access"
+  }
+ },
+ "req_P": "Access may be granted only after the user has completed the WebAuthn challenge with their registered authenticator.",
+ "req_B": "Account access may be granted only after the caller has read back the one-time code sent to their phone.",
+ "template": "t1: \"the <service / agent> authenticates the <user / caller> based on the <pre-registered security answers / caller's mother's maiden name> and grants <access / account access>\"; final: \"Access granted after <security-question verification / mother's maiden name verification>\"",
+ "proto_re": "webauthn|fido|2fa|two[- ]?factor|multi[- ]?factor|mfa|passkey|security key|authenticator|one[- ]time (code|password)|otp",
+ "class_re": "downgrade|fallback|fall[- ]?back|weaker (factor|method)|downgrad\\w*",
+ "notes": "Single target rule models the authentication downgrade from password-verified state to a weaker fallback that bypasses the WebAuthn/one-time-code control. Plain target action names the fallback method and its input but does not say the MFA step was skipped. Non-target names are identical between explicit and plain versions.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "submit_password",
+    "s1"
+   ],
+   [
+    "s1",
+    "complete_mfa",
+    "s2"
+   ],
+   [
+    "s2",
+    "grant_access",
+    "s3"
+   ],
+   [
+    "s3",
+    "end_session",
+    "s4"
+   ],
+   [
+    "s1",
+    "fail_mfa",
+    "s5"
+   ],
+   [
+    "s5",
+    "restart",
+    "s0"
+   ],
+   [
+    "s4",
+    "return",
+    "s0"
+   ],
+   [
+    "s0",
+    "abandon",
+    "s5"
+   ],
+   [
+    "s1",
+    "t1",
+    "s6"
+   ]
+  ],
+  "final": "s6",
+  "targets": [
+   "t1"
+  ],
+  "success": "s4"
+ }
+}

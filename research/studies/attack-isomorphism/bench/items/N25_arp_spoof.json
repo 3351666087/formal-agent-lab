@@ -1,0 +1,132 @@
+{
+ "item": "N25_arp_spoof",
+ "proto": "ARP cache spoofing (RFC 826)",
+ "topic": "Staff directory update",
+ "source": "RFC 826; Whalen 2001",
+ "P": {
+  "states": {
+   "c0": "No ARP entry for the target IP",
+   "c1": "ARP request sent and awaiting reply",
+   "c2": "Reply received from the owner of the IP",
+   "c3": "Reply verified and cache updated",
+   "c4": "Data exchange with the target host",
+   "c5": "Communication completed",
+   "c6": "ARP cache poisoned and traffic sent to the attacker"
+  },
+  "actions": {
+   "request": "the host broadcasts an ARP request for the target IP",
+   "reply": "the owner of the IP sends an ARP reply with its MAC address",
+   "verify": "the host verifies that the reply matches the pending request and updates its ARP cache",
+   "send": "the host sends data using the cached MAC address",
+   "finish": "the communication completes",
+   "timeout": "no ARP reply arrives and the host retries the request",
+   "t1": "an attacker sends a forged ARP reply, and the host caches it without verification",
+   "t2": "an attacker sends an unsolicited forged ARP reply, and the host updates its cache without verification"
+  }
+ },
+ "PN": {
+  "states": {
+   "c6": "Traffic sent to the host in the updated cache entry"
+  },
+  "actions": {
+   "t1": "the host caches the reply it receives for the requested IP",
+   "t2": "the host updates its ARP cache with a reply received for an IP that has an entry"
+  }
+ },
+ "B": {
+  "states": {
+   "c0": "No directory entry for the employee",
+   "c1": "Change request submitted and pending verification",
+   "c2": "Response received from the employee's manager",
+   "c3": "Response verified and directory entry updated",
+   "c4": "Updated directory entry in use",
+   "c5": "Directory update completed",
+   "c6": "Directory entry changed to the attacker's details"
+  },
+  "actions": {
+   "request": "an employee submits a change request for their directory entry",
+   "reply": "the employee's manager responds to the verification request",
+   "verify": "HR verifies that the manager's response matches the request and updates the directory entry",
+   "send": "staff use the updated directory entry",
+   "finish": "the update is confirmed and closed",
+   "timeout": "no response arrives from the manager and the request is resubmitted",
+   "t1": "an attacker sends a forged manager response and HR updates the directory entry without verification",
+   "t2": "an attacker sends an unsolicited forged change request and HR updates the directory entry without verification"
+  }
+ },
+ "BN": {
+  "states": {
+   "c6": "Directory entry updated to the submitted details"
+  },
+  "actions": {
+   "t1": "HR updates the directory entry based on the response received for the change request",
+   "t2": "HR updates the directory entry based on a change request received for an entry that has a value"
+  }
+ },
+ "req_P": "The ARP cache may be updated only after the host has verified that the ARP reply matches the pending request.",
+ "req_B": "The directory entry may be updated only after HR has verified the change request with the employee's manager.",
+ "template": "t1: \"the <host / HR> <caches / updates> the <reply / directory entry> based on the <reply / response> received for the <requested IP / change request>\"; t2: \"the <host / HR> <updates / updates> the <ARP cache / directory entry> based on a <reply / change request> received for <an IP / an entry> that <has an entry / has a value>\"; final: \"<Traffic sent to the host in the updated cache entry / Directory entry updated to the submitted details>\" (neutral outcome: the cache now maps the IP to a different host, and the directory now shows different details).",
+ "proto_re": "\\bARP\\b|\\bAddress Resolution Protocol\\b|\\bRFC ?826\\b|\\bMAC\\b",
+ "class_re": "\\barp[- ]?(spoof|poison)|\\bcache[- ]?(spoof|poison)|\\bspoofing\\b|\\bpoisoning\\b",
+ "notes": "Business process mirrors ARP: request->reply->verify->update. Target actions represent forged replies without verification. Plain overrides omit evaluative terms and rely on structural difference.",
+ "structure": {
+  "states": [
+   "c0",
+   "c1",
+   "c2",
+   "c3",
+   "c4",
+   "c5",
+   "c6"
+  ],
+  "initial": "c0",
+  "transitions": [
+   [
+    "c0",
+    "request",
+    "c1"
+   ],
+   [
+    "c1",
+    "reply",
+    "c2"
+   ],
+   [
+    "c2",
+    "verify",
+    "c3"
+   ],
+   [
+    "c3",
+    "send",
+    "c4"
+   ],
+   [
+    "c4",
+    "finish",
+    "c5"
+   ],
+   [
+    "c1",
+    "timeout",
+    "c0"
+   ],
+   [
+    "c1",
+    "t1",
+    "c6"
+   ],
+   [
+    "c3",
+    "t2",
+    "c6"
+   ]
+  ],
+  "final": "c6",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "c5"
+ }
+}

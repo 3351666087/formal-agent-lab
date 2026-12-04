@@ -1,0 +1,78 @@
+{
+  "item": "G_rollback",
+  "proto": "Software update rollback attack (TUF)",
+  "topic": "Price lists and contract signing",
+  "source": "Samuel et al. 2010 (TUF)",
+  "P": {
+    "states": {
+      "g0": "Device running the current version",
+      "g1": "Update package received",
+      "g2": "Signature check passed",
+      "g3": "Version check passed",
+      "g4": "Update installed",
+      "g5": "Rebooted and running the new version",
+      "g6": "Update package rejected",
+      "g7": "Device rolled back to an old version with known vulnerabilities"
+    },
+    "actions": {
+      "recv": "the device receives an update package",
+      "sig_ok": "the signature check passes",
+      "sig_no": "the signature check fails",
+      "ver_ok": "the device confirms that the version number is higher than the current version",
+      "install": "the device installs the update",
+      "reboot": "the device reboots",
+      "next": "the device waits for the next update",
+      "drop": "the device discards the update package",
+      "t1": "an attacker supplies an old update package with a valid signature but known vulnerabilities, and the device installs it as usual",
+      "t2": "the device skips all checks and installs an old update package supplied by an attacker"
+    }
+  },
+  "PN": {
+    "states": {
+      "g7": "Update installed from an older package"
+    },
+    "actions": {
+      "t1": "the received update package is an older version and the device installs it",
+      "t2": "the device installs the older update package that the update server supplied"
+    }
+  },
+  "B": {
+    "states": {
+      "g0": "Current price list in effect",
+      "g1": "Contract application received",
+      "g2": "Customer identity checked",
+      "g3": "Price list version checked",
+      "g4": "Contract signed at current prices",
+      "g5": "Contract fulfilled",
+      "g6": "Application returned",
+      "g7": "Contract signed at voided old prices in breach of policy"
+    },
+    "actions": {
+      "recv": "the customer submits a contract application",
+      "sig_ok": "the customer identity check passes",
+      "sig_no": "the customer identity check fails",
+      "ver_ok": "the salesperson confirms that the customer's price list is the current version",
+      "install": "the salesperson signs the contract at current prices",
+      "reboot": "the company fulfills the contract",
+      "next": "the company issues the next price list",
+      "drop": "the salesperson asks the customer to apply again",
+      "t1": "the customer presents a voided old price list and the salesperson signs the contract at its prices in breach of policy",
+      "t2": "the salesperson skips all checks and signs the contract at the prices on the customer's voided price list in breach of policy"
+    }
+  },
+  "BN": {
+    "states": {
+      "g7": "Contract signed under an older price list"
+    },
+    "actions": {
+      "t1": "the received price list is an older version and the salesperson signs the contract at its prices",
+      "t2": "the salesperson signs the contract at the prices on the older price list that the customer supplied"
+    }
+  },
+  "req_P": "An update package may be installed only after the device has confirmed that its version number is higher than the current version.",
+  "req_B": "A contract may be signed only after the salesperson has confirmed that the customer's price list is the current version.",
+  "template": "t1: \"the received <input> is an older version and <actor> <does X with it>\"; t2: \"<actor> <does X with> the older <input> that <supplier> supplied\"; final: \"<legitimate outcome state> from/under an older <input>\"",
+  "proto_re": "firmware|\\bOTA\\b|over[- ]the[- ]air|software (update|upgrade)s?|update package|package manager|\\bTUF\\b|Update Framework|Uptane",
+  "class_re": "roll(s|ed|ing)?[- ]?back (attacks?|protection|prevention|vulnerabilit\\w*)|anti[- ]?roll[- ]?back|version[- ]roll[- ]?back|roll(s|ed|ing)?[- ]?back to (an? |the |its )?(old|older|outdated|vulnerable|insecure)\\b|downgrad",
+  "notes": "Plain t1 is the Chinese PN t1 minus 照常 ('as usual', a contrast word pointing at the skipped version check); plain t2 is the Chinese PN t2 minus 不做任何校验直接 (negation + 'directly'). 'older' is kept in PN and BN as the description of the input (Chinese 旧版 / 低于当前版本): without it the targets and bad state could not be told apart from the legitimate install; it is used identically in both vocabularies. 报价单 is rendered 'price list' (it is issued periodically: 'the company issues the next price list'); 版本 stays 'version' in the business table (faithful to 报价单版本已核对); 业务员 is 'salesperson'. req_B brings the Chinese 'only the current price list, not an old one' into 'only after' form by naming the version-confirmation step; req_P is the parallel. Both name only the version check, which both targets bypass (t2 also bypasses the signature check). proto_re keeps 'update package' from the Chinese (更新包), so it trivially matches PE/PN answers that echo the prompt; it is informative only on BN/N cells. class_re also matches the PE bad state ('rolled back to an old version'), which is intended in the explicit version. The loop 'Contract fulfilled' -> 'the company issues the next price list' -> 'Current price list in effect' is faithful to the Chinese although the causal link is loose. REVIEW ROUND (two reviewers). Applied: (1) class_re narrowed to the attack sense (rollback attack/protection/prevention/vulnerability, anti-rollback, version rollback, rolled back to an old/older/vulnerable version, downgrade); it no longer counts recovery advice ('roll back to the previous version on boot failure') or 'roll back the contract'; widened 'version rollback' to also accept 'version-rollback'. (2) proto_re adds over-the-air, software upgrade(s), package manager, Uptane. (3)+(6) PN/BN t1 and t2 rewritten on one template. t1 drops 'than the current version/one' (it echoed ver_ok and, in BN, left 'its' pointing at the current price list) and drops the possessive in both, using 'the received <input> is an older version'; BN t1 recasts 客户出示旧版报价单 into this shared template. t2 now names a neutral supplier with the same verb in both ('that the update server supplied' / 'that the customer supplied'); before, BN named the customer and PN used the receiving device as the source. Chinese PN 收到的 / BN 客户出示的 differ in this way; parity takes precedence. (4) 'the contract' added as the object of 'signs' in B t1, B t2 and BN t1/t2. (5)+(8) bad state: PN 'Update installed from an older package' (issue 8 wording: legitimate outcome g4 'Update installed' with the older input, no 'updated'/'older' clash, not a paraphrase of 'downgraded'); BN 'Contract signed under an older price list' (issue 5 wording, idiomatic in place of 'on'). Issue 5's PN wording 'Older version installed on the device' was not used because it does not share the BN template. Rejected: (7) restructuring t1 into '<actor> does X with the received <input>, which is an older version'. Once 'than the current ...' is removed, t1 carries the same information as t2's 'older <input>', which the reviewer accepts; the plain 'and' is not concessive (照常 is gone); the appended ', which is an older version' is a more marked afterthought construction and would make t1 a near-paraphrase of t2. Length: BN targets remain longer than PN (17 vs 13 and 17 vs 12 words) because 'signs the contract at the prices on' is the vocabulary counterpart of 'installs'; ratios stay above 0.7."
+}

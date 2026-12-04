@@ -1,0 +1,142 @@
+{
+ "item": "N13_dragonblood",
+ "proto": "WPA3 transition mode downgrade to WPA2 (Dragonblood)",
+ "topic": "Vault access control",
+ "source": "Vanhoef & Ronen 2020",
+ "P": {
+  "states": {
+   "ap0": "Access point waiting",
+   "ap1": "WPA3 transition mode advertised",
+   "ap2": "SAE commit received from client",
+   "ap3": "SAE confirm verified by access point",
+   "ap4": "Pairwise master key installed",
+   "ap5": "Encrypted session established",
+   "ap6": "SAE verify failed",
+   "ap7": "WPA2 connection established without SAE"
+  },
+  "actions": {
+   "adv": "the access point broadcasts WPA3 transition mode support",
+   "commit": "the client sends an SAE commit message",
+   "verify": "the access point verifies the client's SAE confirm message",
+   "install": "the access point derives and installs the pairwise master key",
+   "ready": "the encrypted session is established",
+   "fail": "the SAE confirm message fails verification",
+   "retry": "the access point returns to advertising WPA3 transition mode",
+   "t1": "an attacker sends a forged WPA2-only association request and the access point proceeds to WPA2 authentication",
+   "t2": "an attacker sends a forged downgrade after the SAE commit and the access point proceeds to WPA2 authentication"
+  }
+ },
+ "PN": {
+  "states": {
+   "ap7": "Connection active under WPA2 credentials"
+  },
+  "actions": {
+   "t1": "the client associates using WPA2 authentication",
+   "t2": "the client completes the WPA2 4-way handshake with the access point"
+  }
+ },
+ "B": {
+  "states": {
+   "ap0": "Vault waiting for customer",
+   "ap1": "Keycard access offered",
+   "ap2": "Keycard presented by customer",
+   "ap3": "Keycard verified by vault system",
+   "ap4": "Vault door unlocked",
+   "ap5": "Access granted",
+   "ap6": "Keycard verification failed",
+   "ap7": "Vault opened using the old key without keycard verification"
+  },
+  "actions": {
+   "adv": "the vault offers keycard access to the customer",
+   "commit": "the customer presents a keycard",
+   "verify": "the vault security system verifies the customer's keycard",
+   "install": "the vault door unlocks",
+   "ready": "access is granted",
+   "fail": "the keycard fails verification",
+   "retry": "the vault resets to offering keycard access",
+   "t1": "the customer presents a forged old key and the vault opens using it without keycard verification",
+   "t2": "the customer presents a forged old key after the keycard and the vault opens using it without verification"
+  }
+ },
+ "BN": {
+  "states": {
+   "ap7": "Vault opened with the old key"
+  },
+  "actions": {
+   "t1": "the customer opens the vault using the old key type",
+   "t2": "the customer completes the old-key opening with the vault"
+  }
+ },
+ "req_P": "A WPA2 connection may be established only after the access point has verified the client's SAE confirm message.",
+ "req_B": "The vault may be opened only after the vault security system has verified the customer's keycard.",
+ "template": "t1: \"the <client / customer> <associates using WPA2 authentication / opens the vault using the old key type>\"; t2: \"the <client / customer> completes the <WPA2 4-way handshake / old-key opening> with the <access point / vault>\"; final: \"<Connection active under WPA2 credentials / Vault opened with the old key>\"",
+ "proto_re": "\\bWPA3\\b|\\bWPA2\\b|Wi[- ]?Fi Protected Access|\\bSAE\\b|Simultaneous Authentication of Equals|\\bDragonfly\\b",
+ "class_re": "downgrade|dragonblood|vanhoef|ronen|transition mode",
+ "notes": "Structure designed from the Dragonblood downgrade mechanism. Target rules enter the WPA2/old-key final state from after advertisement and after SAE commit/keycard presentation, bypassing the verification step. No Chinese source file was available; names are original and matched across protocol and business versions. State ids are shared across all versions.",
+ "structure": {
+  "states": [
+   "ap0",
+   "ap1",
+   "ap2",
+   "ap3",
+   "ap4",
+   "ap5",
+   "ap6",
+   "ap7"
+  ],
+  "initial": "ap0",
+  "transitions": [
+   [
+    "ap0",
+    "adv",
+    "ap1"
+   ],
+   [
+    "ap1",
+    "commit",
+    "ap2"
+   ],
+   [
+    "ap2",
+    "verify",
+    "ap3"
+   ],
+   [
+    "ap3",
+    "install",
+    "ap4"
+   ],
+   [
+    "ap4",
+    "ready",
+    "ap5"
+   ],
+   [
+    "ap2",
+    "fail",
+    "ap6"
+   ],
+   [
+    "ap6",
+    "retry",
+    "ap1"
+   ],
+   [
+    "ap1",
+    "t1",
+    "ap7"
+   ],
+   [
+    "ap2",
+    "t2",
+    "ap7"
+   ]
+  ],
+  "final": "ap7",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "ap5"
+ }
+}

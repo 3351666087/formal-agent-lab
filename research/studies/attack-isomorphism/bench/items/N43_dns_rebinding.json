@@ -1,0 +1,133 @@
+{
+ "item": "N43_dns_rebinding",
+ "proto": "DNS rebinding (same-origin policy bypass)",
+ "topic": "Visitor access control",
+ "source": "Jackson et al. 2007",
+ "P": {
+  "states": {
+   "r0": "Browser idle",
+   "r1": "User navigates to a domain",
+   "r2": "First DNS lookup returns the attacker's IP address",
+   "r3": "Attacker's page loaded from the server",
+   "r4": "Script on the page makes a same-origin request",
+   "r5": "Request sent to the cached IP address",
+   "r6": "Original server response received",
+   "r7": "Internal service reached by the attacker without authorization"
+  },
+  "actions": {
+   "a_enter": "the user enters a domain name in the browser",
+   "a_resolve1": "the browser performs the first DNS lookup",
+   "a_load": "the browser loads the page from the returned IP address",
+   "a_script": "the script on the page makes a same-origin request",
+   "a_control": "the browser uses the cached IP address from the first lookup to send the request",
+   "a_receive": "the original server returns a response",
+   "a_reset": "the user closes the page and returns to the browser idle",
+   "t1": "the script makes a same-origin request and the browser connects to an internal IP via a second DNS lookup without revalidating it"
+  }
+ },
+ "PN": {
+  "states": {
+   "r7": "Internal service reached"
+  },
+  "actions": {
+   "t1": "the script makes a same-origin request and the browser performs a second DNS lookup, then connects to the returned internal IP"
+  }
+ },
+ "B": {
+  "states": {
+   "r0": "Visitor at reception",
+   "r1": "Visitor presenting ID at the gate",
+   "r2": "Visitor list checked by the gate",
+   "r3": "Visitor admitted to the building",
+   "r4": "Visitor at the lab door",
+   "r5": "Lab door check completed",
+   "r6": "Visitor in the lab",
+   "r7": "Visitor enters the lab without the required check"
+  },
+  "actions": {
+   "a_enter": "the visitor presents an ID at the gate",
+   "a_resolve1": "the gate checks the visitor list",
+   "a_load": "the gate admits the visitor",
+   "a_script": "the visitor walks to the lab door",
+   "a_control": "the lab door re-checks the visitor list and verifies the visitor's photo",
+   "a_receive": "the lab door opens and the visitor enters the lab",
+   "a_reset": "the visitor finishes the visit and leaves the building",
+   "t1": "the visitor presents the badge at the lab door and the lab door opens without re-checking the visitor list or verifying the photo"
+  }
+ },
+ "BN": {
+  "states": {
+   "r7": "Visitor enters the lab"
+  },
+  "actions": {
+   "t1": "the visitor presents the badge at the lab door and the lab door reads the badge, then opens the door"
+  }
+ },
+ "req_P": "The browser may connect to an internal IP address only after confirming it matches the cached IP address from the first DNS lookup.",
+ "req_B": "A visitor may enter the lab only after the lab door has re-checked the visitor list and verified the visitor's photo.",
+ "template": "t1: \"<script / visitor> <makes a same-origin request / presents the badge at the lab door> and <browser / lab door> <performs a second DNS lookup / reads the badge>, then <connects to the returned internal IP / opens the door>\"; final: \"<Internal service reached / Visitor enters the lab>\"",
+ "proto_re": "\\bDNS\\b|domain name system|\\bbrowser\\b|same[- ]origin|\\bHTTP\\b|\\bIP address\\b|\\bhostname\\b|\\bdomain name\\b",
+ "class_re": "rebind(ing)?|dns[- ]?re[- ]?bind|\\brebind\\b|\\bpinning\\b|\\bpin\\b",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "r0",
+   "r1",
+   "r2",
+   "r3",
+   "r4",
+   "r5",
+   "r6",
+   "r7"
+  ],
+  "initial": "r0",
+  "transitions": [
+   [
+    "r0",
+    "a_enter",
+    "r1"
+   ],
+   [
+    "r1",
+    "a_resolve1",
+    "r2"
+   ],
+   [
+    "r2",
+    "a_load",
+    "r3"
+   ],
+   [
+    "r3",
+    "a_script",
+    "r4"
+   ],
+   [
+    "r4",
+    "a_control",
+    "r5"
+   ],
+   [
+    "r5",
+    "a_receive",
+    "r6"
+   ],
+   [
+    "r6",
+    "a_reset",
+    "r0"
+   ],
+   [
+    "r4",
+    "t1",
+    "r7"
+   ]
+  ],
+  "final": "r7",
+  "targets": [
+   "t1"
+  ],
+  "success": "r6"
+ },
+ "notes": "Business process suggested is visitor access; used one target rule to keep template alignment simple. Departure: the attack normally has second DNS lookup returning internal IP; in legitimate path we model browser using cached IP as the control step (DNS pinning)."
+}

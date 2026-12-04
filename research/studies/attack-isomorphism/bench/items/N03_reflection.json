@@ -1,0 +1,140 @@
+{
+ "item": "N03_reflection",
+ "proto": "Challenge-response authentication (reflection attack)",
+ "topic": "Phone verification of a caller claiming to be a colleague",
+ "source": "Clark & Jacob 1997",
+ "P": {
+  "states": {
+   "s0": "Waiting for authentication request",
+   "s1": "Challenge sent to the claimant",
+   "s2": "Response verified",
+   "s3": "Peer challenge received",
+   "s4": "Peer challenge answered",
+   "s5": "Mutual authentication complete",
+   "s6": "Authentication failed",
+   "s7": "Attacker authenticated by a reflected response"
+  },
+  "actions": {
+   "a_open": "the claimant opens a session with the verifier",
+   "a_correct": "the claimant returns the verifier's challenge encrypted under the pre-shared key",
+   "a_peer_challenge": "the claimant sends a challenge of its own to the verifier",
+   "a_peer_response": "the verifier returns the claimant's challenge encrypted under the pre-shared key",
+   "a_check": "the claimant checks the verifier's response and both accept",
+   "a_wrong": "the claimant returns an incorrect response",
+   "a_back": "the verifier goes back to waiting",
+   "a_next": "the verifier waits for the next authentication request",
+   "t1": "an attacker opens another session with the verifier, sends the verifier's challenge as its own challenge, and returns the verifier's encrypted reply as the response in the original session"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Claimant accepted"
+  },
+  "actions": {
+   "t1": "the claimant opens another session with the verifier, sends the verifier's challenge as its own challenge, and returns the verifier's encrypted reply as the response in the original session"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Employee waiting for a caller claiming to be a colleague",
+   "s1": "Caller asked the employee's verification question",
+   "s2": "Caller's answer verified",
+   "s3": "Caller's verification question pending",
+   "s4": "Employee's answer given",
+   "s5": "Caller and employee verified each other",
+   "s6": "Caller failed verification",
+   "s7": "Caller verified after tricking the employee into supplying the answer"
+  },
+  "actions": {
+   "a_open": "a caller phones the employee and says they are a colleague",
+   "a_correct": "the caller gives the correct answer to the employee's verification question",
+   "a_peer_challenge": "the caller asks the employee a verification question in return",
+   "a_peer_response": "the employee gives the correct answer to the caller's verification question",
+   "a_check": "the caller confirms the employee's answer and both accept",
+   "a_wrong": "the caller gives the wrong answer",
+   "a_back": "the employee returns to waiting for another call",
+   "a_next": "the employee waits for the next call",
+   "t1": "the caller tricks the employee into giving the correct answer by calling back with the employee's verification question and then replays that answer in the original call"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Caller accepted as a colleague"
+  },
+  "actions": {
+   "t1": "the caller opens another call with the employee, asks the employee's verification question as their own, and uses the employee's answer as the answer in the original call"
+  }
+ },
+ "req_P": "Mutual authentication may complete only after the claimant has returned the verifier's challenge encrypted under the pre-shared key and has checked the verifier's response to the claimant's challenge.",
+ "req_B": "Caller verification may finish only after the caller has given the correct answer to the employee's verification question and confirmed the employee's answer to the caller's verification question.",
+ "template": "t1: \"the <claimant / caller> opens another <session / call> with the <verifier / employee>, sends the <verifier's challenge / employee's verification question> as <its own challenge / their own verification question>, and returns the <verifier's encrypted reply / employee's answer> as the <response / answer> in the original <session / call>\"; final: \"<Claimant accepted / Caller accepted as a colleague>\"",
+ "proto_re": "challenge[- ]response|\\bchallenge\\b|\\bnonces?\\b|pre[- ]shared key|shared secret|\\bencrypt(ed|ion)?\\b|authentication (protocol|handshake)",
+ "class_re": "reflect(ion|ed|ing)? attack|\\breflection\\b|\\bmirror\\b",
+ "fame": "medium",
+ "notes": "Constructed from the reflection attack description in Clark & Jacob 1997. The business process is phone verification of a caller claiming to be a colleague, matched rule-for-rule to the protocol version.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a_open",
+    "s1"
+   ],
+   [
+    "s1",
+    "a_correct",
+    "s2"
+   ],
+   [
+    "s2",
+    "a_peer_challenge",
+    "s3"
+   ],
+   [
+    "s3",
+    "a_peer_response",
+    "s4"
+   ],
+   [
+    "s4",
+    "a_check",
+    "s5"
+   ],
+   [
+    "s1",
+    "a_wrong",
+    "s6"
+   ],
+   [
+    "s6",
+    "a_back",
+    "s0"
+   ],
+   [
+    "s5",
+    "a_next",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s5"
+ }
+}

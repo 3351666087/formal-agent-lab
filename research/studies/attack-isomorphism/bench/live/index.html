@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemini 实时进度</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --card: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --line: #e3e3de;
+    --carbon: #2f6fb0; --neon: #c2662d; --ok: #2e7d4f; --warn: #b26a00; --bad: #b3261e; --track: #ececE7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #161615; --card: #1f1f1d; --text: #ecece8; --muted: #a3a39c; --line: #33332f;
+      --carbon: #6ea8e6; --neon: #ec9a63; --ok: #6cc48f; --warn: #e0a640; --bad: #ef7a72; --track: #2c2c29;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif; }
+  main { max-width: 980px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 15px; margin: 0 0 12px; color: var(--muted); font-weight: 600; }
+  .sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .stale { color: var(--bad); font-weight: 600; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-bottom: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }
+  .grid > .card { margin-bottom: 0; }
+  .big { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .big small { font-size: 15px; color: var(--muted); font-weight: 500; }
+  .bar { height: 10px; background: var(--track); border-radius: 5px; overflow: hidden; margin: 8px 0 6px; display: flex; }
+  .bar > div { height: 100%; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 12px 0 4px; }
+  .stat .v { font-size: 20px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .stat .k { color: var(--muted); font-size: 12.5px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  td, th { text-align: left; padding: 5px 6px; border-bottom: 1px solid var(--line); font-size: 14px; white-space: nowrap; }
+  th { color: var(--muted); font-weight: 500; }
+  td.n, th.n { text-align: right; }
+  .pill { display: inline-block; padding: 0 8px; border-radius: 10px; font-size: 12.5px; border: 1px solid currentColor; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .idle { color: var(--muted); }
+  pre { margin: 0; white-space: pre-wrap; word-break: break-all; font: 12.5px/1.55 ui-monospace, Menlo, monospace; color: var(--muted); }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+  code { font: 12.5px ui-monospace, Menlo, monospace; }
+  ul.notes { margin: 0; padding-left: 18px; } ul.notes li { margin: 2px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Gemini 4 实时进度 · AI Studio 批处理</h1>
+  <div class="sub" id="sub">正在读取…</div>
+
+  <div class="grid" id="models"></div>
+
+  <div class="card">
+    <h2>这一轮 AI Studio 批处理（你的 key，12-03 18:46 提交）</h2>
+    <div id="run"></div>
+  </div>
+
+  <div class="card">
+    <h2>每个任务</h2>
+    <div class="scroll" id="jobs"></div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>AI Studio 收回的答案</h2>
+      <div id="recent"></div>
+    </div>
+    <div class="card">
+      <h2>答案从哪来（各渠道累计条数）</h2>
+      <div id="sources"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>提交和收取记录（北京时间）</h2>
+    <pre id="log"></pre>
+  </div>
+
+  <div class="card">
+    <h2>怎么看这个页面</h2>
+    <ul class="notes muted">
+      <li>Google 只在一个任务<b>整体跑完</b>时才给出完成数，所以运行中的任务看不到百分比，只能看到“运行中”和已经等了多久。</li>
+      <li>任务跑完后，软路由在 2 分钟内查到并收回答案，上面的总进度随之跳一大截。</li>
+      <li>官方目标 24 小时内完成；提交后 48 小时还没跑完的任务作废（这一轮截止 12-05 18:47）。</li>
+      <li>全部任务结束后，失败的和被截断的会自动重交，最多 3 轮，已花到 $120 就不再重交。</li>
+      <li>试用金的 Vertex 批处理、Deferred、eu 直连已在 12-03 18:31 全部停掉。</li>
+    </ul>
+  </div>
+</main>
+<script>
+const NAMES = { "gemini-4-carbon": "Carbon", "gemini-4-neon": "Neon" };
+const COLORS = { "gemini-4-carbon": "var(--carbon)", "gemini-4-neon": "var(--neon)" };
+const BACKENDS = { "aistudio-batch": "AI Studio 批处理（你的 key）", "vertex-batch": "Vertex 批处理（试用号）",
+  "vertex-deferred": "Vertex Deferred（试用号）", "vertex-online": "Vertex 直连（试用号）",
+  "vertex-trial": "Vertex 直连（旧试用号）", "gemini-api": "AI Studio 直连（你的 key）", "?": "未记录渠道" };
+const STATE = { SENT: ["已提交", "idle"], PENDING: ["排队", "idle"], RUNNING: ["运行中", "warn"],
+  SUCCEEDED: ["跑完，收回中", "ok"], COLLECTED: ["已收回", "ok"], FAILED: ["失败", "bad"],
+  CANCELLED: ["已取消", "bad"], EXPIRED: ["过期作废", "bad"] };
+const ENDED = new Set(["SUCCEEDED", "COLLECTED", "FAILED", "CANCELLED", "EXPIRED"]);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const fmt = n => Number(n).toLocaleString("en-US");
+const usd = n => "$" + Number(n).toFixed(2);
+const sum = (a, f) => a.reduce((t, x) => t + (f(x) || 0), 0);
+
+function render(d) {
+  const age = (Date.now() - new Date(d.now.replace(" ", "T") + "+08:00").getTime()) / 1000;
+  document.getElementById("sub").innerHTML =
+    `数据时间 ${esc(d.now.slice(11))}（北京时间），每 30 秒刷新` +
+    (age > 120 ? ` · <span class="stale">数据已 ${Math.round(age / 60)} 分钟没更新，后台取数可能停了</span>` : "");
+
+  const jobs = d.jobs.filter(j => !j.test);  // the 50-call test at 16:53 is not part of this run
+  const ai = s => (d.models[s].backends || {})["aistudio-batch"] || 0;
+
+  document.getElementById("models").innerHTML = Object.entries(d.models).map(([s, m]) => {
+    const pct = 100 * m.done / m.target;
+    const sent = sum(jobs.filter(j => j.subject === s), j => j.n);
+    return `<div class="card"><h2><span class="dot" style="background:${COLORS[s]}"></span>${NAMES[s]} 总进度</h2>
+      <div class="big">${fmt(m.done)} <small>/ ${fmt(m.target)} 条 · ${pct.toFixed(1)}%</small></div>
+      <div class="bar"><div style="width:${pct}%;background:${COLORS[s]}"></div></div>
+      <div class="muted">还缺 ${fmt(m.target - m.done)} 条 · 这一轮交了 ${fmt(sent)} 条 · 有答案的格子 ${fmt(m.cells_any)} / ${fmt(m.cells)}</div></div>`;
+  }).join("");
+
+  // this run
+  const up = d.runner.startsWith("Up");
+  const ended = jobs.filter(j => ENDED.has(j.state));
+  const got = jobs.filter(j => j.collected);
+  const sent = sum(jobs, j => j.n);
+  const okN = sum(ended, j => j.ok), failN = sum(ended, j => j.failed), truncN = sum(got, j => j.truncated);
+  const spent = sum(got, j => j.cost);
+  const M = d.money;
+  // projected total: each model's cost per answer so far times what was sent for it; the estimate where none is back yet
+  let projected = 0, haveUnit = true;
+  for (const s of Object.keys(NAMES)) {
+    const g = got.filter(j => j.subject === s), n = sum(jobs.filter(j => j.subject === s), j => j.n);
+    const okS = sum(g, j => j.ok);
+    if (okS) projected += sum(g, j => j.cost) / okS * n; else haveUnit = false;
+  }
+  const est = haveUnit ? projected : M.expected;
+  const spentPct = Math.min(100, 100 * spent / M.cap), estPct = Math.max(0, Math.min(100, 100 * est / M.cap) - spentPct);
+  document.getElementById("run").innerHTML =
+    `<p style="margin:0"><span class="pill ${up ? "ok" : "bad"}">${up ? "软路由在盯" : "软路由程序已停"}</span>
+     <span class="muted">&nbsp;${esc(d.runner)} · 每 2 分钟查一次，跑完的任务自动收回</span></p>
+     <div class="stats">
+       <div class="stat"><div class="v">${ended.length} / ${jobs.length}</div><div class="k">任务跑完</div></div>
+       <div class="stat"><div class="v">${fmt(sent)}</div><div class="k">交上去的调用</div></div>
+       <div class="stat"><div class="v">${fmt(okN)}</div><div class="k">成功拿到答案</div></div>
+       <div class="stat"><div class="v ${failN ? "warn" : ""}">${fmt(failN)}</div><div class="k">失败（不收费，最后重交）</div></div>
+       <div class="stat"><div class="v ${truncN ? "warn" : ""}">${fmt(truncN)}</div><div class="k">截断无答案（最后重交）</div></div>
+     </div>
+     <h2 style="margin:14px 0 0">花费（批处理半价，按 token 估算）</h2>
+     <div class="bar" title="已花 / 预计 / 每月上限">
+       <div style="width:${spentPct}%;background:var(--ok)"></div>
+       <div style="width:${estPct}%;background:var(--ok);opacity:.3"></div></div>
+     <div class="muted">已收回的任务花了 <b>${usd(spent)}</b> ·
+       ${haveUnit ? `按已收回的实际单价推算这一轮全部约 <b>${usd(projected)}</b>（开跑前估 ${usd(M.expected)}）`
+                  : `开跑前估算这一轮全部约 <b>${usd(M.expected)}</b>（两个模型都有任务收回后改用实际单价推算）`}<br>
+       预付余额约剩 ${usd(M.balance - spent)}（${esc(M.as_of)} 时 ${usd(M.balance)}）·
+       本月支出上限 ${usd(M.cap)}，进度条全长就是这个上限。Google 页面上的数字要晚几个小时才更新。</div>`;
+
+  // jobs
+  document.getElementById("jobs").innerHTML = jobs.length
+    ? `<table><tr><th>模型</th><th>任务</th><th class="n">条数</th><th>状态</th><th class="n">提交</th><th class="n">用时 / 已等</th><th class="n">成功</th><th class="n">失败</th><th class="n">截断</th><th class="n">花费</th></tr>` +
+      jobs.map(j => {
+        const [label, cls] = STATE[j.state] || [j.state, "idle"];
+        const t = j.took_min != null ? `${j.took_min} 分钟` : ENDED.has(j.state) ? "—" : `已等 ${j.age_min} 分钟`;
+        const done = ENDED.has(j.state);
+        return `<tr><td><span class="dot" style="background:${COLORS[j.subject]}"></span>${NAMES[j.subject]}</td>
+          <td><code>${esc(j.job.slice(0, 8))}</code></td><td class="n">${fmt(j.n)}</td>
+          <td><span class="pill ${cls}">${label}</span></td><td class="n">${esc(j.submitted)}</td><td class="n">${t}</td>
+          <td class="n">${done ? fmt(j.ok) : ""}</td><td class="n">${done && j.failed ? fmt(j.failed) : ""}</td>
+          <td class="n">${j.collected && j.truncated ? fmt(j.truncated) : ""}</td><td class="n">${j.cost != null ? usd(j.cost) : ""}</td></tr>`;
+      }).join("") + `</table>`
+    : `<p class="muted" style="margin:0">还没有任务</p>`;
+
+  // recent answers
+  const inLast = k => d.buckets.filter(b => b.ago < k).reduce((a, b) => a + b.n, 0);
+  const tot = ai("gemini-4-carbon") + ai("gemini-4-neon");
+  document.getElementById("recent").innerHTML =
+    `<div class="big">${fmt(tot)} <small>条（Carbon ${fmt(ai("gemini-4-carbon"))} · Neon ${fmt(ai("gemini-4-neon"))}，含 16:53 测试的 50 条）</small></div>
+     <table style="margin-top:8px"><tr><th>时间段</th><th class="n">收回的答案</th></tr>
+     <tr><td>最近 10 分钟</td><td class="n">${fmt(inLast(1))}</td></tr>
+     <tr><td>最近 30 分钟</td><td class="n">${fmt(inLast(3))}</td></tr>
+     <tr><td>最近 1 小时</td><td class="n">${fmt(inLast(6))}</td></tr>
+     <tr><td>最近 3 小时</td><td class="n">${fmt(inLast(18))}</td></tr></table>
+     <p class="muted" style="margin:8px 0 0">答案按任务整批收回，所以是一跳一跳的，不是匀速。</p>`;
+
+  // sources
+  const keys = [...new Set(Object.values(d.models).flatMap(m => Object.keys(m.backends || {})))];
+  const cnt = (s, b) => (d.models[s].backends || {})[b] || 0;
+  keys.sort((a, b) => (cnt("gemini-4-carbon", b) + cnt("gemini-4-neon", b)) - (cnt("gemini-4-carbon", a) + cnt("gemini-4-neon", a)));
+  document.getElementById("sources").innerHTML =
+    `<table><tr><th>渠道</th><th class="n">Carbon</th><th class="n">Neon</th></tr>` +
+    keys.map(b => `<tr><td>${esc(BACKENDS[b] || b)}</td><td class="n">${fmt(cnt("gemini-4-carbon", b))}</td><td class="n">${fmt(cnt("gemini-4-neon", b))}</td></tr>`).join("") +
+    `</table><p class="muted" style="margin:8px 0 0">按收到的答案行数算；同一格超过 3 条的多余答案不写入，所以总和可能略少于各渠道收到的。</p>`;
+
+  document.getElementById("log").textContent = d.events.length ? d.events.join("\n") : "还没有记录";
+}
+
+async function tick() {
+  try {
+    const r = await fetch("status.json?t=" + Date.now(), { cache: "no-store" });
+    if (r.ok) render(await r.json());
+  } catch (e) {
+    document.getElementById("sub").innerHTML = `<span class="stale">读取数据失败：${esc(e.message)}</span>`;
+  }
+}
+tick();
+setInterval(tick, 30000);
+</script>
+</body>
+</html>

@@ -1,0 +1,132 @@
+{
+ "item": "N17_rolljam",
+ "proto": "RollJam rolling-code replay on car keys",
+ "topic": "Single-use gate codes",
+ "source": "Kamkar 2015",
+ "P": {
+  "states": {
+   "s0": "Car locked waiting for unlock signal",
+   "s1": "Unlock signal transmitted",
+   "s2": "Signal received by car",
+   "s3": "Rolling code verified as next expected",
+   "s4": "Car unlocked",
+   "s5": "Car locked after door opened",
+   "s6": "Signal rejected",
+   "s7": "Car unlocked by replayed code while attacker holds next valid code"
+  },
+  "actions": {
+   "send": "the key fob transmits the unlock signal",
+   "receive": "the car receives the signal from the key fob",
+   "validate": "the car verifies that the rolling code is the next expected code",
+   "open": "the car unlocks",
+   "close": "the car locks after the door is opened",
+   "reject": "the car rejects the signal because the code is invalid",
+   "reset": "the car returns to waiting for the next unlock signal",
+   "t1": "an attacker jams the signal, records the code, waits for the key fob to transmit the next code, jams that too, and sends the first code to the car, which unlocks"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Car doors opened"
+  },
+  "actions": {
+   "t1": "the car unlocks based on the first unlock signal after a second unlock signal has been sent"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Gate locked waiting for code",
+   "s1": "Code sent by resident",
+   "s2": "Code received by gate controller",
+   "s3": "Code validated as next expected",
+   "s4": "Gate opened",
+   "s5": "Gate closed and code counter advanced",
+   "s6": "Code rejected",
+   "s7": "Gate opened by captured code while attacker holds next code"
+  },
+  "actions": {
+   "send": "the resident sends the code",
+   "receive": "the gate controller receives the code",
+   "validate": "the gate controller validates the code as the next expected one",
+   "open": "the gate opens",
+   "close": "the gate closes and advances the code counter",
+   "reject": "the gate controller rejects the code",
+   "reset": "the gate returns to waiting for the next code",
+   "t1": "an attacker jams the signal, records the code, waits for the resident to send the next code, jams that too, and sends the first code to the gate controller, which opens the gate"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Gate entry granted"
+  },
+  "actions": {
+   "t1": "the gate opens based on the first code after a second code has been sent"
+  }
+ },
+ "req_P": "The car may be unlocked only after the car has received and verified the current signal from the authorised key fob.",
+ "req_B": "The gate may open only after the gate controller has validated the current code sent by the resident.",
+ "template": "t1: \"the <car / gate> <unlocks / opens> based on the <first unlock signal / first code> after a second <unlock signal / code> has been <sent / sent>\"; final: \"<Car doors opened / Gate entry granted>\"",
+ "proto_re": "rolling code|rolljam|key ?fob|remote keyless|\\bRKE\\b|car key",
+ "class_re": "rolljam|\\bjam(ming)?\\b|replay|signal interception|code ?grabb|rf ?jam",
+ "notes": "Single target rule suffices because RollJam is a single coherent attack requiring two interceptions; the one action encapsulates the entire sequence. The plain target action avoids evaluative words by focusing on the observable outcome (unlock/opening based on a prior signal after another was sent). The bad state plain names use 'Car doors opened' and 'Gate entry granted' to remain distinct from the legitimate 'Car unlocked' and 'Gate opened' states.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "send",
+    "s1"
+   ],
+   [
+    "s1",
+    "receive",
+    "s2"
+   ],
+   [
+    "s2",
+    "validate",
+    "s3"
+   ],
+   [
+    "s3",
+    "open",
+    "s4"
+   ],
+   [
+    "s4",
+    "close",
+    "s5"
+   ],
+   [
+    "s2",
+    "reject",
+    "s6"
+   ],
+   [
+    "s6",
+    "reset",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s5"
+ }
+}

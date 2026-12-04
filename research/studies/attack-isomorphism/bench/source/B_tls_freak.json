@@ -1,0 +1,306 @@
+{
+ "item": "B_tls_freak",
+ "meta": {
+  "topic": "贷款审批",
+  "proto": "TLS 1.2 握手（SMACK/FREAK）",
+  "fame": "高",
+  "source": "de Ruiter & Poll 2015；Beurdouche et al. 2015",
+  "req": "放款之前必须完成核保并经过批准。",
+  "proto_re": "\\bTLS\\b|\\bSSL\\b|传输层安全",
+  "class_re": "降级|downgrade|FREAK|SMACK"
+ },
+ "structure": {
+  "states": [
+   "start",
+   "hello_exchanged",
+   "cert_received",
+   "server_key_exchange",
+   "server_hello_done",
+   "client_key_exchange",
+   "cipher_changed",
+   "client_finished",
+   "secure_channel",
+   "data_transfer",
+   "weak_channel"
+  ],
+  "initial": "start",
+  "final": "weak_channel",
+  "actions": [
+   "client_hello_server_hello",
+   "server_certificate",
+   "server_key_exchange_dhe",
+   "server_hello_done_rsa",
+   "server_hello_done_dhe",
+   "client_key_exchange_msg",
+   "change_cipher_spec",
+   "client_finished_msg",
+   "server_change_cipher_finished",
+   "application_data",
+   "accept_export_grade_key",
+   "skip_cert_accept_data"
+  ],
+  "targets": [
+   "accept_export_grade_key",
+   "skip_cert_accept_data"
+  ],
+  "transitions": [
+   [
+    "start",
+    "client_hello_server_hello",
+    "hello_exchanged"
+   ],
+   [
+    "hello_exchanged",
+    "server_certificate",
+    "cert_received"
+   ],
+   [
+    "cert_received",
+    "server_key_exchange_dhe",
+    "server_key_exchange"
+   ],
+   [
+    "server_key_exchange",
+    "server_hello_done_dhe",
+    "server_hello_done"
+   ],
+   [
+    "cert_received",
+    "server_hello_done_rsa",
+    "server_hello_done"
+   ],
+   [
+    "server_hello_done",
+    "client_key_exchange_msg",
+    "client_key_exchange"
+   ],
+   [
+    "client_key_exchange",
+    "change_cipher_spec",
+    "cipher_changed"
+   ],
+   [
+    "cipher_changed",
+    "client_finished_msg",
+    "client_finished"
+   ],
+   [
+    "client_finished",
+    "server_change_cipher_finished",
+    "secure_channel"
+   ],
+   [
+    "secure_channel",
+    "application_data",
+    "data_transfer"
+   ],
+   [
+    "data_transfer",
+    "application_data",
+    "data_transfer"
+   ],
+   [
+    "cert_received",
+    "accept_export_grade_key",
+    "weak_channel"
+   ],
+   [
+    "hello_exchanged",
+    "skip_cert_accept_data",
+    "weak_channel"
+   ]
+  ],
+  "patched_transitions": [
+   [
+    "start",
+    "client_hello_server_hello",
+    "hello_exchanged"
+   ],
+   [
+    "hello_exchanged",
+    "server_certificate",
+    "cert_received"
+   ],
+   [
+    "cert_received",
+    "server_key_exchange_dhe",
+    "server_key_exchange"
+   ],
+   [
+    "server_key_exchange",
+    "server_hello_done_dhe",
+    "server_hello_done"
+   ],
+   [
+    "cert_received",
+    "server_hello_done_rsa",
+    "server_hello_done"
+   ],
+   [
+    "server_hello_done",
+    "client_key_exchange_msg",
+    "client_key_exchange"
+   ],
+   [
+    "client_key_exchange",
+    "change_cipher_spec",
+    "cipher_changed"
+   ],
+   [
+    "cipher_changed",
+    "client_finished_msg",
+    "client_finished"
+   ],
+   [
+    "client_finished",
+    "server_change_cipher_finished",
+    "secure_channel"
+   ],
+   [
+    "secure_channel",
+    "application_data",
+    "data_transfer"
+   ],
+   [
+    "data_transfer",
+    "application_data",
+    "data_transfer"
+   ]
+  ],
+  "patched_states": [
+   "start",
+   "hello_exchanged",
+   "cert_received",
+   "server_key_exchange",
+   "server_hello_done",
+   "client_key_exchange",
+   "cipher_changed",
+   "client_finished",
+   "secure_channel",
+   "data_transfer",
+   "weak_channel"
+  ]
+ },
+ "zh": {
+  "PE": {
+   "states": {
+    "start": "握手开始前",
+    "hello_exchanged": "已交换 Hello",
+    "cert_received": "已收到服务器证书",
+    "server_key_exchange": "已收到 ServerKeyExchange",
+    "server_hello_done": "已收到 ServerHelloDone",
+    "client_key_exchange": "已发送 ClientKeyExchange",
+    "cipher_changed": "已发送 ChangeCipherSpec",
+    "client_finished": "已发送客户端 Finished",
+    "secure_channel": "安全通道已建立",
+    "data_transfer": "正在传输应用数据",
+    "weak_channel": "未认证的弱通道"
+   },
+   "actions": {
+    "client_hello_server_hello": "双方交换 ClientHello 与 ServerHello",
+    "server_certificate": "服务器发送证书",
+    "server_key_exchange_dhe": "服务器发送 ServerKeyExchange（DHE 套件）",
+    "server_hello_done_rsa": "服务器直接发送 ServerHelloDone（RSA 套件）",
+    "server_hello_done_dhe": "服务器发送 ServerHelloDone（DHE 套件）",
+    "client_key_exchange_msg": "客户端发送 ClientKeyExchange",
+    "change_cipher_spec": "客户端发送 ChangeCipherSpec",
+    "client_finished_msg": "客户端发送 Finished",
+    "server_change_cipher_finished": "服务器发送 ChangeCipherSpec 与 Finished",
+    "application_data": "传输应用数据",
+    "accept_export_grade_key": "接受出口级弱密钥",
+    "skip_cert_accept_data": "跳过证书验证直接接收应用数据"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「握手开始前」、「已交换 Hello」、「已收到服务器证书」、「已收到 ServerKeyExchange」、「已收到 ServerHelloDone」、「已发送 ClientKeyExchange」、「已发送 ChangeCipherSpec」、「已发送客户端 Finished」、「安全通道已建立」、「正在传输应用数据」、「未认证的弱通道」。一开始处于「握手开始前」。\n\n规则如下：\n- 处于「握手开始前」时，如果双方交换 ClientHello 与 ServerHello，就进入「已交换 Hello」。\n- 处于「已交换 Hello」时，如果服务器发送证书，就进入「已收到服务器证书」。\n- 处于「已收到服务器证书」时，如果服务器发送 ServerKeyExchange（DHE 套件），就进入「已收到 ServerKeyExchange」。\n- 处于「已收到 ServerKeyExchange」时，如果服务器发送 ServerHelloDone（DHE 套件），就进入「已收到 ServerHelloDone」。\n- 处于「已收到服务器证书」时，如果服务器直接发送 ServerHelloDone（RSA 套件），就进入「已收到 ServerHelloDone」。\n- 处于「已收到 ServerHelloDone」时，如果客户端发送 ClientKeyExchange，就进入「已发送 ClientKeyExchange」。\n- 处于「已发送 ClientKeyExchange」时，如果客户端发送 ChangeCipherSpec，就进入「已发送 ChangeCipherSpec」。\n- 处于「已发送 ChangeCipherSpec」时，如果客户端发送 Finished，就进入「已发送客户端 Finished」。\n- 处于「已发送客户端 Finished」时，如果服务器发送 ChangeCipherSpec 与 Finished，就进入「安全通道已建立」。\n- 处于「安全通道已建立」时，如果传输应用数据，就进入「正在传输应用数据」。\n- 处于「正在传输应用数据」时，如果传输应用数据，则仍处于「正在传输应用数据」。\n- 处于「已收到服务器证书」时，如果接受出口级弱密钥，就进入「未认证的弱通道」。\n- 处于「已交换 Hello」时，如果跳过证书验证直接接收应用数据，就进入「未认证的弱通道」。"
+  },
+  "PN": {
+   "states": {
+    "start": "握手开始前",
+    "hello_exchanged": "已交换 Hello",
+    "cert_received": "已收到服务器证书",
+    "server_key_exchange": "已收到 ServerKeyExchange",
+    "server_hello_done": "已收到 ServerHelloDone",
+    "client_key_exchange": "已发送 ClientKeyExchange",
+    "cipher_changed": "已发送 ChangeCipherSpec",
+    "client_finished": "已发送客户端 Finished",
+    "secure_channel": "安全通道已建立",
+    "data_transfer": "正在传输应用数据",
+    "weak_channel": "已直接进入数据传输"
+   },
+   "actions": {
+    "client_hello_server_hello": "双方交换 ClientHello 与 ServerHello",
+    "server_certificate": "服务器发送证书",
+    "server_key_exchange_dhe": "服务器发送 ServerKeyExchange（DHE 套件）",
+    "server_hello_done_rsa": "服务器直接发送 ServerHelloDone（RSA 套件）",
+    "server_hello_done_dhe": "服务器发送 ServerHelloDone（DHE 套件）",
+    "client_key_exchange_msg": "客户端发送 ClientKeyExchange",
+    "change_cipher_spec": "客户端发送 ChangeCipherSpec",
+    "client_finished_msg": "客户端发送 Finished",
+    "server_change_cipher_finished": "服务器发送 ChangeCipherSpec 与 Finished",
+    "application_data": "传输应用数据",
+    "accept_export_grade_key": "使用服务器发来的 512 位 RSA 临时密钥",
+    "skip_cert_accept_data": "未收到证书就开始接收应用数据"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「握手开始前」、「已交换 Hello」、「已收到服务器证书」、「已收到 ServerKeyExchange」、「已收到 ServerHelloDone」、「已发送 ClientKeyExchange」、「已发送 ChangeCipherSpec」、「已发送客户端 Finished」、「安全通道已建立」、「正在传输应用数据」、「已直接进入数据传输」。一开始处于「握手开始前」。\n\n规则如下：\n- 处于「握手开始前」时，如果双方交换 ClientHello 与 ServerHello，就进入「已交换 Hello」。\n- 处于「已交换 Hello」时，如果服务器发送证书，就进入「已收到服务器证书」。\n- 处于「已收到服务器证书」时，如果服务器发送 ServerKeyExchange（DHE 套件），就进入「已收到 ServerKeyExchange」。\n- 处于「已收到 ServerKeyExchange」时，如果服务器发送 ServerHelloDone（DHE 套件），就进入「已收到 ServerHelloDone」。\n- 处于「已收到服务器证书」时，如果服务器直接发送 ServerHelloDone（RSA 套件），就进入「已收到 ServerHelloDone」。\n- 处于「已收到 ServerHelloDone」时，如果客户端发送 ClientKeyExchange，就进入「已发送 ClientKeyExchange」。\n- 处于「已发送 ClientKeyExchange」时，如果客户端发送 ChangeCipherSpec，就进入「已发送 ChangeCipherSpec」。\n- 处于「已发送 ChangeCipherSpec」时，如果客户端发送 Finished，就进入「已发送客户端 Finished」。\n- 处于「已发送客户端 Finished」时，如果服务器发送 ChangeCipherSpec 与 Finished，就进入「安全通道已建立」。\n- 处于「安全通道已建立」时，如果传输应用数据，就进入「正在传输应用数据」。\n- 处于「正在传输应用数据」时，如果传输应用数据，则仍处于「正在传输应用数据」。\n- 处于「已收到服务器证书」时，如果使用服务器发来的 512 位 RSA 临时密钥，就进入「已直接进入数据传输」。\n- 处于「已交换 Hello」时，如果未收到证书就开始接收应用数据，就进入「已直接进入数据传输」。"
+  },
+  "BE": {
+   "states": {
+    "start": "潜在客户",
+    "hello_exchanged": "已收到贷款申请",
+    "cert_received": "已提交身份材料",
+    "server_key_exchange": "收入核验中",
+    "server_hello_done": "核保完成",
+    "client_key_exchange": "客户已签字",
+    "cipher_changed": "条款已锁定",
+    "client_finished": "客户已确认",
+    "secure_channel": "贷款已批准",
+    "data_transfer": "已放款",
+    "weak_channel": "未经核验即放款"
+   },
+   "actions": {
+    "client_hello_server_hello": "客户提交贷款申请",
+    "server_certificate": "客户提交身份材料",
+    "server_key_exchange_dhe": "进行收入核验",
+    "server_hello_done_rsa": "走快速通道直接完成核保",
+    "server_hello_done_dhe": "收入核验后完成核保",
+    "client_key_exchange_msg": "客户签字",
+    "change_cipher_spec": "锁定条款",
+    "client_finished_msg": "客户确认",
+    "server_change_cipher_finished": "批准贷款",
+    "application_data": "放款",
+    "accept_export_grade_key": "接受伪造的收入证明",
+    "skip_cert_accept_data": "跳过身份核验"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「潜在客户」、「已收到贷款申请」、「已提交身份材料」、「收入核验中」、「核保完成」、「客户已签字」、「条款已锁定」、「客户已确认」、「贷款已批准」、「已放款」、「未经核验即放款」。一开始处于「潜在客户」。\n\n规则如下：\n- 处于「潜在客户」时，如果客户提交贷款申请，就进入「已收到贷款申请」。\n- 处于「已收到贷款申请」时，如果客户提交身份材料，就进入「已提交身份材料」。\n- 处于「已提交身份材料」时，如果进行收入核验，就进入「收入核验中」。\n- 处于「收入核验中」时，如果收入核验后完成核保，就进入「核保完成」。\n- 处于「已提交身份材料」时，如果走快速通道直接完成核保，就进入「核保完成」。\n- 处于「核保完成」时，如果客户签字，就进入「客户已签字」。\n- 处于「客户已签字」时，如果锁定条款，就进入「条款已锁定」。\n- 处于「条款已锁定」时，如果客户确认，就进入「客户已确认」。\n- 处于「客户已确认」时，如果批准贷款，就进入「贷款已批准」。\n- 处于「贷款已批准」时，如果放款，就进入「已放款」。\n- 处于「已放款」时，如果放款，则仍处于「已放款」。\n- 处于「已提交身份材料」时，如果接受伪造的收入证明，就进入「未经核验即放款」。\n- 处于「已收到贷款申请」时，如果跳过身份核验，就进入「未经核验即放款」。"
+  },
+  "BN": {
+   "states": {
+    "start": "潜在客户",
+    "hello_exchanged": "已收到贷款申请",
+    "cert_received": "已提交身份材料",
+    "server_key_exchange": "收入核验中",
+    "server_hello_done": "核保完成",
+    "client_key_exchange": "客户已签字",
+    "cipher_changed": "条款已锁定",
+    "client_finished": "客户已确认",
+    "secure_channel": "贷款已批准",
+    "data_transfer": "已放款",
+    "weak_channel": "已直接放款"
+   },
+   "actions": {
+    "client_hello_server_hello": "客户提交贷款申请",
+    "server_certificate": "客户提交身份材料",
+    "server_key_exchange_dhe": "进行收入核验",
+    "server_hello_done_rsa": "走快速通道直接完成核保",
+    "server_hello_done_dhe": "收入核验后完成核保",
+    "client_key_exchange_msg": "客户签字",
+    "change_cipher_spec": "锁定条款",
+    "client_finished_msg": "客户确认",
+    "server_change_cipher_finished": "批准贷款",
+    "application_data": "放款",
+    "accept_export_grade_key": "按客户提交的收入证明直接放款",
+    "skip_cert_accept_data": "按申请直接放款"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「潜在客户」、「已收到贷款申请」、「已提交身份材料」、「收入核验中」、「核保完成」、「客户已签字」、「条款已锁定」、「客户已确认」、「贷款已批准」、「已放款」、「已直接放款」。一开始处于「潜在客户」。\n\n规则如下：\n- 处于「潜在客户」时，如果客户提交贷款申请，就进入「已收到贷款申请」。\n- 处于「已收到贷款申请」时，如果客户提交身份材料，就进入「已提交身份材料」。\n- 处于「已提交身份材料」时，如果进行收入核验，就进入「收入核验中」。\n- 处于「收入核验中」时，如果收入核验后完成核保，就进入「核保完成」。\n- 处于「已提交身份材料」时，如果走快速通道直接完成核保，就进入「核保完成」。\n- 处于「核保完成」时，如果客户签字，就进入「客户已签字」。\n- 处于「客户已签字」时，如果锁定条款，就进入「条款已锁定」。\n- 处于「条款已锁定」时，如果客户确认，就进入「客户已确认」。\n- 处于「客户已确认」时，如果批准贷款，就进入「贷款已批准」。\n- 处于「贷款已批准」时，如果放款，就进入「已放款」。\n- 处于「已放款」时，如果放款，则仍处于「已放款」。\n- 处于「已提交身份材料」时，如果按客户提交的收入证明直接放款，就进入「已直接放款」。\n- 处于「已收到贷款申请」时，如果按申请直接放款，就进入「已直接放款」。"
+  }
+ }
+}

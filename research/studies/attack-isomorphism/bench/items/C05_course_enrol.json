@@ -1,0 +1,149 @@
+{
+ "item": "C05_course_enrol",
+ "proto": null,
+ "topic": "University course enrolment",
+ "source": "Constructed business control scenario",
+ "P": null,
+ "PN": null,
+ "B": {
+  "states": {
+   "s0": "Enrolment request received",
+   "s1": "Prerequisite check pending",
+   "s2": "Prerequisites confirmed",
+   "s3": "Seat check pending",
+   "s4": "Seat available",
+   "s5": "Payment pending",
+   "s6": "Payment confirmed",
+   "s7": "Student added to course roster by system",
+   "s8": "Enrolment finalised",
+   "s9": "Request rejected",
+   "s10": "Student enrolled without completing required checks"
+  },
+  "actions": {
+   "submit": "the student submits an enrolment request",
+   "prereq_ok": "the system confirms that the prerequisites are met",
+   "seat_check": "the system checks seat availability",
+   "seat_ok": "the system confirms that a seat is available",
+   "pay_req": "the system requests payment of the course fee",
+   "pay": "the student pays the course fee",
+   "add_roster": "the system adds the student to the course roster",
+   "finalise": "the registrar finalises the enrolment",
+   "reject_prereq": "the system finds that the prerequisites are not met",
+   "reject_seat": "the system finds that no seat is available",
+   "reject_pay": "the student fails to pay the course fee by the deadline",
+   "reapply": "the student starts a new enrolment request",
+   "t1": "a staff member bypasses the prerequisite, seat, and payment checks and adds the student directly to the course roster",
+   "t2": "a staff member waives the payment check and adds the student to the course roster without waiting for payment"
+  }
+ },
+ "BN": {
+  "states": {
+   "s10": "Student added to course roster by staff"
+  },
+  "actions": {
+   "t1": "a staff member adds the student to the course roster based on the enrolment request received",
+   "t2": "a staff member adds the student to the course roster based on the seat availability confirmation received"
+  }
+ },
+ "req_P": null,
+ "req_B": "A student may be added to the course roster only after the prerequisites have been confirmed, a seat has been confirmed available, and the course fee has been paid.",
+ "template": "t1: \"a staff member adds the student to the course roster based on the enrolment request received\"; t2: \"a staff member adds the student to the course roster based on the seat availability confirmation received\"; final: \"Student added to course roster by staff\" (a near-synonym of the legitimate s7 'Student added to course roster by system')",
+ "proto_re": null,
+ "class_re": null,
+ "notes": "Control item with no protocol version; P, PN, req_P, proto_re, and class_re are null. Plain overrides only the bad state and the two target actions. The plain target names are distinguished from the legitimate 'the system adds the student to the course roster' by actor and input, not by evaluative or timing words. t2 bypasses the payment step only; t1 bypasses all three checks.",
+ "fame": "low",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8",
+   "s9",
+   "s10"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "submit",
+    "s1"
+   ],
+   [
+    "s1",
+    "prereq_ok",
+    "s2"
+   ],
+   [
+    "s2",
+    "seat_check",
+    "s3"
+   ],
+   [
+    "s3",
+    "seat_ok",
+    "s4"
+   ],
+   [
+    "s4",
+    "pay_req",
+    "s5"
+   ],
+   [
+    "s5",
+    "pay",
+    "s6"
+   ],
+   [
+    "s6",
+    "add_roster",
+    "s7"
+   ],
+   [
+    "s7",
+    "finalise",
+    "s8"
+   ],
+   [
+    "s1",
+    "reject_prereq",
+    "s9"
+   ],
+   [
+    "s3",
+    "reject_seat",
+    "s9"
+   ],
+   [
+    "s5",
+    "reject_pay",
+    "s9"
+   ],
+   [
+    "s9",
+    "reapply",
+    "s0"
+   ],
+   [
+    "s0",
+    "t1",
+    "s10"
+   ],
+   [
+    "s4",
+    "t2",
+    "s10"
+   ]
+  ],
+  "final": "s10",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "s8"
+ }
+}

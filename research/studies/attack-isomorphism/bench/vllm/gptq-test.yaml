@@ -1,0 +1,23 @@
+# Temporary pod (2026-12-03): on iot-w04 with the 4 T4s of llm/qwen38-vllm (scaled to 0 meanwhile), the same vLLM
+# image and volume. Used to download a community GPTQ build of Qwen3.8-27B through hf-mirror.com and to test it
+# before switching the deployment (bitsandbytes in-flight quantization cannot load this model).
+apiVersion: v1
+kind: Pod
+metadata: {name: vllm-gptq-test, namespace: llm}
+spec:
+  nodeSelector: {kubernetes.io/hostname: iot-w04}
+  containers:
+  - name: test
+    image: docker.io/vllm/vllm-openai@sha256:7a46a81f0539b4a1b407fe2c29abbe0b130eeee4e4597f4ed357863af9e36086
+    imagePullPolicy: IfNotPresent
+    command: ["sleep", "infinity"]
+    env:
+    - {name: HF_ENDPOINT, value: "https://hf-mirror.com"}
+    - {name: NCCL_SHM_DISABLE, value: "1"}
+    volumeMounts: [{name: models, mountPath: /models}, {name: dshm, mountPath: /dev/shm}]
+    resources:
+      requests: {cpu: "4", memory: 24Gi, nvidia.com/gpu: "4"}
+      limits: {nvidia.com/gpu: "4"}
+  volumes:
+  - {name: models, persistentVolumeClaim: {claimName: vllm-models}}
+  - {name: dshm, emptyDir: {medium: Memory, sizeLimit: 8Gi}}
