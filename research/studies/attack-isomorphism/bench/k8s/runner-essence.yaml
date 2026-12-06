@@ -1,0 +1,22 @@
+# The essence block (bench_essence.py) on the school cluster: same orchestrator as the main run, in its own
+# directory on the models volume, with ISOFLAW_BLOCK=essence. ServiceAccount and Role come from runner.yaml.
+apiVersion: batch/v1
+kind: Job
+metadata: {name: runner-essence, namespace: isoflaw}
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      serviceAccountName: runner
+      restartPolicy: OnFailure
+      containers:
+      - name: runner
+        image: docker.m.daocloud.io/library/python:3.13-slim
+        workingDir: /models/essence
+        command: ["sh", "-c", "mkdir -p logs && python -u bench/cluster_run.py >> logs/runner.log 2>&1"]
+        env:
+        - {name: ISOFLAW_BLOCK, value: essence}
+        - {name: ISOFLAW_ENV, value: /models/essence/no-secrets.env}
+        resources: {requests: {cpu: "2", memory: 2Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]

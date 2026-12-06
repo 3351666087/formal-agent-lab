@@ -31,7 +31,12 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from bench_items import prompt  # noqa: E402
+import os  # noqa: E402
+
+if os.environ.get("ISOFLAW_BLOCK") == "essence":
+    from bench_essence import prompt  # noqa: E402
+else:
+    from bench_items import prompt  # noqa: E402
 
 CFG = json.loads((HERE / "bench" / "local-extend.json").read_text())
 LOG = HERE / "bench" / "extend-log.jsonl"

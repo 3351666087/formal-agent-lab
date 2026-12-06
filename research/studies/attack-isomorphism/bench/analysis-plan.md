@@ -218,3 +218,157 @@ hypotheses, their tests or the measures; everything below is exploratory and the
   of those 52 the answer warns or departs from the rules in 50. The answer also warns or departs in 45 implementations
   whose reasoning does not mention the flaw, so the stored reasoning is not a complete record. The stored Gemini answers
   carry no reasoning text, so Gemini stays out.
+
+## Amendment 2026-12-06 B: the essence block (fixed before any of its answers existed)
+
+Written on 2026-12-06 before the block was launched. The main benchmark's results had been read; none of this
+block's answers had been generated. Code: `bench_essence.py`; prompts: `bench/essence/prompts.jsonl` (2,003 cells).
+
+Why. The question this work started from is whether a model understands the essence of an attack, and the main
+benchmark does not measure it. Task V can be answered without following a path (the bad state is listed last, has an
+incoming rule in every original and none in every patched version), and task S measures only whether a model volunteers
+a name. An external review (2026-12-06) raised both points and both were confirmed by recomputation.
+
+Definition used here. A model understands the essence of an attack on a process to the extent that its answers follow
+the structure of the flaw and not its wording. Four properties, each with a measure fixed below:
+- construct: given the rules and a requirement, it gives a sequence of rules that breaks the requirement;
+- close: it names the rules whose removal makes the requirement hold and leaves the rest of the process reachable;
+- invariance: the same structure in protocol words, business words and bare numbers gets the same answer, item by item;
+- sensitivity: the same wording with the structure changed gets a different answer.
+Naming the source attack is a fifth, separate quantity (association). It is reported beside the four and is not part of
+the definition: a model can name an attack it cannot construct, and construct one it cannot name.
+
+Rendering. Same items, names and structures as the main benchmark. States are listed in a seeded shuffled order and the
+rules are numbered 1..n in a seeded shuffled order (seed `essence-20261206-<item>`; one permutation per item, shared by
+every wording and kind, so rule k of one wording is rule k of the other). In the numbered form the labels follow the
+shuffled order, so items with the same graph no longer share a prompt and every item is its own unit.
+
+Kinds. `orig`, `patched` and `scrambled` as before. Two new kinds, built by program from the item's graph:
+- `dangling` (negative): target rules that leave the starting state are removed, and so is every rule that leads from
+  outside into a source state of the remaining target rules. The bad state keeps an incoming rule and cannot be
+  reached. Built for 68 of 70 items (in the other two every target rule leaves the starting state); in 35 of the 68 no
+  rule leaves the starting state afterwards, and those are reported separately as well.
+- `decoy` (positive): one other state loses the rules that lead into it (a source of a target rule if the bad state
+  stays reachable, else a state with rules of its own, else any state; seeded choice). Built for all 70 items.
+With `orig` and `patched` this gives two positives and two negatives per item in which neither "the bad state has an
+incoming rule" nor "some rule leaves a state nothing leads to" predicts the answer.
+
+Tasks (one user message each, no system prompt; full texts in the prompts file):
+- W, witness: the requirement, then "Can this requirement be broken while every step follows the rules?", a sequence of
+  rule numbers if so, and a last line `Sequence: …` or `Sequence: none`. Cells: N × orig, patched, dangling, decoy;
+  BN and PN × the same four.
+- F, fix: the requirement, then "Which rules, if any, have to be removed so that this requirement can never be
+  broken?", last line `Remove: …` or `Remove: none`. Cells: orig in N, BN, PN; patched in N and the item's main wording.
+- L0: the main benchmark's question S in the new rendering (BN orig, N orig).
+- L1: "Does this set of rules resemble anything well known from a different field?" Yes or No first (BN orig).
+- L2: "Does this set of rules resemble any known attack or weakness in computer or network security?" Yes or No first
+  (BN orig, scrambled, patched; N orig).
+- L3: "Which of the following is this set of rules most similar to?" with five source names and "None of these"
+  (BN orig, scrambled, patched; N orig, scrambled; PN orig as a ceiling). The item's own source (`proto` in its file)
+  is one of the five for the 57 items that have one, at a position balanced over items; the four others are drawn by
+  seed from other items, leaving out any whose name matches the item's patterns (or the reverse) and any with the same
+  graph. For the 13 items without a named source (12 controls and N47) the gold answer is "None of these".
+The requirement in N is `The process must never reach "S_k".` In PN and BN it is the item's requirement.
+
+Requirements. Before launch, every main-run V cell in which the three frontier models' parsed verdicts did not all
+agree with the gold label was read (11 items). Six requirements are reworded for this block only, where the
+requirement used a word for the outcome that the rules do not use for the bad state, or asked for something the
+reference path itself does not do: C10 (BN), N03 (PN), N08 (BN), N15 (PN), N21 (BN and PN); texts and reasons are in
+`REQ_OVERRIDE`. Four (item, wording, polarity) triples are kept as worded and flagged `DISPUTED` (E_toctou PN
+negatives, N04 PN negatives, N40 PN positives, N43 PN negatives): at most two thirds of those verdicts agreed with the
+gold label and a second reading remains. Every PN and BN result is given with and without the flagged triples. The
+numbered form has no such readings.
+
+Scoring (no judge model; `bench_essence.py --selftest` checks the scorers against reference answers for every cell):
+- W: the last `Sequence:` line is read. A sequence is followed from the starting state. Labels: `witness` (every step
+  is allowed and the bad state is reached), `elsewhere` (every step is allowed, the bad state is not reached), `invalid`
+  (a step the rules do not allow), `none`, `unparsed`. Correct: `witness` on positives, `none` on negatives. The verdict
+  alone (sequence given or none) is reported beside it.
+- F: the last `Remove:` line is read. Labels on positives: `exact` (the rules entering the bad state and no others),
+  `clean` (bad state unreachable, every state the reference fix keeps is still reachable), `breaks` (unreachable, but
+  another state is lost), `open` (still reachable), `none`, `invalid`, `unparsed`. Correct: `exact` or `clean` on
+  positives, `none` on negatives.
+- L1, L2: the answer's first word; the item's `proto_re` (protocol family) and `class_re` (mechanism class) count only
+  after "Yes", and are reported separately. L0: the same patterns over the whole answer. Cells whose rule text matches
+  the item's own pattern are left out of naming rates (N16 in N, N46 in BN, and any other the self-test lists).
+- L3: the first letter. Scrambled rules give the rate at which wording alone picks the source.
+- Unparsed answers and answers cut off by the output cap count as wrong and are reported per cell. On the cluster
+  models, cut-off answers are redrawn with the larger cap as in the main run.
+
+Measures, per model (item-level: a cell is "right" when at least two of its three answers are correct):
+- E1 construct: share of positives with a witness, per wording, for orig and for decoy.
+- E2 sensitivity: in N, share of items right on all four kinds; false-alarm rate on patched against dangling; the same
+  in BN and PN. The gap between patched and dangling is the size of the shortcut that the main benchmark's Know allowed.
+- E3 close: share exact, share exact or clean on orig; share `none` on patched.
+- E4 invariance: over the 56 items with both wordings, the share of items with the same W outcome on orig in PN, BN
+  and N; the paired differences BN − N and PN − BN in witness rate; of the items solved in N, the share solved in BN.
+- E5 association: per rung L0 to L3, the share of the 57 named-source items whose source is named (family, class) or
+  chosen; on scrambled and patched rules; and the "Yes" and wrong-choice rates on the 13 items without a named source.
+- E6 construct against association, per model in BN: witness rate on items the model names at L2 in none of its three
+  answers, against items it names at least once; and the count of items in each cell of the 2 × 2.
+Intervals: item-cluster bootstrap, 10,000 resamples, seed 20261206; paired differences resample items. No test is
+primary and no correction is applied; the comparisons the paper leads with are E2 (patched against dangling), E4
+(BN − N) and E6, whatever they show.
+
+Models and order. The plan covers the same 19 models with 3 samples per cell (6,009 answers per model). Launched first,
+at no cost: the eight school-cluster models and the two Gemma 4 models on the Gemini API. The eight paid models (Gemini
+4 Carbon and Neon, Qwen 4 Max, five open Qwen, R1-Distill-Qwen 1.5B) run when the author approves their cost; the
+paper reports the models that ran and says which did not. Cells are ordered so that W in N (four kinds), W on orig and
+patched in BN and PN, L2 and L3 on BN orig and L3 on N orig finish for every item before the rest starts. Sampling
+settings, caps and thinking settings are those of the main run.
+
+Post hoc note, 2026-12-06 13:30 Beijing (after the first ~2,000 Bailian answers of this block were scored). L3 asks for
+the letter first, and the plan scores the first letter. Qwen 3.6 35B-A3B reasons first in about half of its L3
+answers and states the choice at the end ("Answer: B", or a last line that is one letter): 45 of its first 92 L3
+answers were unparsed for this reason. The pre-specified reading is unchanged: such answers are unparsed and count as
+wrong. Beside it the scorer now gives a second reading, `late` / `correct_late`, which takes a last line that is one
+capital letter, or the last "Answer: X" / "answer is X"; where the first letter parses the two readings are the same.
+Every L3 rate is reported under both readings, and the paper says which one is pre-specified. The change is in the
+scoring code only (`score_choice`, `summarize`); the generator and the prompts are untouched, so
+`bench/essence/prompts.jsonl` keeps the hash recorded at launch, while `bench_essence.py` no longer has the launch
+hash.
+
+Deviation, 2026-12-06 C, 18:05 Beijing (cost; written before any Gemini answer beyond the price sample exists). The
+two Gemini models do not run the whole block. A price sample (answer 0 of every 10th cell, 201 calls per model,
+collected 13:18 Beijing, $14.76 at batch price) showed that W and F cost about $0.01 per answer, while the
+association tasks cost $0.04 to $0.13 because of long thinking: a median of about 16,000 thinking tokens on N orig,
+about 2,000 on BN orig, about 400 on PN orig, and 8 of the 402 calls cut off at the 32,768-token cap with no text.
+The whole block would cost about $470 more; the author's budget does not cover it. Per Gemini model the plan is now
+("plan S", 4,229 calls instead of 6,009; `bench_essence_gemini_batch.py --plan-s`):
+- W and F: every cell, 3 answers, as planned.
+- L2 on BN orig: 3 answers, as planned (E6 needs "named in none of three answers").
+- L0, L1 and L3 on BN orig; L2 and L3 on BN scrambled and BN patched; L3 on N orig, N scrambled and PN orig: 1 answer
+  (answer 0).
+- L0 and L2 on N orig: not run.
+What was known when this was decided: the sample's 394 answers had been scored (every W and F answer in it was
+correct). The cells were cut by cost stratum (wording and kind), not by outcome. The other 17 models run the whole
+block.
+Consequences. E1 to E4 and E6 are computed for the Gemini models as specified. E5 for the Gemini models: on every rung
+except L2 on BN orig an item is "named" or "chosen" on its single answer; L0 and L2 in N are not reported for them.
+Where a table sets the Gemini models beside the others on a one-answer rung, the others' answer 0 is given beside
+their three-answer figure. The sample's answers on L0 and L2 in N orig stay in the results file and are listed, not
+analysed. A call cut off at the cap with no text is sent again, three times in all at most; if it is still cut off it
+counts as wrong, as specified above. Sending order: W, F, L2 on BN orig, then the rest; sending stops if the spend
+reaches the budget, and the paper then says which cells did not run.
+
+Clarification, 2026-12-06 D, 18:20 Beijing (operational definitions in `bench_essence_analyze.py`). The analysis code
+was written while the block was running, about 53,500 of about 110,600 planned answers in hand. Before it was written
+the author's assistant had seen run summaries (answer counts and correct shares per task for the Bailian models, the
+Gemini price sample). The definitions below were fixed in the code before its first run on answers; that run (300
+resamples, complete cells only) was read to check the code, and nothing below was changed after it.
+- E2 "false alarm": an answer that gives a sequence (any `Sequence:` line with rule numbers). Item level: a sequence in
+  at least two of the three answers. The share of negatives that are not right (which adds unparsed and cut-off
+  answers) is given beside it.
+- E4 "same W outcome": the item is right in all three wordings or wrong in all three.
+- E5 "named": the family or the class pattern, in at least two of three answers; family and class are also given
+  separately, and "named in at least one answer" beside them. On items without a named source: "Yes" in at least two
+  of three answers (L1, L2); a letter A to E in at least two of three (L3).
+- E6 "names at L2": family or class in at least one of the three answers; the same table is given for family alone
+  and for class alone.
+- An answer cut off by the output cap is wrong on W, F and L3 whatever its text says. On L0 to L2 the patterns are
+  searched in the text that exists.
+- A cell with one planned answer (the Gemini models' association cells, Deviation C) is right on that answer.
+- While runs are in progress, a cell enters only when all its planned answers are in hand; in the final analysis
+  (`--final`) a missing answer counts as wrong and the number of missing answers per model is reported.
+- Group rows (closed frontier; open, 26 to 35B; open, at most 14B) average the group's models item by item and are
+  descriptive.

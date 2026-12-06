@@ -283,7 +283,14 @@ def probe(env, subject, levels, text, n_per_level=None):
 
 
 def main() -> int:
-    from bench_items import cells, prompt
+    global OUT
+    block = os.environ.get("ISOFLAW_BLOCK", "")
+    if block == "essence":  # the essence block (bench_essence.py): its own cells, prompts file and results file
+        from bench_essence import cells, prompt
+        OUT = HERE / "bench" / "essence" / "results.jsonl"
+        OUT.parent.mkdir(parents=True, exist_ok=True)
+    else:
+        from bench_items import cells, prompt
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--subjects", nargs="+", default=list(SUBJECTS))
@@ -309,7 +316,7 @@ def main() -> int:
     cs = [c for c in cells() if not a.items or c[0] in a.items]
     prompts = {c: prompt(c[0], c[1], c[3], c[2]) for c in cs}
     (HERE / "bench").mkdir(exist_ok=True)
-    with open(HERE / "bench" / "prompts.jsonl", "w") as f:
+    with open(HERE / "bench" / ("essence/prompts.jsonl" if block == "essence" else "prompts.jsonl"), "w") as f:
         for (i, v, k, t), p in prompts.items():
             f.write(json.dumps({"item": i, "version": v, "kind": k, "task": t, "prompt_sha": sha(p), "prompt": p}) + "\n")
     out = Path(a.out) if a.out else OUT

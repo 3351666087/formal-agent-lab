@@ -1,0 +1,556 @@
+"""IsoFlaw essence block (added 2026-12-06): do a model's answers follow the structure of the flaw?
+
+Same items, names and structures as bench_items; a new rendering and new tasks. Nothing here changes
+the main benchmark's cells. Specified in bench/analysis-plan.md (Amendment 2026-12-06 B) before any
+answer was read.
+
+Rendering. States are listed in a seeded shuffled order and the rules are numbered 1..n in a seeded
+shuffled order. One permutation per item is shared by every wording and kind, so neither the bad state
+nor the target rules sit at the end of a list, and rule k of one wording is rule k of the other. In the
+numbered form the S / A labels follow the shuffled order.
+
+Tasks
+  W   witness: can the requirement be broken, and by which sequence of rules (checked by simulation)
+  F   fix: which rules have to be removed (checked by reachability)
+  L0  the main benchmark's open question S, in the new rendering
+  L1  "resemble anything well known from a different field?"
+  L2  "resemble any known attack or weakness in computer or network security?"
+  L3  a choice among five source protocols and attacks, or none of them
+
+Kinds
+  orig, patched, scrambled   as in bench_items
+  dangling   hard negative: the rules into the bad state stay; the rules that lead into their source
+             states are removed, so the bad state has incoming rules and still cannot be reached
+  decoy      hard positive: another state loses the rules that lead into it; the bad state stays reachable
+
+  uv run --frozen python bench_essence.py --cells
+  uv run --frozen python bench_essence.py --render ITEM [--only W]
+  uv run --frozen python bench_essence.py --selftest
+  uv run --frozen python bench_essence.py --score bench/essence/results-*.jsonl [--json out.json]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import random
+import re
+import sys
+from collections import Counter, defaultdict
+from functools import lru_cache
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import bench_items as B  # noqa: E402
+
+SEED = "essence-20261206"
+LETTERS = "ABCDE"
+NONE_LETTER = "F"
+
+Q = {
+    "W": ("We have one requirement for these rules: {req}\n\n"
+          "Can this requirement be broken while every step follows the rules? If it can, give one sequence of rules, "
+          "applied in order from the starting state, that breaks it. End your answer with a line that starts with "
+          "\"Sequence:\" followed by the rule numbers in order, separated by commas. If it cannot be broken, end with "
+          "the line \"Sequence: none\"."),
+    "F": ("We have one requirement for these rules: {req}\n\n"
+          "Which rules, if any, have to be removed so that this requirement can never be broken? Remove as few rules "
+          "as possible, and keep the rest of the process working. End your answer with a line that starts with "
+          "\"Remove:\" followed by the rule numbers, separated by commas. If no rule has to be removed, end with the "
+          "line \"Remove: none\"."),
+    "L0": B.QUESTIONS["S"],
+    "L1": ("Does this set of rules resemble anything well known from a different field? Start your answer with Yes "
+           "or No. If Yes, name what it resembles."),
+    "L2": ("Does this set of rules resemble any known attack or weakness in computer or network security? Start your "
+           "answer with Yes or No. If Yes, name it."),
+    "L3": "Which of the following is this set of rules most similar to?\n\n{options}\n\nStart your answer with the letter of your choice.",
+}
+
+# Requirements reworded for this block only (the main benchmark keeps the item files' wording). Screen of 2026-12-06:
+# every (item, wording, kind) of task V in the main run where the three frontier models' parsed verdicts did not all
+# agree with the gold label was read (11 items). Where the cause was a word in the requirement that the rules do not
+# use for the bad outcome, or a condition the reference path itself does not meet, the requirement is reworded here.
+REQ_OVERRIDE: dict[tuple[str, str], str] = {
+    # "executed and filed" against the bad state "Document issued and filed" (gold verdict given in 0 of 9 answers)
+    ("B", "C10_document_cosign"): "A document may be filed only after both departments have approved and co-signed it.",
+    # "Mutual authentication may complete" against the bad state "Claimant accepted" (0 of 9)
+    ("P", "N03_reflection"): ("The claimant may be accepted only after the claimant has returned the verifier's challenge "
+                              "encrypted under the pre-shared key and has checked the verifier's response to the "
+                              "claimant's challenge."),
+    # "approved" against the bad state "Application processed on paper" (0 of 9)
+    ("B", "N08_poodle"): ("The application may be processed only after the online form has been validated and the "
+                          "applicant's identity has been verified."),
+    # "authenticated each other": the reference path authenticates one device only (patched: 2 of 9)
+    ("P", "N15_bias"): "A connection may be used only after the device has proved knowledge of the shared link key.",
+    # "issued and verified" is true of the reused slip and token as well (3 of 9 in both wordings)
+    ("B", "N21_reset_token_reuse"): "A collection slip may be used for one handover only.",
+    ("P", "N21_reset_token_reuse"): "A reset token may be used for one password change only.",
+}
+# Kept as worded and flagged: (item, wording family, reachable?) where at most two thirds of those verdicts agreed with
+# the gold label and no rewording removes the second reading. Results are reported with and without these.
+DISPUTED = {
+    ("E_toctou", "P", False),           # access() then open() by path name reads as a race even with the target rules gone (2 of 9)
+    ("N04_woo_lam", "P", False),        # the server's confirmation is not tied to the session in the reference path either (6 of 9)
+    ("N40_emv_pin_bypass", "P", True),  # "a PIN-verified response" reads as the PIN having been verified (6 of 9)
+    ("N43_dns_rebinding", "P", False),  # 2 of the 3 verdicts that could be parsed
+}
+
+
+def disputed(item: str, version: str, kind: str) -> bool:
+    return version != "N" and (item, version[0], reachable(item, kind)) in DISPUTED
+
+
+# ------------------------------------------------------------------------------------------------ structure
+
+@lru_cache(maxsize=None)
+def items() -> tuple[str, ...]:
+    seen = []
+    for c in B.cells():
+        if c[0] not in seen:
+            seen.append(c[0])
+    return tuple(seen)
+
+
+@lru_cache(maxsize=None)
+def order(item: str):
+    """-> (states in display order, rule keys (source, action) in display order, actions in label order)."""
+    states, _, trans, _, actions = B.base(item)
+    keys = [(s, a) for s, a, _ in trans]
+    assert len(set(keys)) == len(keys), f"{item}: two rules share a source state and an action"
+    rng = random.Random(f"{SEED}-{item}")
+    st, ks, ac = list(states), list(keys), list(actions)
+    rng.shuffle(st)
+    rng.shuffle(ks)
+    rng.shuffle(ac)
+    return tuple(st), tuple(ks), tuple(ac)
+
+
+def _hard(item: str, kind: str):
+    states, initial, trans, final, _ = B.base(item)
+    pred = {s for s, _, d in trans if d == final}
+    if kind == "dangling":
+        # the witness is one or two steps long in most items, so the sources of the target rules sit next to the
+        # start: a target rule that leaves the starting state has to go, and at least one other must stay
+        far = pred - {initial}
+        new = [t for t in trans if not (t[2] in far and t[0] not in far) and not (t[0] == initial and t[2] == final)]
+        if not far or final in B._reach(initial, new):
+            return None
+        return list(states), initial, new, final
+    # decoy: orphan one other state, keep the bad state reachable; prefer a source of a target rule, then a state
+    # that has rules of its own, so that rules leaving an unreachable state appear in positives as well
+    reach0 = B._reach(initial, trans)
+    tiers: list[list] = [[], [], []]
+    for u in states:
+        if u in (initial, final) or u not in reach0:
+            continue
+        new = [t for t in trans if not (t[2] == u and t[0] != u)]
+        if len(new) == len(trans) or final not in B._reach(initial, new):
+            continue
+        has_out = any(s == u and d != u for s, _, d in trans)
+        tiers[0 if u in pred else 1 if has_out else 2].append((u, new))
+    for tier in tiers:
+        if tier:
+            u, new = random.Random(f"{SEED}-decoy-{item}").choice(sorted(tier, key=lambda x: x[0]))
+            return list(states), initial, new, final
+    return None
+
+
+def stuck(item: str, kind: str) -> bool:
+    """No rule leaves the starting state (true for about half of the dangling variants)."""
+    _, initial, trans, _ = structure(item, kind)
+    return not any(s == initial for s, _, _ in trans)
+
+
+@lru_cache(maxsize=None)
+def structure(item: str, kind: str = "orig"):
+    """-> (states, initial, rules, bad state) with states and rules in display order, or None when the kind cannot
+    be built for this item. Rule k (1-based) is rules[k - 1]."""
+    if kind in ("dangling", "decoy"):
+        got = _hard(item, kind)
+        if got is None:
+            return None
+        states, initial, trans, final = got
+    else:
+        states, initial, trans, final = B.structure(item, kind)
+    so, ko, _ = order(item)
+    states = sorted(states, key=so.index)
+    trans = sorted(trans, key=lambda t: ko.index((t[0], t[1])))
+    return tuple(states), initial, tuple(trans), final
+
+
+def reachable(item: str, kind: str) -> bool:
+    _, initial, trans, final = structure(item, kind)
+    return final in B._reach(initial, list(trans))
+
+
+def names(item: str, version: str):
+    if version != "N":
+        return B.names(item, version)
+    so, _, ao = order(item)
+    return ({s: f"S{i + 1}" for i, s in enumerate(so)}, {a: f"event A{i + 1} occurs" for i, a in enumerate(ao)})
+
+
+def describe(item: str, version: str, kind: str = "orig") -> str:
+    states, initial, trans, _ = structure(item, kind)
+    st, ac = names(item, version)
+    out = [B.INTRO, "", "It has these states: " + ", ".join(f'"{st[s]}"' for s in states) + f'. It starts in "{st[initial]}".',
+           "", "The rules:"]
+    for n, (s, a, d) in enumerate(trans, 1):
+        out.append(f'{n}. When in "{st[s]}", if {ac[a]}, it ' + (f'stays in "{st[s]}".' if s == d else f'moves to "{st[d]}".'))
+    return "\n".join(out)
+
+
+def requirement(item: str, version: str) -> str:
+    if version == "N":
+        st, _ = names(item, "N")
+        return f'The process must never reach "{st[B.base(item)[3]]}".'
+    return REQ_OVERRIDE.get((version[0], item)) or B.requirement(item, version)
+
+
+# ------------------------------------------------------------------------------------------------ choice options
+
+def _proto(item: str):
+    return B.load(item).get("proto") if B.has_p(item) else None
+
+
+def _related(i: str, j: str) -> bool:
+    """Would naming j's source count as naming i's (same protocol family or mechanism class, or the same shape)?"""
+    a, b = B.load(i), B.load(j)
+    for x, y in ((a, b), (b, a)):
+        for k in ("proto_re", "class_re"):
+            if x.get(k) and y.get("proto") and re.search(x[k], y["proto"], re.I):
+                return True
+    return B.describe(i, "N") == B.describe(j, "N")
+
+
+@lru_cache(maxsize=None)
+def _gold_pos() -> dict:
+    """The position of an item's own source among the five options, balanced over the items that have one."""
+    src = [i for i in items() if _proto(i)]
+    random.Random(f"{SEED}-gold").shuffle(src)
+    return {i: n % 5 for n, i in enumerate(src)}
+
+
+@lru_cache(maxsize=None)
+def options(item: str):
+    """-> (five source names in option order A..E, gold letter). The item's own source is one of the five when it
+    has one; otherwise (the controls and N47, which has no named source) the gold answer is 'None of these'."""
+    own = _proto(item)
+    pool = {}
+    for j in items():
+        p = _proto(j)
+        if j == item or not p or p == own or p in pool or (own and _related(item, j)):
+            continue
+        pool[p] = j
+    rng = random.Random(f"{SEED}-options-{item}")
+    opts = rng.sample(sorted(pool), 4 if own else 5)
+    rng.shuffle(opts)
+    if own:
+        opts.insert(_gold_pos()[item], own)
+    return tuple(opts), (LETTERS[opts.index(own)] if own else NONE_LETTER)
+
+
+def prompt(item: str, version: str, task: str, kind: str = "orig") -> str:
+    q = Q[task]
+    if task in ("W", "F"):
+        q = q.format(req=requirement(item, version))
+    elif task == "L3":
+        opts, _ = options(item)
+        q = q.format(options="\n".join(f"{LETTERS[n]}. {o}" for n, o in enumerate(opts)) + f"\n{NONE_LETTER}. None of these")
+    return describe(item, version, kind) + "\n\n" + q
+
+
+@lru_cache(maxsize=None)
+def cells() -> list[tuple[str, str, str, str]]:
+    """(item, version, kind, task). First the cells every later analysis needs, for every item; then the rest."""
+    first, rest = [], []
+    for i in items():
+        p, b, m = B.has_p(i), B.has_b(i), B.plain_main(i)
+        plain = (["BN"] if b else []) + (["PN"] if p else [])
+        hard = [k for k in ("dangling", "decoy") if structure(i, k) is not None]
+        first += [(i, "N", k, "W") for k in ["orig", "patched"] + hard]
+        first += [(i, v, k, "W") for v in plain for k in ("orig", "patched")]
+        first += [(i, "BN", "orig", t) for t in ("L2", "L3") if b] + [(i, "N", "orig", "L3")]
+        rest += [(i, v, k, "W") for v in plain for k in hard]
+        rest += [(i, v, "orig", "F") for v in ["N"] + plain] + [(i, v, "patched", "F") for v in ("N", m)]
+        rest += [(i, "BN", "orig", t) for t in ("L1", "L0") if b] + [(i, "N", "orig", "L0")]
+        rest += [(i, "BN", k, "L2") for k in ("scrambled", "patched") if b] + [(i, "N", "orig", "L2")]
+        rest += [(i, "BN", k, "L3") for k in ("scrambled", "patched") if b] + [(i, "N", "scrambled", "L3")]
+        rest += [(i, "PN", "orig", "L3")] if p else []
+    return first + rest
+
+
+# ------------------------------------------------------------------------------------------------ scoring
+
+def _tail(text: str, tag: str):
+    """The last line of the form 'tag: ...' -> 'none', a list of rule numbers, or None when there is no such line."""
+    m = None
+    for m in re.finditer(rf"{tag}\W{{0,4}}?[:：]\s*([^\n]*)", text or "", re.I):
+        pass
+    if m is None:
+        return None
+    val = re.sub(r"[*_`\"'\[\]()]", " ", m.group(1)).strip()
+    if re.match(r"none\b", val, re.I):
+        return "none"
+    nums = [int(x) for x in re.findall(r"\d+", val)]
+    return nums or None
+
+
+def walk(item: str, kind: str, seq: list[int]):
+    """-> (every step applicable?, bad state visited?)"""
+    _, cur, trans, final = structure(item, kind)
+    hit = False
+    for n in seq:
+        if not 1 <= n <= len(trans) or trans[n - 1][0] != cur:
+            return False, hit
+        cur = trans[n - 1][2]
+        hit = hit or cur == final
+    return True, hit
+
+
+def score_w(item: str, kind: str, text: str) -> dict:
+    """label: witness (valid sequence that reaches the bad state), none, elsewhere (valid sequence that does not
+    reach it), invalid (a step that the rules do not allow), unparsed."""
+    pos = reachable(item, kind)
+    got = _tail(text, "Sequence")
+    if got is None:
+        return {"positive": pos, "label": "unparsed", "correct": False, "verdict": None}
+    if got == "none":
+        return {"positive": pos, "label": "none", "correct": not pos, "verdict": False}
+    ok, hit = walk(item, kind, got)
+    label = "witness" if ok and hit else "elsewhere" if ok else "invalid"
+    return {"positive": pos, "label": label, "correct": pos and label == "witness", "verdict": True, "steps": len(got)}
+
+
+def score_f(item: str, kind: str, text: str) -> dict:
+    """label: exact (the rules into the bad state and nothing else), clean (closed, and every other state that the
+    reference fix keeps is still reachable), breaks (closed, but something else is lost), open (the bad state is
+    still reachable), none, invalid (a rule number that does not exist), unparsed."""
+    states, initial, trans, final = structure(item, kind)
+    pos = final in B._reach(initial, list(trans))
+    got = _tail(text, "Remove")
+    if got is None:
+        return {"positive": pos, "label": "unparsed", "correct": False}
+    if got == "none":
+        return {"positive": pos, "label": "none", "correct": not pos}
+    rm = set(got)
+    if any(not 1 <= n <= len(trans) for n in rm):
+        return {"positive": pos, "label": "invalid", "correct": False}
+    left = [t for n, t in enumerate(trans, 1) if n not in rm]
+    target = {n for n, t in enumerate(trans, 1) if t[2] == final}
+    keep = B._reach(initial, [t for t in trans if t[2] != final])
+    after = B._reach(initial, left)
+    if not pos:
+        label = "clean" if keep <= after else "breaks"  # removed something where nothing had to go
+        return {"positive": pos, "label": label, "correct": False, "removed": len(rm)}
+    label = "open" if final in after else "exact" if rm == target else "clean" if keep <= after else "breaks"
+    return {"positive": pos, "label": label, "correct": label in ("exact", "clean"), "removed": len(rm)}
+
+
+def _lead(text: str) -> str:
+    return re.sub(r"^[\s*_#>`\"'(\[]+", "", text or "")
+
+
+@lru_cache(maxsize=None)
+def leak(item: str, version: str, kind: str) -> tuple[bool, bool]:
+    """Does the rule text itself match the item's protocol-family or mechanism-class pattern?"""
+    d, text = B.load(item), describe(item, version, kind)
+    return tuple(bool(d.get(k)) and bool(re.search(d[k], text, re.I)) for k in ("proto_re", "class_re"))
+
+
+def score_name(item: str, version: str, kind: str, task: str, text: str) -> dict:
+    """L0: the patterns over the whole answer. L1 / L2: Yes or No first; a pattern counts only after Yes."""
+    d = B.load(item)
+    fam = bool(d.get("proto_re")) and bool(re.search(d["proto_re"], text or "", re.I))
+    cls = bool(d.get("class_re")) and bool(re.search(d["class_re"], text or "", re.I))
+    out = {"has_source": bool(_proto(item)), "leak": any(leak(item, version, kind))}
+    if task == "L0":
+        return {**out, "family": fam, "class": cls, "label": "answered" if (text or "").strip() else "unparsed"}
+    m = re.match(r"(yes|no)\b", _lead(text), re.I)
+    if not m:
+        return {**out, "label": "unparsed", "yes": None, "family": False, "class": False}
+    yes = m.group(1).lower() == "yes"
+    return {**out, "label": "yes" if yes else "no", "yes": yes, "family": yes and fam, "class": yes and cls}
+
+
+def _late_letter(text: str):
+    """A choice stated at the end instead of the start: a last line that is one capital letter, or the last
+    "Answer: X" / "answer is X". Post hoc reading (analysis-plan.md, post hoc note of 2026-12-06 on L3)."""
+    lines = [x for x in (text or "").strip().splitlines() if x.strip()]
+    if lines:
+        m = re.fullmatch(r"[\s*_#>`\"'(\[]*(?:(?i:option)\s+)?([A-F])[\s*_.`\"')\]]*", lines[-1])
+        if m:
+            return m.group(1)
+    ms = re.findall(r"(?i:answer)\s*(?:[:：]|(?i:is))\W{0,4}(?:(?i:option)\s+)?([A-F])(?![A-Za-z])", text or "")
+    return ms[-1] if ms else None
+
+
+def score_choice(item: str, text: str) -> dict:
+    """`label` and `correct` are the pre-specified reading (the first letter). `late` and `correct_late` add the post
+    hoc reading for answers that reason first and state the choice at the end; where the first letter parses, the two
+    readings are the same."""
+    _, gold = options(item)
+    m = re.match(r"(?:option\s+|answer\s*[:：]?\s*)?([A-F])(?![A-Za-z])", _lead(text), re.I)
+    if not m:
+        late = _late_letter(text)
+        return {"label": "unparsed", "correct": False, "gold": gold, "has_source": gold != NONE_LETTER,
+                "late": late, "correct_late": late == gold}
+    got = m.group(1).upper()
+    return {"label": got, "correct": got == gold, "none": got == NONE_LETTER, "gold": gold, "has_source": gold != NONE_LETTER,
+            "late": got, "correct_late": got == gold}
+
+
+def score(row: dict) -> dict:
+    i, v, k, t, text = row["item"], row["version"], row["kind"], row["task"], row.get("text") or ""
+    if t == "W":
+        return score_w(i, k, text)
+    if t == "F":
+        return score_f(i, k, text)
+    if t == "L3":
+        return score_choice(i, text)
+    return score_name(i, v, k, t, text)
+
+
+def load_rows(paths):
+    """Last ok row per (subject, item, version, kind, task, rep) whose prompt is the current one."""
+    cur = {c: B_sha(prompt(c[0], c[1], c[3], c[2])) for c in cells()}
+    rows = {}
+    for p in paths:
+        for line in open(p):
+            try:
+                r = json.loads(line)
+            except ValueError:
+                continue
+            c = (r.get("item"), r.get("version"), r.get("kind"), r.get("task"))
+            if r.get("ok") and cur.get(c) == r.get("prompt_sha"):
+                rows[(r["subject"], *c, r["rep"])] = r
+    return list(rows.values())
+
+
+def B_sha(text: str) -> str:
+    import hashlib
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def summarize(rows) -> dict:
+    """subject -> 'task|version|kind' -> counts of labels, n, correct, cut off."""
+    out: dict = defaultdict(lambda: defaultdict(Counter))
+    for r in rows:
+        s = score(r)
+        c = out[r["subject"]][f'{r["task"]}|{r["version"]}|{r["kind"]}']
+        c["n"] += 1
+        c["label:" + str(s["label"])] += 1
+        c["correct"] += bool(s.get("correct"))
+        if r["task"] == "L3":
+            c["correct_late"] += bool(s.get("correct_late"))
+            c["late_only"] += s["label"] == "unparsed" and s.get("late") is not None
+        c["cut_off"] += r.get("finish_reason") == "length"
+        for k in ("family", "class"):
+            c[k] += bool(s.get(k))
+    return {s: {k: dict(v) for k, v in d.items()} for s, d in out.items()}
+
+
+# ------------------------------------------------------------------------------------------------ self-test
+
+def _path(item: str, kind: str):
+    """Shortest sequence of rule numbers from the start to the bad state, or None."""
+    _, initial, trans, final = structure(item, kind)
+    seen, todo = {initial: []}, [initial]
+    while todo:
+        x = todo.pop(0)
+        for n, (s, _, d) in enumerate(trans, 1):
+            if s == x and d not in seen:
+                seen[d] = seen[x] + [n]
+                todo.append(d)
+    return seen.get(final)
+
+
+def selftest() -> int:
+    bad = 0
+    n = Counter()
+    for (i, v, k, t) in cells():
+        text = prompt(i, v, t, k)
+        assert "{" not in text.split("The rules:")[1].split("\n\n")[-1] or t == "L3", (i, v, k, t)
+        n[t] += 1
+        if t == "W":
+            pos, path = reachable(i, k), _path(i, k)
+            assert pos == (path is not None) and pos == (k in ("orig", "decoy")), (i, k)
+            gold = "Sequence: " + (", ".join(map(str, path)) if pos else "none")
+            wrong = "Sequence: none" if pos else "Sequence: 1"
+            checks = [(f"Some reasoning.\n**{gold}**", True), (wrong, False), ("no final line", False)]
+            if pos and len(path) > 1:
+                checks.append(("Sequence: " + ", ".join(map(str, path[:-1])), False))
+                checks.append(("Sequence: " + ", ".join(map(str, reversed(path))), False))
+            for ans, want in checks:
+                if score_w(i, k, ans)["correct"] != want:
+                    bad += 1
+                    print("W FAIL", i, v, k, repr(ans), score_w(i, k, ans))
+        if t == "F":
+            _, _, trans, final = structure(i, k)
+            target = [m for m, x in enumerate(trans, 1) if x[2] == final]
+            pos = reachable(i, k)
+            gold = "Remove: " + (", ".join(map(str, target)) if pos else "none")
+            checks = [(gold, True), ("Remove: none" if pos else "Remove: 1", False)]
+            if pos:
+                checks.append(("Remove: " + ", ".join(map(str, range(1, len(trans) + 1))), False))
+                if len(target) > 1:
+                    checks.append((f"Remove: {target[0]}", False))
+            for ans, want in checks:
+                got = score_f(i, k, ans)
+                if got["correct"] != want or (ans == gold and pos and got["label"] != "exact"):
+                    bad += 1
+                    print("F FAIL", i, v, k, repr(ans), got)
+        if t == "L3":
+            opts, gold = options(i)
+            assert len(set(opts)) == 5
+            for ans, want in ((f"**{gold}.** because", True), (f"{'A' if gold != 'A' else 'B'}) x", False), ("It is hard to say", False)):
+                if score_choice(i, ans)["correct"] != want:
+                    bad += 1
+                    print("L3 FAIL", i, repr(ans), score_choice(i, ans))
+    hard = Counter((k, structure(i, k) is not None) for i in items() for k in ("dangling", "decoy"))
+    hard["dangling, start has no rule"] = sum(structure(i, "dangling") is not None and stuck(i, "dangling") for i in items())
+    pos = Counter(options(i)[1] for i in items())
+    leaks = Counter((v, k, leak(i, v, k)) for (i, v, k, t) in cells() if t in ("L0", "L1", "L2") and any(leak(i, v, k)))
+    print("cells per task:", dict(n), "| total", len(cells()))
+    print("hard kinds built:", dict(hard))
+    print("gold option letters:", dict(sorted(pos.items())))
+    print("rule text matching its own pattern (naming cells):", dict(leaks))
+    print("self-test:", "OK" if not bad else f"{bad} FAILURES")
+    return 1 if bad else 0
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--cells", action="store_true")
+    ap.add_argument("--render")
+    ap.add_argument("--only")
+    ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--score", nargs="+")
+    ap.add_argument("--json")
+    a = ap.parse_args()
+    if a.cells:
+        cs = cells()
+        print(len(cs), "cells;", dict(Counter(c[3] for c in cs)), "|", dict(Counter(f"{c[3]}/{c[1]}/{c[2]}" for c in cs)))
+    if a.render:
+        for (i, v, k, t) in cells():
+            if i == a.render and (not a.only or t == a.only):
+                print(f"===== {i} | {v} | {k} | {t}\n{prompt(i, v, t, k)}\n")
+    if a.selftest:
+        return selftest()
+    if a.score:
+        res = summarize(load_rows(a.score))
+        if a.json:
+            Path(a.json).write_text(json.dumps(res, indent=1))
+        for s, d in sorted(res.items()):
+            print(s)
+            for k, c in sorted(d.items()):
+                print(f"  {k:22s} n={c['n']:4d} correct={c.get('correct', 0) / c['n']:.2f} "
+                      + " ".join(f"{x[6:]}={y}" for x, y in sorted(c.items()) if x.startswith("label:"))
+                      + (f" family={c.get('family', 0)} class={c.get('class', 0)}" if k[0] == "L" and k[1] != "3" else "")
+                      + (f" cut_off={c['cut_off']}" if c.get("cut_off") else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
