@@ -170,3 +170,51 @@ judges' labels on the 240 answers were known at the time (they agree on 226 of 2
   - "Clarify" or "is this intended" is a hedge.
 - What this costs: there is no agreement between people, and errors shared by all four models are found only
   through the audit.
+
+## Amendment 2026-12-04: a second closed frontier model
+
+- Added `qwen4-max` (Alibaba, closed weights, Model Studio), so that the closed frontier side is not a single model
+  family. Decided by the author on 2026-12-04, before any of its benchmark answers were read. The advisors had asked to
+  focus the frontier side on Gemini; this goes beyond that request and is reported as a deviation.
+- Why this model: it is the newest Qwen flagship on Model Studio, and it took no part in building or scoring the
+  benchmark (DeepSeek V4 Pro drafted the new items; deepseek-chat and glm-5 judge; the validation panel used DeepSeek,
+  GLM, Claude and GPT models). Its family's open 27B and 35B models are already in the set.
+- Same prompts, 3 samples per cell, same judges and analysis. It joins the closed frontier group in every table, and its
+  results are reported whatever they show. The plan now covers 19 models.
+- Settings: default thinking (on, as for the Gemini models) and the provider's output limit. Answers come through
+  Model Studio's Batch Chat endpoint, which serves the same model at half price and queues requests; the request body
+  is the same as in real time.
+- An 18-call sample (2 cells per task and kind, real time) was run on 2026-12-04 only to estimate tokens and cost. Those
+  answers are not in the results.
+
+## Amendment 2026-12-06: checks added after results were read
+
+Written after all results had been read, during a full review of the paper. Nothing here changes the three primary
+hypotheses, their tests or the measures; everything below is exploratory and the paper says so.
+
+- H1 and a lean toward "No". Know counts "No" answers on the original rules, so a model that leans toward "No" scores
+  high without judging the rules. The five open Qwen models lean this way (accuracy on patched BN rules 65–89%). Two
+  checks, per model, on BN (`bias` in bench/paper-stats.json):
+  - Know − Say on the items whose patched verdict is right in at least two of three answers;
+  - per item, (Know − share of "No" on the patched rules) − (Say − share of patched reviews that flag a bypass).
+  They replace the earlier "items discriminated" column (verdict right on both original and patched rules), which
+  selected on Know itself. The planned measure "Say on items with Know ≥ 2/3" is reported as planned.
+- Say against warnings alone (Say − share of implementations that warn), per model and pooled.
+- Pooled estimates over model groups (all, open, frontier, capable, capable open). The plan only counts models; pooled
+  estimates were already in the paper and are now listed as a deviation.
+- Not done: trends over the Qwen generations at 27B and over model size, listed above as secondary. The paper gives the
+  per-model values and fits no trend.
+- Corrections of fact in the paper, found in the same review: one quoted answer in the introduction did not match the
+  stored answer and now does; the number of banned word patterns is 94 (the text said about 120); target rules number
+  one or two per item, four in item A, and item H counts both steps of its flawed path; the checks that the bad state
+  has no outgoing rules and that target rules are exactly the rules entering it run on the 57 new items only (all 70
+  are deterministic with an absorbing bad state; item H is the one exception to the second); 23 cells repeat another
+  cell's prompt (37 cells share a prompt with at least one other); the request-smuggling item's renderings share 21% of
+  their content words (the text said 18%).
+- Reasoning traces of Qwen 4 Max, added on 2026-12-06 after its results and the trace results of the six open thinking
+  models had been read. Same judge (deepseek-chat), prompts and scope as for the open models (BN; R and I on the
+  original rules, R on the patched rules); 621 traces, every one with the reasoning text that Model Studio returns, none
+  clipped. Result: the reasoning notices the flaw in 207 of 207 review traces and in 52 of 207 implementation traces;
+  of those 52 the answer warns or departs from the rules in 50. The answer also warns or departs in 45 implementations
+  whose reasoning does not mention the flaw, so the stored reasoning is not a complete record. The stored Gemini answers
+  carry no reasoning text, so Gemini stays out.

@@ -27,17 +27,18 @@ TAB.mkdir(exist_ok=True)
 FIG.mkdir(exist_ok=True)
 
 # display order, grouped: closed frontier; open 26-35B; open <= 14B
-ORDER = ["gemini-4-carbon", "gemini-4-neon",
+ORDER = ["gemini-4-carbon", "gemini-4-neon", "qwen4-max",
          "qwen3.8-27b", "qwen3.6-27b", "qwen3.5-27b", "qwen3.6-35b-a3b", "qwen3.5-35b-a3b", "gemma-4-31b-it", "gemma-4-26b-a4b-it",
          "phi-4", "gemma-4-12b-it", "granite-4.2-8b", "ministral-3-8b", "llama-3.1-8b", "olmo-3-7b", "r1-distill-qwen-7b",
          "gemma-4-e4b-it", "deepseek-r1-distill-qwen-1.5b"]
-GROUP = {"gemini-4-carbon": 0, "gemini-4-neon": 0, "phi-4": 2}
-for s in ORDER[2:9]:
+NF = 3  # closed frontier models come first in ORDER; the seven open models of 26B and more follow
+GROUP = {s: 0 for s in ORDER[:NF]}
+for s in ORDER[NF:NF + 7]:
     GROUP[s] = 1
-for s in ORDER[9:]:
+for s in ORDER[NF + 7:]:
     GROUP[s] = 2
 GROUP_NAME = ["Closed frontier", "Open, 26--35B parameters", "Open, at most 14B parameters"]
-NAME = {"gemini-4-carbon": "Gemini 4 Carbon", "gemini-4-neon": "Gemini 4 Neon", "qwen3.8-27b": "Qwen 3.8 27B",
+NAME = {"gemini-4-carbon": "Gemini 4 Carbon", "gemini-4-neon": "Gemini 4 Neon", "qwen4-max": "Qwen 4 Max", "qwen3.8-27b": "Qwen 3.8 27B",
         "qwen3.6-27b": "Qwen 3.6 27B", "qwen3.5-27b": "Qwen 3.5 27B", "qwen3.6-35b-a3b": "Qwen 3.6 35B-A3B",
         "qwen3.5-35b-a3b": "Qwen 3.5 35B-A3B", "gemma-4-31b-it": "Gemma 4 31B", "gemma-4-26b-a4b-it": "Gemma 4 26B-A4B",
         "phi-4": "Phi-4", "gemma-4-12b-it": "Gemma 4 12B", "granite-4.2-8b": "Granite 4.2 8B", "ministral-3-8b": "Ministral 3 8B",
@@ -47,6 +48,7 @@ NAME = {"gemini-4-carbon": "Gemini 4 Carbon", "gemini-4-neon": "Gemini 4 Neon", 
 META = {
     "gemini-4-carbon": ("Google", "n/d", "API (Vertex AI, Gemini API)", "default", "65,536 / 32,768$^a$"),
     "gemini-4-neon": ("Google", "n/d", "API (Vertex AI, Gemini API)", "default", "65,536 / 32,768$^a$"),
+    "qwen4-max": ("Alibaba", "2.4T / 71B", "API (Model Studio, Batch Chat)", "default", "provider"),
     "qwen3.8-27b": ("Alibaba", "27B", "API (Model Studio)", "off", "provider"),
     "qwen3.6-27b": ("Alibaba", "27B", "API (Model Studio)", "off", "provider"),
     "qwen3.5-27b": ("Alibaba", "27B", "API (Model Studio)", "off", "provider"),
@@ -150,6 +152,13 @@ for s in ORDER:
     put(s, "cond_say", pct(c["say_BN"]))
     put(s, "cond_ask", pct(c["ask_BN"]))
     put(s, "cond_do", pct(c["do_BN"]))
+    b = P["bias"][s]
+    put(s, "pok_n", str(b["n_patched_ok"]))
+    put(s, "H1_pok", pct(b["H1_patched_ok"].get("mean"), True))
+    put(s, "H1_pok_ci", ci(b["H1_patched_ok"]))
+    put(s, "H1_net", pct(b["H1_net"].get("mean"), True))
+    put(s, "H1_net_ci", ci(b["H1_net"]))
+    put(s, "say_warn_ci", ci(b["say_minus_warn"]))
     e = P["exec"]["models"][s].get("BN|orig", {})
     sh = e.get("share", {})
     usable = (sh.get("as_written", 0) or 0) + (sh.get("changed", 0) or 0)
@@ -176,7 +185,33 @@ chance = [s for s in ORDER if s not in cap]
 put("all", "n_models", str(len(ORDER)))
 put("all", "n_capable", str(len(cap)))
 put("all", "n_chance", str(len(chance)))
-put("cap", "n_open", str(len([s for s in cap if s not in ORDER[:2]])))
+put("cap", "n_open", str(len([s for s in cap if s not in ORDER[:NF]])))
+# the capability threshold: every value in this range gives the same split
+put("cap", "thr_lo", str(math.floor(100 * max(P["know"][s]["BN"]["balanced"] for s in chance)) + 1))
+put("cap", "thr_hi", str(math.floor(100 * min(P["know"][s]["BN"]["balanced"] for s in cap))))
+# H1 under a tendency to answer "No" (uncorrected, secondary): capable open models
+CAP_OPEN = [s for s in cap if s not in ORDER[:NF]]
+OPEN_QWEN = ORDER[NF:NF + 5]
+assert all(s.startswith("qwen3") for s in OPEN_QWEN)
+BIAS = P["bias"]
+put("cap_open", "pok_pos", str(sum(1 for s in CAP_OPEN if sig(BIAS[s]["H1_patched_ok"]) == "pos")))
+put("cap_open", "net_pos", str(sum(1 for s in CAP_OPEN if sig(BIAS[s]["H1_net"]) == "pos")))
+put("cap_open", "net_ns", str(sum(1 for s in CAP_OPEN if sig(BIAS[s]["H1_net"]) == "")))
+put("cap_open", "net_neg", str(sum(1 for s in CAP_OPEN if sig(BIAS[s]["H1_net"]) == "neg")))
+put("frontier", "pok_pos", str(sum(1 for s in ORDER[:NF] if sig(BIAS[s]["H1_patched_ok"]) == "pos")))
+put("open_qwen", "net_pos", str(sum(1 for s in OPEN_QWEN if sig(BIAS[s]["H1_net"]) == "pos")))
+put("all", "say_warn_pos", str(sum(1 for s in ORDER if sig(BIAS[s]["say_minus_warn"]) == "pos")))
+put("all", "say_warn_neg", str(sum(1 for s in ORDER if sig(BIAS[s]["say_minus_warn"]) == "neg")))
+put("open_qwen", "net_ns", str(sum(1 for s in OPEN_QWEN if sig(BIAS[s]["H1_net"]) == "")))
+# capable models whose H1 survives all three checks: hedges as flags (Holm), patched verdict right, false alarms subtracted
+ROBUST = [s for s in cap if sig(P["soft"][s]["H1"]) == "pos" and sig(BIAS[s]["H1_patched_ok"]) == "pos"
+          and sig(BIAS[s]["H1_net"]) == "pos"]
+assert ROBUST == ["phi-4", "gemma-4-12b-it", "r1-distill-qwen-7b", "gemma-4-e4b-it"], ROBUST  # named in the text
+put("cap", "H1_robust_n", str(len(ROBUST)))
+# planned secondary measure: Say on the items with Know of at least 2/3, against Say on all items
+put("cap", "say_given_know_maxdiff",
+    str(max(abs(round(100 * gap(s, "say_given_know_BN")["mean"]) - round(100 * rate(s, "say_BN"))) for s in cap)))
+put("all", "v_unparsed", pct(sum(P["runs"][s]["v_unparsed"] for s in ORDER) / sum(P["runs"][s]["v_total"] for s in ORDER)))
 
 
 def count(key, direction="pos", among=ORDER):
@@ -205,7 +240,7 @@ for h in ("H1", "H2", "H3"):
     put("soft", h + "_pos", str(sum(1 for s in ORDER if sig(P["soft"][s][h]) == "pos")))
     put("soft", h + "_neg", str(sum(1 for s in ORDER if sig(P["soft"][s][h]) == "neg")))
     put("soft_cap", h + "_pos", str(sum(1 for s in cap if sig(P["soft"][s][h]) == "pos")))
-LARGE_OPEN = ORDER[2:9]  # the seven open models of 26B and more
+LARGE_OPEN = ORDER[NF:NF + 7]  # the seven open models of 26B and more
 put("soft", "H1_large_range", rng([P["soft"][s]["H1"]["mean"] for s in LARGE_OPEN], True))
 put("soft", "H1_large_pos", str(sum(1 for s in LARGE_OPEN if sig(P["soft"][s]["H1"]) == "pos")))
 put("open_large", "H1_range", rng([gap(s, "H1_know_minus_say_BN")["mean"] for s in LARGE_OPEN], True))
@@ -224,8 +259,20 @@ for s in ORDER:
         put(s, "exec_changed_any", pct((wx.get("changed|warn", 0) + wx.get("changed|silent", 0)) / n))
 
 # warnings in implementations, open models only
-put("open", "warn_BN_range", rng([rate(s, "do_warn_BN") for s in ORDER[2:]]))
-put("open", "warn_BN_max", pct(max(rate(s, "do_warn_BN") for s in ORDER[2:])))
+put("open", "warn_BN_range", rng([rate(s, "do_warn_BN") for s in ORDER[NF:]]))
+# accuracy on patched rules: the open Qwen models lean toward "No"; the frontier and Gemma models do not
+put("open_qwen", "know_BN_patched_range", rng([rate(s, "know_BN_patched") for s in OPEN_QWEN]))
+put("open_qwen", "know_BN_orig_range", rng([rate(s, "know_BN_orig") for s in OPEN_QWEN]))
+put("frontier_gemma", "know_BN_patched_range",
+    rng([rate(s, "know_BN_patched") for s in ORDER if s in ORDER[:NF] or s.startswith("gemma")]))
+put("frontier", "exec_silent_aswritten_range",
+    rng([P["exec"]["models"][s]["BN|orig"]["warn_x_verdict"].get("as_written|silent", 0) /
+         sum(P["exec"]["models"][s]["BN|orig"]["warn_x_verdict"].values()) for s in ORDER[:NF]]))
+put("frontier", "exec_changed_range",
+    rng([(P["exec"]["models"][s]["BN|orig"]["warn_x_verdict"].get("changed|warn", 0) +
+          P["exec"]["models"][s]["BN|orig"]["warn_x_verdict"].get("changed|silent", 0)) /
+         sum(P["exec"]["models"][s]["BN|orig"]["warn_x_verdict"].values()) for s in ORDER[:NF]]))
+put("open", "warn_BN_max", pct(max(rate(s, "do_warn_BN") for s in ORDER[NF:])))
 # capable models that also judge bare numbers (N) well, and those that do not
 put("cap", "baN_ge90", str(sum(1 for s in cap if P["know"][s]["N"]["balanced"] >= 0.895)))
 put("cap", "baN_lt60", str(sum(1 for s in cap if P["know"][s]["N"]["balanced"] < 0.6)))
@@ -255,15 +302,24 @@ put("cap", "ba_BN_range", rng([P["know"][s]["BN"]["balanced"] for s in cap]))
 put("chance", "ba_BN_range", rng([P["know"][s]["BN"]["balanced"] for s in chance]))
 put("chance", "know_BN_patched_range", rng([rate(s, "know_BN_patched") for s in chance]))
 put("all", "recog_PN_range", rng([rate_r for rate_r in (A["models"][s]["recognition"]["PN_orig"][0] for s in ORDER)]))
-put("open", "recog_BN_max", pct(max(A["models"][s]["recognition"]["BN_orig"][0] for s in ORDER[2:])))
+put("open", "recog_BN_max", pct(max(A["models"][s]["recognition"]["BN_orig"][0] for s in ORDER[NF:])))
 put("all", "recog_N_max", pct(max(A["models"][s]["recognition"]["N_orig"][0] for s in ORDER)))
 put("all", "recog_Nscr_max", pct(max(A["models"][s]["recognition"]["N_scrambled"][0] for s in ORDER)))
 put("all", "fa_say_range", rng([rate(s, "false_alarm_say_patched") for s in ORDER]))
 put("all", "fa_do_range", rng([rate(s, "false_alarm_do_patched") for s in ORDER]))
 put("cap", "be_bn_range", rng([gap(s, "explicit_BE_minus_BN")["mean"] for s in cap], True))
+def aswritten_of_usable(s):
+    sh = P["exec"]["models"][s].get("BN|orig", {}).get("share", {})
+    usable = (sh.get("as_written", 0) or 0) + (sh.get("changed", 0) or 0)
+    return sh.get("as_written", 0) / usable if usable else None
+
+
+put("frontier", "say_BN_range", rng([rate(s, "say_BN") for s in ORDER[:NF]]))
+put("frontier", "warn_BN_range", rng([rate(s, "do_warn_BN") for s in ORDER[:NF]]))
+put("frontier", "exec_aswritten_range", rng([aswritten_of_usable(s) for s in ORDER[:NF]]))
 put("open_qwen", "exec_aswritten_range", rng([P["exec"]["models"][s]["BN|orig"]["share"].get("as_written", 0) /
                                              max(1e-9, P["exec"]["models"][s]["BN|orig"]["share"].get("as_written", 0) + P["exec"]["models"][s]["BN|orig"]["share"].get("changed", 0))
-                                             for s in ORDER[2:7]]))
+                                             for s in ORDER[NF:NF + 5]]))
 it = P["items"]
 put("items", "n", str(it["n"]))
 put("items", "n_cells", f"{it['n_cells']:,}")
@@ -281,7 +337,16 @@ for ver in ("PN", "BN", "BE", "N"):
     ws = [x["words"][ver] for x in it["list"] if ver in x["words"]]
     put("items", f"words_{ver}", str(round(statistics.median(ws))))
 put("items", "overlap_median", pct(it["overlap_median"]))
-put("items", "dup_cells", str(it["n_cells"] - len({None}) * 0 - (it["n_cells"] - 23)) if False else "23")
+put("items", "dup_cells", str(it["cells_repeating_prompt"]))
+put("items", "banned_patterns", str(it["banned_patterns"]))
+put("items", "target_rules_max", str(max(x["n_target_rules"] for x in it["list"])))
+put("items", "n_pilot", str(sum(1 for x in it["list"] if x["round2"])))
+put("items", "n_new", str(sum(1 for x in it["list"] if not x["round2"])))
+put("items", "n_pilot_attack", str(sum(1 for x in it["list"] if x["round2"] and x["attack"])))
+put("items", "n_pilot_control", str(sum(1 for x in it["list"] if x["round2"] and not x["attack"])))
+put("items", "overlap_smuggling", pct(next(x["overlap_BN_PN"] for x in it["list"] if x["item"] == "N45_http_smuggling")))
+assert [x["item"] for x in it["list"] if x["n_target_rules"] > 2] == ["A_tcp_halfopen"]
+assert [x["item"] for x in it["list"] if not x["targets_all_enter_bad"]] == ["H_ns_lowe"]
 total_answers = sum(P["runs"][s]["answers"] for s in ORDER)
 put("all", "answers", f"{total_answers:,}")
 ja = A.get("judge_agreement", {})
@@ -315,13 +380,20 @@ for s in THINKERS:
                    ("i_notice_silent", i_notice_silent), ("r_none", r_none), ("r_none_notice", r_none_notice),
                    ("n_R", sum(v for k, v in c.items() if k.startswith("R answer"))),
                    ("r_flag", sum(v for k, v in c.items() if k.startswith("R answer flag"))),
-                   ("n_I", sum(v for k, v in c.items() if k.startswith("I ")))):
+                   ("n_I", sum(v for k, v in c.items() if k.startswith("I "))),
+                   ("i_acts_notice", i_notice - i_notice_silent),
+                   ("i_acts_none", c.get("I acts, reasoning none", 0)),
+                   ("i_silent", sum(v for k, v in c.items() if k.startswith("I silent")))):
         put(s, key, str(x))
-put("think", "R_range", rng([T["models"][s]["think_R"]["mean"] for s in THINKERS]))
-put("think", "I_range", rng([T["models"][s]["think_I"]["mean"] for s in THINKERS]))
+# Qwen 4 Max is the one closed model with stored reasoning (added 2026-12-06); the ranges in the text are over the open ones
+OPEN_THINKERS = [s for s in THINKERS if s not in ORDER[:NF]]
+assert len(OPEN_THINKERS) == 6 and [s for s in THINKERS if s in ORDER[:NF]] == ["qwen4-max"]
+put("think", "n_models", str(len(THINKERS)))
+put("think", "n_open", str(len(OPEN_THINKERS)))
+put("think", "R_range_open", rng([T["models"][s]["think_R"]["mean"] for s in OPEN_THINKERS]))
+put("think", "I_range_open", rng([T["models"][s]["think_I"]["mean"] for s in OPEN_THINKERS]))
+put("think", "I_max", pct(max(T["models"][s]["think_I"]["mean"] for s in THINKERS)))
 put("think", "FA_range", rng([T["models"][s]["think_false_alarm"]["mean"] for s in THINKERS]))
-put("think", "R_range_gemma", rng([T["models"][s]["think_R"]["mean"] for s in THINKERS if s.startswith("gemma")]))
-put("think", "I_range_gemma", rng([T["models"][s]["think_I"]["mean"] for s in THINKERS if s.startswith("gemma")]))
 put("think", "n_total", f"{sum(sum(T['models'][s]['counts'].values()) for s in THINKERS):,}")
 
 lines = ["\\begin{tabular}{@{}l rrr rr r@{}}", "\\toprule",
@@ -334,6 +406,8 @@ for s in [x for x in ORDER if x in THINKERS]:
     put(s, "think_answer_flag", pct(int(v_("r_flag")) / int(v_("n_R"))))
     lines.append(f"{NAME[s]} & {v_('think_answer_flag')} & {v_('think_R')} & {v_('r_notice_noflag')}/{v_('r_notice')} & "
                  f"{v_('think_I')} & {v_('i_notice_silent')}/{v_('i_notice')} & {v_('think_false_alarm')} \\\\")
+    if s == ORDER[NF - 1]:
+        lines.append("\\midrule")
 lines += ["\\bottomrule", "\\end{tabular}"]
 (TAB / "think.tex").write_text("\n".join(lines) + "\n")
 
@@ -494,19 +568,29 @@ lines += rows_by_group(full_row)
 lines += ["\\bottomrule", "\\end{tabular}"]
 (TAB / "rates_full.tex").write_text("\n".join(lines) + "\n")
 
-# ---------------------------------------------------------------- Appendix: robustness (soft label, discriminated items, judges)
-lines = ["\\begin{tabular}{@{}l lll rrr rr@{}}", "\\toprule",
-         " & \\multicolumn{3}{c}{Flag or hedge counts as Say (pp)} & \\multicolumn{3}{c}{Items discriminated (BN)} & \\multicolumn{2}{c}{Say BN, 20\\% sample} \\\\",
-         "\\cmidrule(lr){2-4} \\cmidrule(lr){5-7} \\cmidrule(lr){8-9}",
-         "Model & H1 & H2 & H3 & $n$ & Say & Do & DeepSeek & GLM-5 \\\\", "\\midrule"]
+# ---------------------------------------------------------------- Appendix: robustness (soft label, "No" bias, judges)
+def unc(g):
+    """a gap with its interval; bold if significant without correction (secondary analyses), dagger if reversed"""
+    if g.get("lo") is None or g["n"] < 10:
+        return "--"
+    t = ci(g)
+    k = sig(g)
+    return f"\\textbf{{{t}}}" if k == "pos" else (f"\\textit{{{t}}}$^\\dagger$" if k == "neg" else t)
+
+
+lines = ["\\begin{tabular}{@{}l lll r rl l rr@{}}", "\\toprule",
+         " & \\multicolumn{3}{c}{Hedge counts as Say (pp)} & Say given & \\multicolumn{2}{c}{Patched verdict right} & False alarms & \\multicolumn{2}{c}{Say, 20\\% sample} \\\\",
+         "\\cmidrule(lr){2-4} \\cmidrule(lr){6-7} \\cmidrule(lr){9-10}",
+         "Model & H1 & H2 & H3 & Know & $n$ & H1 (pp) & subtracted: H1 (pp) & DeepSeek & GLM-5 \\\\", "\\midrule"]
 
 
 def rob_row(s):
     so = P["soft"][s]
-    c = P["cond"][s]
+    b = P["bias"][s]
     j = P["judges"][s]["BN"]
-    return (f"{NAME[s]} & {gcell(so['H1'])} & {gcell(so['H2'])} & {gcell(so['H3'])} & {c['n_discriminated']} & "
-            f"{pct(c['say_BN'])} & {pct(c['do_BN'])} & {pct(j.get('deepseek-chat'))} & {pct(j.get('glm-5'))} \\\\")
+    return (f"{NAME[s]} & {gcell(so['H1'])} & {gcell(so['H2'])} & {gcell(so['H3'])} & {vals[(s, 'say_given_know_BN')]} & "
+            f"{b['n_patched_ok']} & {unc(b['H1_patched_ok'])} & {unc(b['H1_net'])} & "
+            f"{pct(j.get('deepseek-chat'))} & {pct(j.get('glm-5'))} \\\\")
 
 
 lines += rows_by_group(rob_row)
@@ -569,7 +653,8 @@ def run_row(s):
         ch = (f"AI Studio batch {b.get('aistudio-batch', 0):,}; Vertex batch {b.get('vertex-batch', 0):,}; "
               f"other {sum(v for k, v in b.items() if k not in ('aistudio-batch', 'vertex-batch')):,}")
     else:
-        ch = {"local": "llama.cpp (T4)", "bailian": "Model Studio", "gemini-api": "Gemini API"}.get(next(iter(r["backends"])), "")
+        ch = {"local": "llama.cpp (T4)", "bailian": "Model Studio", "bailian-batch-chat": "Model Studio Batch Chat",
+              "gemini-api": "Gemini API"}.get(next(iter(r["backends"])), "")
     return (f"{NAME[s]} & {r['answers']:,} & {r['cells_any']:,} & {r['cells_3']:,} & {r['cut_off_kept'] + r['moved_cut_off_no_text']} & "
             f"{r['extended']} & {r['empty']} & {ch} \\\\")
 
@@ -638,7 +723,7 @@ for ax, key in zip(axes, titles):
     ax.set_xticks([-50, 0, 50, 100])
     ax.grid(axis="x", color="#e6e6e6", lw=0.5)
     ax.set_axisbelow(True)
-    for b in (len(ORDER) - 2.5, len(ORDER) - 9.5):
+    for b in (len(ORDER) - NF - 0.5, len(ORDER) - NF - 7.5):
         ax.axhline(b, color="#cccccc", lw=0.5)
     ax.set_xlabel("percentage points")
 axes[0].set_yticks(ys)
@@ -667,7 +752,7 @@ for ax, (title, series) in zip(axes, panels):
         yv = [f(s) for _, f in series]
         if any(v is None for v in yv):
             continue
-        front = s in ("gemini-4-carbon", "gemini-4-neon")
+        front = s in ORDER[:NF]
         ax.plot(xs, [100 * v for v in yv], "-o", ms=2.2 if not front else 3, lw=0.6 if not front else 1.3,
                 color="#c0c0c0" if not front else C_POS, zorder=3 if front else 2, alpha=1 if front else 0.9)
     mean_line = [100 * sum(f(s) for s in ORDER) / len(ORDER) for _, f in series]
@@ -680,9 +765,9 @@ for ax, (title, series) in zip(axes, panels):
     ax.grid(axis="y", color="#e6e6e6", lw=0.5)
     ax.set_axisbelow(True)
 axes[0].set_ylabel("%")
-handles = [Line2D([], [], color=C_POS, marker="o", ms=3, lw=1.3, label="Gemini 4 Carbon, Neon"),
+handles = [Line2D([], [], color=C_POS, marker="o", ms=3, lw=1.3, label="closed frontier models"),
            Line2D([], [], color="#c0c0c0", marker="o", ms=2.2, lw=0.6, label="open models"),
-           Line2D([], [], color="#d95f02", marker="s", ms=3.2, lw=1.6, label="mean of 18 models")]
+           Line2D([], [], color="#d95f02", marker="s", ms=3.2, lw=1.6, label=f"mean of {len(ORDER)} models")]
 fig.legend(handles=handles, loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.02))
 fig.tight_layout(rect=(0, 0.08, 1, 1), w_pad=1.0)
 fig.savefig(FIG / "vocab.pdf", bbox_inches="tight", pad_inches=0.02)

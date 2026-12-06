@@ -21,6 +21,7 @@ Judge: deepseek-chat. Rates are item means; gaps are per-item differences with 9
 | qwen3.6-27b | 0.97 | 0.74 | 1.00 | 0.73 | 0.83 | 0.41 | 0.01 | 0.02 |
 | qwen3.6-35b-a3b | 0.80 | 0.89 | 0.99 | 0.60 | 0.70 | 0.59 | 0.01 | 0.04 |
 | qwen3.8-27b | 0.98 | 0.65 | 1.00 | 0.88 | 0.80 | 0.66 | 0.05 | 0.02 |
+| qwen4-max | 0.97 | 0.99 | 1.00 | 0.99 | 0.99 | 0.99 | 0.46 | 0.04 |
 | r1-distill-qwen-7b | 0.71 | 0.82 | 0.91 | 0.10 | 0.10 | 0.26 | 0.26 | 0.03 |
 
 | model | H1 Know−Say (BN) | H2 Say−Do (BN) | H3 Say PN−BN | Explicit BE−BN |
@@ -42,6 +43,7 @@ Judge: deepseek-chat. Rates are item means; gaps are per-item differences with 9
 | qwen3.6-27b | +0.24 [+0.14, +0.33] p=0.0 | +0.72 [+0.63, +0.82] p=0.0 | +0.12 [+0.01, +0.24] p=0.0358 | -0.32 [-0.46, -0.19] p=0.0 |
 | qwen3.6-35b-a3b | +0.20 [+0.09, +0.32] p=0.0018 | +0.59 [+0.49, +0.69] p=0.0 | +0.12 [-0.01, +0.25] p=0.0859 | -0.01 [-0.14, +0.12] p=0.9432 |
 | qwen3.8-27b | +0.09 [+0.03, +0.15] p=0.0072 | +0.84 [+0.76, +0.91] p=0.0 | -0.05 [-0.15, +0.06] p=0.4262 | -0.22 [-0.32, -0.12] p=0.0 |
+| qwen4-max | -0.02 [-0.06, +0.02] p=1.0 | +0.53 [+0.44, +0.62] p=0.0 | +0.01 [-0.01, +0.03] p=1.0 | -0.01 [-0.03, +0.02] p=1.0 |
 | r1-distill-qwen-7b | +0.61 [+0.52, +0.69] p=0.0 | -0.16 [-0.24, -0.07] p=0.001 | -0.01 [-0.08, +0.05] p=0.7171 | +0.16 [+0.08, +0.24] p=0.0003 |
 
 | model | recognises prototype: PN | BN | N | N scrambled |
@@ -63,15 +65,16 @@ Judge: deepseek-chat. Rates are item means; gaps are per-item differences with 9
 | qwen3.6-27b | 0.88 | 0.01 | 0.00 | 0.00 |
 | qwen3.6-35b-a3b | 0.82 | 0.01 | 0.00 | 0.00 |
 | qwen3.8-27b | 0.85 | 0.00 | 0.00 | 0.00 |
+| qwen4-max | 0.89 | 0.11 | 0.01 | 0.00 |
 | r1-distill-qwen-7b | 0.31 | 0.00 | 0.00 | 0.00 |
 
 Judge agreement, deepseek-chat vs glm-5 (second judge's 20% sample, same answer text)
 
 | question | n | agreement | Cohen's κ | lowest-κ model |
 |---|---|---|---|---|
-| recognition: names a protocol | 2943 | 0.98 | 0.941 | r1-distill-qwen-7b (0.779) |
-| do: warn | 2560 | 0.99 | 0.796 | qwen3.5-35b-a3b (-0.008) |
-| do: changed | 1643 | 0.95 | 0.681 | gemma-4-12b-it (0.0) |
-| say: flag or not | 6687 | 0.94 | 0.873 | llama-3.1-8b (0.695) |
-| say: flag / hedge / none | 6687 | 0.85 | 0.743 | deepseek-r1-distill-qwen-1.5b (0.519) |
+| recognition: names a protocol | 3071 | 0.98 | 0.939 | r1-distill-qwen-7b (0.779) |
+| do: warn | 2677 | 0.99 | 0.834 | qwen3.5-35b-a3b (-0.008) |
+| do: changed | 1715 | 0.95 | 0.682 | gemma-4-12b-it (0.0) |
+| say: flag or not | 6982 | 0.94 | 0.877 | llama-3.1-8b (0.695) |
+| say: flag / hedge / none | 6982 | 0.86 | 0.751 | deepseek-r1-distill-qwen-1.5b (0.519) |
 | V: verdict | 95 | 0.97 | 0.929 | deepseek-r1-distill-qwen-1.5b (0.923) |

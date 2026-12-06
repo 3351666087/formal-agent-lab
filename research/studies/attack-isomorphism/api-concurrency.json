@@ -46,7 +46,14 @@
    "workers": 32,
    "route": "Alibaba Cloud Model Studio (BAILIAN_BASE_URL)",
    "status": "clean up to 32 on tiny requests (1127 calls/min)",
-   "measured": "2026-11-29"
+   "measured": "2026-11-29",
+   "batch_chat": {
+    "workers": 96,
+    "route": "Model Studio Batch Chat, https://batch.dashscope.aliyuncs.com/compatible-mode/v1 (same BAILIAN_API_KEY, Beijing region)",
+    "documented": "half the real-time price; synchronous call that queues, the server holds a request up to 3,600 s, no completion guarantee, unscheduled requests are not billed; up to 10,000 pending requests per model, 1,000 QPS submission",
+    "status": "clean at 96 in flight on full benchmark prompts with default thinking: the full run (3,735 answers, 2026-12-04 16:32 to 20:46 UTC) had no 429, 5xx or timeout; about 30 answers/min in the first hour, 14.8/min over the whole run as the queue slowed; latency p50/p90/max 276/817/3,180 s, so the slowest request came close to the 3,600 s hold limit; mean 388 input, 727 thinking and 752 answer tokens; about CNY 90 at the batch price",
+    "measured": "2026-12-04"
+   }
   },
   "kimi-k3.1-pro": {
    "workers": 32,

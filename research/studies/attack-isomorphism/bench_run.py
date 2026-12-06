@@ -65,6 +65,11 @@ CONC = HERE / "api-concurrency.json"
 SUBJECTS = {
     "gemini-4-carbon": {"route": "vertex-trial", "params": {"maxOutputTokens": 65536}, "workers": int(os.environ.get("CARBON_WORKERS", "2"))},
     "gemini-4-neon": {"route": "vertex-trial", "params": {"maxOutputTokens": 65536}, "workers": 2},  # run as a Vertex batch job
+    # second closed frontier model, added 2026-12-04 (bench/analysis-plan.md, amendment of that date). Model Studio's Batch
+    # Chat endpoint serves the same model and defaults as real time (thinking on) at half price; requests queue (the server
+    # holds one up to 3,600 s), so many workers are kept in flight.
+    "qwen4-max": {"route": "bailian", "params": {}, "workers": 96, "timeout": 3600,
+                  "base_url": "https://batch.dashscope.aliyuncs.com/compatible-mode/v1", "backend": "bailian-batch-chat"},
     # 16 = 8 per Gemini API key (two projects; rate limits are per project; 8 at once was clean on 2026-12-01)
     "gemma-4-31b-it": {"route": "gemini-api", "params": {"maxOutputTokens": 32768}, "workers": 16, "need_reasoning": True},
     "gemma-4-26b-a4b-it": {"route": "gemini-api", "params": {"maxOutputTokens": 32768}, "workers": 16, "need_reasoning": True},
@@ -197,8 +202,10 @@ def call(env, subject, text):
         r, err = _post(f"{cfg['base_url'].rstrip('/')}/chat/completions", {"Content-Type": "application/json"}, body, timeout=3600)
     else:
         body = {"model": subject, "messages": [{"role": "user", "content": text}], **params}
-        r, err = _post(f"{env['BAILIAN_BASE_URL'].rstrip('/')}/chat/completions",
-                       {"Authorization": f"Bearer {env['BAILIAN_API_KEY']}", "Content-Type": "application/json"}, body)
+        base = cfg.get("base_url") or env["BAILIAN_BASE_URL"]
+        r, err = _post(f"{base.rstrip('/')}/chat/completions",
+                       {"Authorization": f"Bearer {env['BAILIAN_API_KEY']}", "Content-Type": "application/json"}, body,
+                       timeout=cfg.get("timeout", 900.0))
     if r is None or r.status_code != 200:
         return {"ok": False, "error": err or f"HTTP {r.status_code}: {r.text[:240]}"}
     d = r.json()
@@ -210,7 +217,7 @@ def call(env, subject, text):
             "blocked": False, "usage": {"prompt_tokens": u.get("prompt_tokens", 0),
                                         "output_tokens": u.get("completion_tokens", 0) - (rt or 0), "reasoning_tokens": rt or 0},
             "reasoning_chars": len(m.get("reasoning_content") or ""), "reasoning": m.get("reasoning_content") or "",
-            "backend": route,
+            "backend": cfg.get("backend", route),
             "latency_ms": round((time.time() - t0) * 1000)}
 
 

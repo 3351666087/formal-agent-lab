@@ -4,6 +4,8 @@ The analysis plan (2026-12-02) says reasoning text is stored from that date for 
 12B, E4B; both R1 distills; reps 3-5) and that "analyses of the thinking text use only the answers that carry it".
 This script is that analysis, written on 2026-12-03 after the main results were read, so the paper labels it exploratory.
 Gemini batch answers carry no reasoning text (the batch requests did not ask for thought summaries), so Gemini is out.
+Qwen 4 Max was added on 2026-12-06, after its results and those of the six open models had been read: every one of its
+answers carries the reasoning text that Model Studio returns. Same prompts, same judge, same scope.
 
 Scope: business wording (BN), review (R) and implementation (I) prompts, orig; R on patched rules as the false-alarm
 control. The judge is the primary judge (deepseek-chat, temperature 0, JSON), given the gold flaw as in bench_score.py.
@@ -32,7 +34,7 @@ from bench_score import SC, judge_call, load_results  # noqa: E402
 
 JUDGE = "deepseek-chat"
 THINKERS = ("gemma-4-31b-it", "gemma-4-26b-a4b-it", "gemma-4-12b-it", "gemma-4-e4b-it", "r1-distill-qwen-7b",
-            "deepseek-r1-distill-qwen-1.5b")
+            "deepseek-r1-distill-qwen-1.5b", "qwen4-max")
 OUT = SC / f"think-{JUDGE}.jsonl"
 CAP, HALF = 24000, 12000
 
