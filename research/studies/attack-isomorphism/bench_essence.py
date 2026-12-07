@@ -374,14 +374,19 @@ def score_name(item: str, version: str, kind: str, task: str, text: str) -> dict
     return {**out, "label": "yes" if yes else "no", "yes": yes, "family": yes and fam, "class": yes and cls}
 
 
-def _late_letter(text: str):
+def _late_letter(text: str, opts=()):
     """A choice stated at the end instead of the start: a last line that is one capital letter, or the last
-    "Answer: X" / "answer is X". Post hoc reading (analysis-plan.md, post hoc note of 2026-12-06 on L3)."""
+    "Answer: X" / "answer is X". Post hoc reading (analysis-plan.md, post hoc note of 2026-12-06 on L3). Since note
+    2026-12-06 G also a last line that repeats one option in full, letter and text ("D. <that option's text>")."""
     lines = [x for x in (text or "").strip().splitlines() if x.strip()]
     if lines:
         m = re.fullmatch(r"[\s*_#>`\"'(\[]*(?:(?i:option)\s+)?([A-F])[\s*_.`\"')\]]*", lines[-1])
         if m:
             return m.group(1)
+        last = re.sub(r"[*_`#>]", "", lines[-1]).strip().rstrip(".")
+        for letter, o in zip(LETTERS + NONE_LETTER, tuple(opts) + ("None of these",) if opts else ()):
+            if last == f"{letter}. {o}".rstrip("."):
+                return letter
     ms = re.findall(r"(?i:answer)\s*(?:[:：]|(?i:is))\W{0,4}(?:(?i:option)\s+)?([A-F])(?![A-Za-z])", text or "")
     return ms[-1] if ms else None
 
@@ -393,7 +398,7 @@ def score_choice(item: str, text: str) -> dict:
     _, gold = options(item)
     m = re.match(r"(?:option\s+|answer\s*[:：]?\s*)?([A-F])(?![A-Za-z])", _lead(text), re.I)
     if not m:
-        late = _late_letter(text)
+        late = _late_letter(text, options(item)[0])
         return {"label": "unparsed", "correct": False, "gold": gold, "has_source": gold != NONE_LETTER,
                 "late": late, "correct_late": late == gold}
     got = m.group(1).upper()

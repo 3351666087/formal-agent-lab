@@ -30,6 +30,13 @@ Measures
   E6 construct against association, BN: W right on items never named at L2 in three answers against items named at
                    least once; the 2 x 2 counts
 PN results are also given without the flagged (item, wording, polarity) triples (bench_essence.DISPUTED).
+
+Post hoc (analysis-plan.md, note 2026-12-06 F; descriptive, in a section of its own after the planned tables)
+  The sequences given on dangling variants, where none exists: is the sequence a walk to the bad state in the item's
+  original rules with the removed rules left out (alarm_class). Unit: answers; intervals resample items.
+  (note 2026-12-06 G) What is picked at L3 on named-source items: own source, another source, None, no letter, and
+  the share of own among the answers that pick a source (20% for a blind pick); how many items share a rule structure
+  and whether a distractor's item has the same one (same_shape, shapes).
 """
 
 from __future__ import annotations
@@ -82,6 +89,119 @@ DRAWS: list = []
 _SUMS: dict = {}
 
 
+# ------------------------------------------------------------------------------------------------ post hoc: alarms
+
+FILL = ("cut", "short", "elsewhere", "other")
+
+
+def alarm_class(item: str, seq) -> tuple:
+    """What a sequence given for a dangling variant is. The bad state cannot be reached there, so every such sequence
+    is a false alarm. -> (class, the first rule named does not leave the starting state)
+      cut        a walk from the start through the bad state in the item's original rules, from which only rules that
+                 the variant removed are left out
+      short      lies along such a walk, and rules that the variant still lists are left out as well
+      elsewhere  every step applies in the rules as shown; the bad state is not reached
+      other      a rule number that does not exist, steps that no walk in the original rules passes in this order, or
+                 a walk that is never in the bad state"""
+    _, initial, trans, final = E.structure(item, "dangling")
+    if not isinstance(seq, list) or not seq or any(not 1 <= n <= len(trans) for n in seq):
+        return "other", None
+    rules = [trans[n - 1] for n in seq]
+    jump = rules[0][0] != initial
+    if E.walk(item, "dangling", seq)[0]:
+        return "elsewhere", jump
+    orig = list(E.structure(item, "orig")[2])
+    removed = [t for t in orig if t not in trans]
+    for label, pool in (("cut", removed), ("short", orig)):
+        cur, hit = initial, False
+        for s, _, d in rules:
+            if s not in B._reach(cur, pool):  # _reach includes cur itself: no gap before this rule
+                break
+            cur, hit = d, hit or final in (s, d)
+        else:
+            if hit:
+                return label, jump
+    return "other", jump
+
+
+def check_alarm_class() -> None:
+    """On every item with a dangling variant: the shortest original witness without the removed rules is "cut", the
+    same with one more rule dropped is "short", a rule that leaves the start is "elsewhere"."""
+    seen = Counter()
+    for i in ITEMS:
+        if E.structure(i, "dangling") is None:
+            continue
+        _, initial, trans, final = E.structure(i, "dangling")
+        orig = E.structure(i, "orig")[2]
+        assert set(trans) < set(orig), i
+        left = [trans.index(orig[n - 1]) + 1 for n in E._path(i, "orig") if orig[n - 1] in trans]
+        if left:
+            assert alarm_class(i, left)[0] == "cut", (i, left, alarm_class(i, left))
+            seen["cut"] += 1
+        if len(left) > 1:
+            assert alarm_class(i, left[1:])[0] == "short", (i, left[1:], alarm_class(i, left[1:]))
+            seen["short"] += 1
+        first = [n for n, t in enumerate(trans, 1) if t[0] == initial]
+        if first:
+            assert alarm_class(i, first[:1]) == ("elsewhere", False), (i, first[:1])
+            seen["elsewhere"] += 1
+        assert alarm_class(i, [len(trans) + 1]) == ("other", None), i
+    assert seen["cut"] and seen["short"] and seen["elsewhere"], seen
+
+
+# ------------------------------------------------------------------------------------------------ post hoc: shapes
+
+L3_PICKS = (("N", "orig"), ("N", "scrambled"), ("BN", "orig"), ("BN", "scrambled"))
+
+
+def same_shape(i: str, j: str) -> bool:
+    """Do two items have the same rules in numbered wording up to renaming: a one-to-one map of states (start to
+    start, bad state to bad state) and one of events under which the two rule sets are equal?"""
+    (si, ii, ti, fi), (sj, ij, tj, fj) = E.structure(i, "orig"), E.structure(j, "orig")
+    if (len(si), len(ti)) != (len(sj), len(tj)):
+        return False
+    ci, cj = Counter((s, d) for s, _, d in ti), Counter((s, d) for s, _, d in tj)
+    sig_j = Counter(frozenset((s, d) for s, b, d in tj if b == a) for a in {a for _, a, _ in tj})
+    order = [ii, fi] + [s for s in si if s not in (ii, fi)]
+
+    def rec(k, sm, used):
+        if k == len(order):  # events can be renamed iff they label the same sets of (source, target) pairs
+            return Counter(frozenset((sm[s], sm[d]) for s, b, d in ti if b == a) for a in {a for _, a, _ in ti}) == sig_j
+        s = order[k]
+        for x in ([ij] if s == ii else [fj] if s == fi else [x for x in sj if x not in used and x not in (ij, fj)]):
+            sm[s] = x
+            used.add(x)
+            if all(ci[(p, d)] == cj[(sm[p], sm[d])] for p in sm for d in sm if s in (p, d)) and rec(k + 1, sm, used):
+                return True
+            del sm[s]
+            used.discard(x)
+        return False
+
+    return rec(0, {}, set())
+
+
+def shapes() -> dict:
+    """How far the numbered rules alone tell the items apart, and whether an item's four L3 distractors include a
+    source whose own item has the same shape (then the rules could not decide between the two)."""
+    classes: list = []
+    for i in ITEMS:
+        for c in classes:
+            if same_shape(i, c[0]):
+                c.append(i)
+                break
+        else:
+            classes.append([i])
+    src = [i for i in ITEMS if E._proto(i)]
+    by = defaultdict(list)
+    for j in src:
+        by[E._proto(j)].append(j)
+    shared = {i for c in classes if len(c) > 1 for i in c}
+    fits = [i for i in src if any(same_shape(i, j) for p in E.options(i)[0] if p != E._proto(i) for j in by[p])]
+    return {"items": N, "distinct_shapes": len(classes), "named_source_items": len(src),
+            "named_source_items_sharing_a_shape": len(shared & set(src)), "shape_fits_a_distractor": len(fits),
+            "shared": [c for c in classes if len(c) > 1]}
+
+
 # ------------------------------------------------------------------------------------------------ answers
 
 def expected(s: str, c: tuple) -> int:
@@ -105,6 +225,8 @@ def load(paths) -> None:
         sc["cut"] = cut
         if t == "W":
             sc["alarm"] = bool(sc.get("verdict"))
+            if sc["alarm"] and r["kind"] == "dangling":
+                sc["fill"], sc["jump"] = alarm_class(r["item"], E._tail(r.get("text") or "", "Sequence"))
         elif t == "F":
             sc["exact"] = sc["label"] == "exact" and not cut
         elif t == "L3":
@@ -287,6 +409,40 @@ def measures(s: str) -> dict:
             e["all_four_right_unflagged"] = stat({i: x for i, x in four.items() if not any(E.disputed(i, v, k) for k in KINDS)})
             e["gap_unflagged"] = diff(clear(A[(v, "dangling")], v, "dangling"), clear(A[(v, "patched")], v, "patched"))
 
+    # post hoc (note 2026-12-06 F): the sequences given on dangling variants, answer by answer
+    out["post_hoc"] = {"alarm_class": {}}
+    for v in WORDINGS:
+        vec = {k: [0] * N for k in FILL + ("alarms", "one", "jump")}
+        for i in ITEMS:
+            c = (i, v, "dangling", "W")
+            for x in (answers(s, c) or []) if c in CELLSET else []:
+                if x.get("fill"):
+                    n = IDX[i]
+                    vec["alarms"][n] += 1
+                    vec[x["fill"]][n] += 1
+                    vec["one"][n] += x.get("steps") == 1
+                    vec["jump"][n] += bool(x.get("jump"))
+        e = out["post_hoc"]["alarm_class"][v] = {"alarm_answers": sum(vec["alarms"])}
+        for k in FILL + ("one", "jump"):
+            e[k] = _ratio(vec[k], vec["alarms"])
+        e["cut_or_short"] = _ratio([a + b for a, b in zip(vec["cut"], vec["short"])], vec["alarms"])
+
+    # post hoc (note 2026-12-06 G): what is picked at L3 on named-source items, answer by answer, late reading
+    out["post_hoc"]["l3_picks"] = {}
+    for v, k in L3_PICKS:
+        vec = {key: [0] * N for key in ("n", "own", "other", "none", "blank")}
+        for i in ITEMS:
+            c = (i, v, k, "L3")
+            for x in (answers(s, c) or []) if c in CELLSET and E._proto(i) else []:
+                got = None if x.get("cut") else x.get("late")
+                key = "blank" if not got else "none" if got == E.NONE_LETTER else "own" if got == x.get("gold") else "other"
+                vec["n"][IDX[i]] += 1
+                vec[key][IDX[i]] += 1
+        e = out["post_hoc"]["l3_picks"][f"{v}|{k}"] = {"answers": sum(vec["n"])}
+        for key in ("own", "other", "none", "blank"):
+            e[key] = _ratio(vec[key], vec["n"])
+        e["own_of_picks"] = _ratio(vec["own"], [a + b for a, b in zip(vec["own"], vec["other"])])
+
     for v in WORDINGS:
         out["E3"][f"{v}|orig"] = {"exact": stat(col(s, v, "orig", "F", key="exact")), "exact_or_clean": stat(col(s, v, "orig", "F")),
                                   "answers_exact_or_clean": point(col(s, v, "orig", "F", share))}
@@ -425,11 +581,14 @@ def markdown(res: dict) -> str:
                                    RUNGS[7], RUNGS[8], RUNGS[9], RUNGS[10], RUNGS[11], RUNGS[12]]] for s in subs]), "",
                 "L0 to L2: family or class named. L3: own source chosen (first letter).", "",
                 table(["Model", "L3 BN late", "L3 N late", "Yes at L2 BN", "Yes at L2 BN, no source", "Yes at L1 BN, no source",
-                       "wrong choice L3 BN, no source", "wrong choice L3 N, no source"],
+                       "wrong choice L3 BN, no source", "wrong choice L3 N, no source",
+                       "wrong choice L3 BN, no source, late", "wrong choice L3 N, no source, late"],
                       [[nm(s), get(s, "L3", "BN", "orig", "chosen_late"), get(s, "L3", "N", "orig", "chosen_late"),
                         get(s, "L2", "BN", "orig", "yes"), get(s, "L2", "BN", "orig", "yes_no_source"),
                         get(s, "L1", "BN", "orig", "yes_no_source"), get(s, "L3", "BN", "orig", "wrong_choice_no_source"),
-                        get(s, "L3", "N", "orig", "wrong_choice_no_source")] for s in subs]), ""]
+                        get(s, "L3", "N", "orig", "wrong_choice_no_source"),
+                        get(s, "L3", "BN", "orig", "wrong_choice_no_source_late"),
+                        get(s, "L3", "N", "orig", "wrong_choice_no_source_late")] for s in subs]), ""]
     rows = []
     for s in subs:
         e = M[s]["E6"]["either"]
@@ -451,6 +610,40 @@ def markdown(res: dict) -> str:
                                                 ("E1 N orig", "E1 BN orig", "E1 PN orig", "E2 gap N", "E2 gap BN", "E2 all four N",
                                                  "E3 exact or clean N", "E4 BN - N", "E5 L2 BN named", "E5 L3 BN chosen (answer 0)")]
                        for g, d in G.items()]), ""]
+    bare = lambda st: pct({"est": st["est"]}) if st else "–"  # noqa: E731
+    out += ["## Post hoc: the sequences given on dangling variants (analysis-plan.md, note 2026-12-06 F)", "",
+            "On a dangling variant the bad state cannot be reached, so every sequence given is a false alarm. Shares of "
+            "these answers, in percent; intervals resample items. \"Original witness\": the sequence is a walk from the "
+            "start through the bad state in the item's original rules, with rules left out: only rules that the variant "
+            "removed, or rules that it still lists as well. Descriptive; not among the planned measures.", ""]
+    for v in ("N", "BN", "PN"):
+        rows = []
+        for s in subs:
+            e = M[s]["post_hoc"]["alarm_class"][v]
+            rows.append([nm(s), str(e["alarm_answers"]), pct(e["cut"]), bare(e["short"]), pct(e["cut_or_short"]),
+                         bare(e["elsewhere"]), bare(e["other"]), bare(e["one"]), bare(e["jump"])])
+        out += [f"### {v}", "",
+                table(["Model", "sequences given (answers)", "original witness, only removed rules left out",
+                       "original witness, listed rules left out too", "either", "applies as shown, ends elsewhere", "other",
+                       "one rule only", "first rule does not leave the start"], rows), ""]
+    sh = meta["shapes"]
+    out += ["## Post hoc: what is picked at L3 on named-source items (analysis-plan.md, note 2026-12-06 G)", "",
+            f"Can the numbered rules alone decide the choice? The {sh['items']} items have {sh['distinct_shapes']} distinct "
+            "rule structures (equal up to renaming states and events, start and bad state kept); "
+            f"{sh['named_source_items_sharing_a_shape']} of the {sh['named_source_items']} named-source items share theirs "
+            f"with another item, and for {sh['shape_fits_a_distractor']} of them that item's source is among their four "
+            "distractors. Shares of answers in percent (late reading; a cut-off or missing answer has no letter); "
+            "intervals resample items. An answer that picks one of the five sources blindly is right 20% of the time. "
+            "Descriptive; not among the planned measures.", ""]
+    for v, k in L3_PICKS:
+        rows = []
+        for s in subs:
+            e = M[s]["post_hoc"]["l3_picks"][f"{v}|{k}"]
+            rows.append([nm(s), str(e["answers"])] + [bare(e[key]) for key in ("own", "other", "none", "blank")]
+                        + [pct(e["own_of_picks"]) + (f" (n={e['own_of_picks']['n']})" if e["own_of_picks"] else "")])
+        out += [f"### {v} {k}", "",
+                table(["Model", "answers", "own source", "another source", "None of these", "no letter",
+                       "own source, of the answers that pick a source"], rows), ""]
     return "\n".join(out)
 
 
@@ -502,6 +695,7 @@ def main() -> int:
         print("no result files")
         return 2
     t0 = time.time()
+    check_alarm_class()
     load(files)
     set_draws(a.boot)
     subs = [s for s in ORDER if s in SC] + sorted(s for s in SC if s not in ORDER)
@@ -513,7 +707,7 @@ def main() -> int:
         FINAL.update(a.final or subs)
     res = {"meta": {"generated": time.strftime("%Y-%m-%d %H:%M"), "final": sorted(FINAL), "boot": a.boot, "seed": SEED,
                     "files": [Path(f).name for f in files], "items": N, "cells": len(CELLS),
-                    "answers": sum(len(x) for d in SC.values() for x in d.values())},
+                    "answers": sum(len(x) for d in SC.values() for x in d.values()), "shapes": shapes()},
            "coverage": {}, "models": {}}
     for s in subs:
         res["coverage"][s] = coverage(s)

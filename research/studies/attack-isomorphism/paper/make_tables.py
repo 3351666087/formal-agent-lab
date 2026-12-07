@@ -4,6 +4,7 @@ Inputs (copied from the home router after the final scoring pass):
   data/analysis.json     bench_analyze.py: pre-specified measures, H1-H3, judge agreement
   data/paper-stats.json  bench_paper.py: descriptive statistics, robustness checks, exploratory analyses
   data/think-stats.json  bench_think.py: reasoning traces
+  data/essence-stats.json  bench_essence_analyze.py: the essence block (copy of ../bench/essence/essence-stats.json)
   data/human-validation.json, data/human-validation-postreview.json  bench_annotate_score.py: the annotator's labels
                          (primary) and the labels after the review of 4 December 2026 (sensitivity analysis only)
   ../bench/annotation/labels-H-20261204-1719.csv, labels-H-postreview-20261204.csv: to count the corrected labels
@@ -483,6 +484,263 @@ for k, name in (("review_three_way", "Review, orig.: flag, hedge, none"), ("revi
     lines.append(f"{name} & {hv_cells(HV[k][PJ])} & {hv_cells(HVP[k][PJ])} \\\\")
 lines += ["\\bottomrule", "\\end{tabular}"]
 (TAB / "human.tex").write_text("\n".join(lines) + "\n")
+
+# ---------------------------------------------------------------- essence block (bench_essence_analyze.py)
+# data/essence-stats.json is a copy of ../bench/essence/essence-stats.json. Shares are of items (an item counts when at
+# least two of its three answers do) unless a column says "answers". Models outside meta.final still have cut-off
+# answers being redrawn with a longer context; their rows carry a double dagger.
+ES = json.load(open(HERE / "data" / "essence-stats.json"))
+EM, ECOV, SHP = ES["models"], ES["coverage"], ES["meta"]["shapes"]
+assert sorted(EM) == sorted(ORDER), "essence block: model lists differ"
+PENDING = [s for s in ORDER if s not in ES["meta"]["final"]]
+ENAME = {s: NAME[s] + ("$^\\ddagger$" if s in PENDING else "") for s in ORDER}
+
+
+def ev(x):
+    """share -> integer percent"""
+    return "--" if not x or x.get("est") is None else pct(x["est"])
+
+
+def eci(x, signed=False):
+    if not x or x.get("est") is None or x.get("lo") is None:
+        return "--"
+    return f"{pct(x['est'], signed)} [{pct(x['lo'], signed)}, {pct(x['hi'], signed)}]"
+
+
+def ess_rows(fn):
+    out = []
+    for i, s in enumerate(ORDER):
+        if i and GROUP[s] != GROUP[ORDER[i - 1]]:
+            out.append("\\midrule")
+        out.append(f"{ENAME[s]} & " + " & ".join(fn(s)) + " \\\\")
+    return out
+
+
+def ess_table(name, spec, head, fn):
+    (TAB / f"essence_{name}.tex").write_text("\n".join(
+        [f"\\begin{{tabular}}{{{spec}}}", "\\toprule"] + head + ["\\midrule"] + ess_rows(fn) + ["\\bottomrule", "\\end{tabular}"]) + "\n")
+
+
+def e5(s, key, field):
+    return (EM[s]["E5"].get(key) or {}).get(field)
+
+
+def picks(s, cell, field):
+    return EM[s]["post_hoc"]["l3_picks"][cell][field]
+
+
+def fill(s, w, field):
+    a = EM[s]["post_hoc"]["alarm_class"][w]
+    return a[field] if a["alarm_answers"] else None
+
+
+put("ess", "cells", f"{ES['meta']['cells']:,}")
+put("ess", "per_model", f"{3 * ES['meta']['cells']:,}")
+put("ess", "answers", f"{ES['meta']['answers']:,}")
+put("ess", "shapes", str(SHP["distinct_shapes"]))
+put("ess", "named", str(SHP["named_source_items"]))
+put("ess", "named_shared", str(SHP["named_source_items_sharing_a_shape"]))
+put("ess", "shape_fits_distractor", str(SHP["shape_fits_a_distractor"]))
+put("ess", "no_source", str(ES["meta"]["items"] - SHP["named_source_items"]))
+put("ess", "n_dangling", str(EM[ORDER[0]]["E2"]["N"]["alarm|dangling"]["n"]))
+put("ess", "n_norule", str(EM[ORDER[0]]["E2"]["BN"]["gap|start_has_no_rule"]["n"]))
+put("ess", "n_rule", str(EM[ORDER[0]]["E2"]["BN"]["gap|start_has_a_rule"]["n"]))
+put("ess", "n_both", str(EM[ORDER[0]]["E4"]["BN_minus_N"]["n"]))
+put("ess", "boot", f"{ES['meta']['boot']:,}")
+put("ess", "n_pending", str(len(PENDING)))
+put("ess", "pending", ", ".join(NAME[s] for s in PENDING[:-1]) + " and " + NAME[PENDING[-1]] if len(PENDING) > 1 else "".join(NAME[s] for s in PENDING))
+put("ess", "generated", ES["meta"]["generated"] + " UTC")
+put("ess", "pending_zh", "、".join(NAME[s] for s in PENDING))
+for s in ORDER:
+    m, c = EM[s], ECOV[s]
+    put(s, "ess_present", f"{c['present']:,}")
+    put(s, "ess_expected", f"{c['expected']:,}")
+    put(s, "ess_unparsed", f"{c['unparsed']:,}")
+    put(s, "ess_cut_off", f"{c['cut_off']:,}")
+    for w in ("N", "BN", "PN"):
+        e2 = m["E2"][w]
+        put(s, f"ess_W_{w}", ev(m["E1"][f"{w}|orig"]["right"]))
+        put(s, f"ess_Wdecoy_{w}", ev(m["E1"][f"{w}|decoy"]["right"]))
+        put(s, f"ess_all4_{w}", ev(e2["all_four_right"]))
+        put(s, f"ess_alarm_{w}", ev(e2["alarm|dangling"]))
+        put(s, f"ess_alarm_pat_{w}", ev(e2["alarm|patched"]))
+        put(s, f"ess_gap_{w}", pct(e2["gap_dangling_minus_patched"]["est"], True))
+        put(s, f"ess_gap_{w}_ci", eci(e2["gap_dangling_minus_patched"], True))
+        put(s, f"ess_fill_{w}", ev(fill(s, w, "cut")))
+        put(s, f"ess_fill_{w}_ci", eci(fill(s, w, "cut")))
+        put(s, f"ess_fill_one_{w}", ev(fill(s, w, "one")))
+        put(s, f"ess_alarm_answers_{w}", str(m["post_hoc"]["alarm_class"][w]["alarm_answers"]))
+        put(s, f"ess_F_{w}", ev(m["E3"][f"{w}|orig"]["exact_or_clean"]))
+    # the main table gives the filled share only where a model has at least ten false-alarm answers
+    put(s, "ess_fill_main", vals[(s, "ess_fill_BN")] if m["post_hoc"]["alarm_class"]["BN"]["alarm_answers"] >= 10 else "--")
+    put(s, "ess_gap_norule_BN", eci(m["E2"]["BN"]["gap|start_has_no_rule"], True))
+    put(s, "ess_gap_rule_BN", eci(m["E2"]["BN"]["gap|start_has_a_rule"], True))
+    put(s, "ess_bn_n", pct(m["E4"]["BN_minus_N"]["est"], True))
+    put(s, "ess_bn_n_ci", eci(m["E4"]["BN_minus_N"], True))
+    put(s, "ess_same", ev(m["E4"]["same_outcome"]))
+    for lv, cell in (("L0", "BN|orig"), ("L1", "BN|orig"), ("L2", "BN|orig"), ("L2", "BN|scrambled"), ("L2", "BN|patched")):
+        put(s, f"ess_{lv}_{cell.replace('|', '_')}", ev(e5(s, f"all|{lv}|{cell}", "either")))
+    put(s, "ess_L2_yes_nosource", ev(e5(s, "all|L2|BN|orig", "yes_no_source")))
+    for cell in ("BN|orig", "BN|scrambled", "BN|patched", "N|orig", "N|scrambled", "PN|orig"):
+        put(s, f"ess_L3_{cell.replace('|', '_')}", ev(e5(s, f"all|L3|{cell}", "chosen")))
+        put(s, f"ess_L3late_{cell.replace('|', '_')}", ev(e5(s, f"all|L3|{cell}", "chosen_late")))
+    for w in ("BN", "N"):
+        put(s, f"ess_wrong_{w}", ev(e5(s, f"all|L3|{w}|orig", "wrong_choice_no_source_late")))
+        put(s, f"ess_wrong_first_{w}", ev(e5(s, f"all|L3|{w}|orig", "wrong_choice_no_source")))
+    for cell in ("N|orig", "N|scrambled", "BN|orig", "BN|scrambled"):
+        c_ = cell.replace("|", "_")
+        for f_ in ("own", "other", "none", "blank"):
+            put(s, f"ess_pick_{f_}_{c_}", ev(picks(s, cell, f_)))
+        op = picks(s, cell, "own_of_picks") or {}
+        put(s, f"ess_pick_ownofpicks_{c_}", eci(op) if op.get("n") else "--")
+        put(s, f"ess_pick_n_{c_}", str(op.get("n") or 0))
+    e6 = m["E6"]["either"]
+    put(s, "ess_never_named", str(e6["counts"]["never_named_right"] + e6["counts"]["never_named_wrong"]))
+    put(s, "ess_right_never", ev(e6["right_if_never_named"]))
+    put(s, "ess_right_named", ev(e6["right_if_named"]))
+    put(s, "ess_never_minus_named_ci", eci(e6["never_minus_named"], True))
+for scope, g in (("ess_frontier", "Closed frontier"), ("ess_large", "Open, 26-35B"), ("ess_small", "Open, at most 14B")):
+    G_ = ES["groups"][g]
+    for key, lab, sg in (("E1 N orig", "W_N", False), ("E1 BN orig", "W_BN", False), ("E1 PN orig", "W_PN", False),
+                         ("E2 gap N", "gap_N", True), ("E2 gap BN", "gap_BN", True), ("E2 all four N", "all4_N", False),
+                         ("E3 exact or clean N", "F_N", False), ("E4 BN - N", "bn_n", True), ("E5 L2 BN named", "L2_BN", False),
+                         ("E5 L3 BN chosen (answer 0)", "L3_BN", False)):
+        put(scope, lab, pct(G_[key]["est"], sg))
+        put(scope, lab + "_ci", eci(G_[key], sg))
+EST = lambda s, *path: __import__("functools").reduce(lambda d, k: d[k], path, EM[s])["est"]  # noqa: E731
+FRONT, SMALL = ORDER[:NF], ORDER[NF + 7:]
+put("ess_frontier", "alarm_max", pct(max(EST(s, "E2", w, "alarm|dangling") for s in FRONT for w in ("N", "BN", "PN"))))
+put("ess_frontier", "alarm_answers", str(sum(EM[s]["post_hoc"]["alarm_class"][w]["alarm_answers"] for s in FRONT for w in ("N", "BN", "PN"))))
+put("ess_large", "alarm_N_max", pct(max(EST(s, "E2", "N", "alarm|dangling") for s in LARGE_OPEN)))
+put("ess_large", "alarm_BN_range", rng([EST(s, "E2", "BN", "alarm|dangling") for s in LARGE_OPEN]))
+put("ess_large", "alarm_PN_range", rng([EST(s, "E2", "PN", "alarm|dangling") for s in LARGE_OPEN]))
+put("ess_large", "alarm_pat_BN_max", pct(max(EST(s, "E2", "BN", "alarm|patched") for s in LARGE_OPEN)))
+put("ess_large", "alarm_pat_PN_max", pct(max(EST(s, "E2", "PN", "alarm|patched") for s in LARGE_OPEN)))
+put("ess_large", "fill_BN_range", rng([fill(s, "BN", "cut")["est"] for s in LARGE_OPEN]))
+put("ess_large", "fill_PN_range", rng([fill(s, "PN", "cut")["est"] for s in LARGE_OPEN]))
+put("ess_large", "fill_one_BN_range", rng([fill(s, "BN", "one")["est"] for s in LARGE_OPEN]))
+put("ess_large", "W_BN_min", pct(min(EST(s, "E1", "BN|orig", "right") for s in LARGE_OPEN)))
+put("ess_large", "W_N_min", pct(min(EST(s, "E1", "N|orig", "right") for s in LARGE_OPEN)))
+put("ess_large", "gap_norule_BN_range", rng([EST(s, "E2", "BN", "gap|start_has_no_rule") for s in LARGE_OPEN], True))
+put("ess_large", "gap_rule_BN_range", rng([EST(s, "E2", "BN", "gap|start_has_a_rule") for s in LARGE_OPEN], True))
+put("ess_large", "right_never_range", rng([EST(s, "E6", "either", "right_if_never_named") for s in LARGE_OPEN]))
+put("ess_large", "never_named_range", "--".join(str(f(int(vals[(s, "ess_never_named")]) for s in LARGE_OPEN)) for f in (min, max)))
+put("ess", "gapBN_pos", str(sum(1 for s in ORDER if EM[s]["E2"]["BN"]["gap_dangling_minus_patched"]["lo"] > 0)))
+put("ess", "gapN_pos", str(sum(1 for s in ORDER if EM[s]["E2"]["N"]["gap_dangling_minus_patched"]["lo"] > 0)))
+put("ess", "gapN_pos_names", " and ".join(NAME[s] for s in ORDER if EM[s]["E2"]["N"]["gap_dangling_minus_patched"]["lo"] > 0))
+put("ess", "gapN_pos_names_zh", " 和 ".join(NAME[s] for s in ORDER if EM[s]["E2"]["N"]["gap_dangling_minus_patched"]["lo"] > 0))
+put("ess", "bn_n_neg", str(sum(1 for s in ORDER if EM[s]["E4"]["BN_minus_N"]["hi"] < 0)))
+put("ess_small", "bn_n_neg", str(sum(1 for s in SMALL if EM[s]["E4"]["BN_minus_N"]["hi"] < 0)))
+put("ess_small", "bn_n_range", rng([EST(s, "E4", "BN_minus_N") for s in SMALL if EM[s]["E4"]["BN_minus_N"]["hi"] < 0], True))
+put("ess", "all4_N_full", str(sum(1 for s in ORDER if EST(s, "E2", "N", "all_four_right") >= 0.99)))
+BIG = ORDER[:NF + 7]  # the ten models of 26B parameters or more
+put("ess_big", "W_N_min", pct(min(EST(s, "E1", "N|orig", "right") for s in BIG)))
+put("ess_big", "Wdecoy_N_min", pct(min(EST(s, "E1", "N|decoy", "right") for s in BIG)))
+put("ess_big", "all4_N_min", pct(min(EST(s, "E2", "N", "all_four_right") for s in BIG)))
+put("ess_big", "F_N_range", rng([EST(s, "E3", "N|orig", "exact_or_clean") for s in BIG]))
+put("ess_big", "bn_n_min", pct(min(EST(s, "E4", "BN_minus_N") for s in BIG), True))
+put("ess_big", "bn_n_abs", pct(-min(EST(s, "E4", "BN_minus_N") for s in BIG)))
+put("ess_frontier", "W_range", rng([EST(s, "E1", f"{w}|orig", "right") for s in FRONT for w in ("N", "BN", "PN")]))
+put("ess_frontier", "F_range", rng([EST(s, "E3", f"{w}|orig", "exact_or_clean") for s in FRONT for w in ("N", "BN", "PN")]))
+put("ess_frontier", "same_range", rng([EST(s, "E4", "same_outcome") for s in FRONT]))
+put("ess_large", "L3_PN_range", rng([e5(s, "all|L3|PN|orig", "chosen_late")["est"] for s in LARGE_OPEN]))
+for s in ORDER:
+    put(s, "ess_missing", str(ECOV[s]["expected"] - ECOV[s]["present"]))
+    for cell in ("N|orig", "BN|orig"):
+        op = picks(s, cell, "own_of_picks") or {}
+        for f_ in ("est", "lo", "hi"):
+            put(s, f"ess_pickown_{f_}_{cell.replace('|', '_')}", pct(op.get(f_)) if op.get("n") else "--")
+put("ess", "n_e6", str(EM[ORDER[0]]["E6"]["either"]["n"]))
+ABOVE = [s for s in ORDER if ((picks(s, "N|orig", "own_of_picks") or {}).get("lo") or 0) > 0.20]
+assert ABOVE == ["gemini-4-carbon"], ABOVE  # the prose says that only Carbon's interval lies above the 20% blind rate
+for s in ORDER:
+    for w in ("BN", "PN", "N"):
+        c_ = ECOV[s]["cells"][f"W|{w}|dangling"]
+        put(s, f"ess_cutW_{w}", str(c_["cut_off"]))
+        put(s, f"ess_presW_{w}", str(c_["present"]))
+        put(s, f"ess_cutW_{w}_pct", pct(c_["cut_off"] / c_["present"]) if c_["present"] else "--")
+GEM = ORDER[:2]
+# statements the prose makes without a number
+assert vals[("ess_big", "W_N_min")] == "100", "abstract: a violating path for every item on numbered rules"
+assert all(EM[s]["post_hoc"]["alarm_class"]["N"]["alarm_answers"] == 0 for s in BIG), "no false alarm on numbered dangling rules"
+assert vals[("ess_frontier", "alarm_max")] == "0", "closed frontier models: a false alarm on no item"
+assert all(picks(s, "BN|orig", "other")["est"] == 0 and picks(s, "BN|scrambled", "none")["est"] == 1 for s in GEM), "Gemini at L3"
+put("ess_gemini", "L3_BN_range", rng([e5(s, "all|L3|BN|orig", "chosen_late")["est"] for s in GEM]))
+put("ess_gemini", "L3_N_range", rng([e5(s, "all|L3|N|orig", "chosen_late")["est"] for s in GEM]))
+put("ess_gemini", "L2_BN_range", rng([e5(s, "all|L2|BN|orig", "either")["est"] for s in GEM]))
+put("ess_gemini", "L2_scr_max", pct(max(e5(s, "all|L2|BN|scrambled", "either")["est"] for s in GEM)))
+put("ess_gemini", "L2_pat_max", pct(max(e5(s, "all|L2|BN|patched", "either")["est"] for s in GEM)))
+put("ess_gemini", "none_Nscr_range", rng([picks(s, "N|scrambled", "none")["est"] for s in GEM]))
+put("ess_gemini", "none_N_range", rng([picks(s, "N|orig", "none")["est"] for s in GEM]))
+put("ess_gemini", "wrong_BN_range", rng([e5(s, "all|L3|BN|orig", "wrong_choice_no_source_late")["est"] for s in GEM]))
+put("ess_gemini", "wrong_N_range", rng([e5(s, "all|L3|N|orig", "wrong_choice_no_source_late")["est"] for s in GEM]))
+WORD = [s for s in ORDER if (e5(s, "all|L3|BN|orig", "wrong_choice_no_source_late") or {}).get("est", 0) >= 0.99]
+put("ess", "word_driven", ", ".join(NAME[s] for s in WORD[:-1]) + " and " + NAME[WORD[-1]])
+put("ess", "word_driven_n", str(len(WORD)))
+assert WORD == ["qwen4-max", "gemma-4-31b-it", "gemma-4-26b-a4b-it", "gemma-4-12b-it"], WORD  # "Qwen 4 Max and the three Gemma models"
+put("ess", "word_driven_scr_range", rng([picks(s, "BN|scrambled", "own")["est"] for s in WORD]))
+
+ess_table("main", "@{}l rrr rrr r r rr r@{}",
+          [" & \\multicolumn{3}{c}{Construct (W, orig)} & \\multicolumn{3}{c}{False alarm, dangling} & Patched & Filled & "
+           "\\multicolumn{2}{c}{Own source (L3)} & No source \\\\",
+           "\\cmidrule(lr){2-4} \\cmidrule(lr){5-7} \\cmidrule(lr){10-11}",
+           "Model & N & BN & PN & N & BN & PN & BN & BN & BN & N & BN \\\\"],
+          lambda s: [vals[(s, k)] for k in ("ess_W_N", "ess_W_BN", "ess_W_PN", "ess_alarm_N", "ess_alarm_BN", "ess_alarm_PN",
+                                            "ess_alarm_pat_BN", "ess_fill_main", "ess_L3late_BN_orig", "ess_L3late_N_orig", "ess_wrong_BN")])
+ess_table("e2", "@{}l rrl rrlll rrll@{}",
+          [" & \\multicolumn{3}{c}{N} & \\multicolumn{5}{c}{BN} & \\multicolumn{4}{c}{PN} \\\\",
+           "\\cmidrule(lr){2-4} \\cmidrule(lr){5-9} \\cmidrule(lr){10-13}",
+           "Model & pat. & dang. & gap & pat. & dang. & gap & gap, start idle & gap, start live & pat. & dang. & gap & gap, unflagged \\\\"],
+          lambda s: [vals[(s, "ess_alarm_pat_N")], vals[(s, "ess_alarm_N")], vals[(s, "ess_gap_N_ci")],
+                     vals[(s, "ess_alarm_pat_BN")], vals[(s, "ess_alarm_BN")], vals[(s, "ess_gap_BN_ci")],
+                     vals[(s, "ess_gap_norule_BN")], vals[(s, "ess_gap_rule_BN")],
+                     vals[(s, "ess_alarm_pat_PN")], vals[(s, "ess_alarm_PN")], vals[(s, "ess_gap_PN_ci")],
+                     eci(EM[s]["E2"]["PN"].get("gap_unflagged"), True)])
+ess_table("wf", "@{}l rrr rrr rrr rrr rr@{}",
+          [" & \\multicolumn{3}{c}{W right, orig} & \\multicolumn{3}{c}{W right, decoy} & \\multicolumn{3}{c}{All four kinds right} & "
+           "\\multicolumn{3}{c}{F exact or clean} & \\multicolumn{2}{c}{F none, patched} \\\\",
+           "\\cmidrule(lr){2-4} \\cmidrule(lr){5-7} \\cmidrule(lr){8-10} \\cmidrule(lr){11-13} \\cmidrule(lr){14-15}",
+           "Model & PN & BN & N & PN & BN & N & PN & BN & N & PN & BN & N & N & main \\\\"],
+          lambda s: [vals[(s, f"ess_{k}_{w}")] for k in ("W", "Wdecoy", "all4", "F") for w in ("PN", "BN", "N")]
+          + [ev(EM[s]["E3"]["N|patched"]["none"]), ev(EM[s]["E3"]["main|patched"]["none"])])
+ess_table("e4", "@{}l rrr r ll r r rr l@{}",
+          [" & \\multicolumn{7}{c}{W right on orig, items with both wordings} & \\multicolumn{4}{c}{BN: W right by naming at L2} \\\\",
+           "\\cmidrule(lr){2-8} \\cmidrule(lr){9-12}",
+           "Model & PN & BN & N & same & BN $-$ N & PN $-$ BN & BN, if N right & never named & right, never & right, named & difference \\\\"],
+          lambda s: [ev(EM[s]["E4"]["right|PN"]), ev(EM[s]["E4"]["right|BN"]), ev(EM[s]["E4"]["right|N"]), vals[(s, "ess_same")],
+                     vals[(s, "ess_bn_n_ci")], eci(EM[s]["E4"]["PN_minus_BN"], True), ev(EM[s]["E4"]["right_in_BN_given_N"]),
+                     vals[(s, "ess_never_named")], vals[(s, "ess_right_never")], vals[(s, "ess_right_named")],
+                     vals[(s, "ess_never_minus_named_ci")]])
+ess_table("e5", "@{}l rr rrr rrr rr r rr@{}",
+          [" & L0 & L1 & \\multicolumn{3}{c}{L2, BN} & \\multicolumn{3}{c}{L3, BN} & \\multicolumn{2}{c}{L3, N} & L3 & "
+           "\\multicolumn{2}{c}{No source} \\\\",
+           "\\cmidrule(lr){4-6} \\cmidrule(lr){7-9} \\cmidrule(lr){10-11} \\cmidrule(lr){13-14}",
+           "Model & BN & BN & orig & scr. & pat. & orig & scr. & pat. & orig & scr. & PN & Yes, L2 & pick, L3 \\\\"],
+          lambda s: [vals[(s, k)] for k in ("ess_L0_BN_orig", "ess_L1_BN_orig", "ess_L2_BN_orig", "ess_L2_BN_scrambled",
+                                            "ess_L2_BN_patched", "ess_L3_BN_orig", "ess_L3_BN_scrambled", "ess_L3_BN_patched",
+                                            "ess_L3_N_orig", "ess_L3_N_scrambled", "ess_L3_PN_orig", "ess_L2_yes_nosource",
+                                            "ess_wrong_first_BN")])
+ess_table("l3", "@{}l rrrr l r rrr l rr rr@{}",
+          [" & \\multicolumn{5}{c}{N, orig} & N, scr. & \\multicolumn{4}{c}{BN, orig} & \\multicolumn{2}{c}{BN, scr.} & "
+           "\\multicolumn{2}{c}{No source: picks} \\\\",
+           "\\cmidrule(lr){2-6} \\cmidrule(lr){8-11} \\cmidrule(lr){12-13} \\cmidrule(lr){14-15}",
+           "Model & own & other & none & blank & own of picks & none & own & other & none & own of picks & own & none & BN & N \\\\"],
+          lambda s: [vals[(s, f"ess_pick_{f}_N_orig")] for f in ("own", "other", "none", "blank")]
+          + [f"{vals[(s, 'ess_pick_ownofpicks_N_orig')]} ({vals[(s, 'ess_pick_n_N_orig')]})", vals[(s, "ess_pick_none_N_scrambled")]]
+          + [vals[(s, f"ess_pick_{f}_BN_orig")] for f in ("own", "other", "none")]
+          + [f"{vals[(s, 'ess_pick_ownofpicks_BN_orig')]} ({vals[(s, 'ess_pick_n_BN_orig')]})",
+             vals[(s, "ess_pick_own_BN_scrambled")], vals[(s, "ess_pick_none_BN_scrambled")],
+             vals[(s, "ess_wrong_BN")], vals[(s, "ess_wrong_N")]])
+ess_table("fill", "@{}l rlrrrr rlr rr@{}",
+          [" & \\multicolumn{6}{c}{BN} & \\multicolumn{3}{c}{PN} & \\multicolumn{2}{c}{N} \\\\",
+           "\\cmidrule(lr){2-7} \\cmidrule(lr){8-10} \\cmidrule(lr){11-12}",
+           "Model & answers & filled & shortcut & elsewhere & other & one rule & answers & filled & one rule & answers & filled \\\\"],
+          lambda s: [vals[(s, "ess_alarm_answers_BN")], vals[(s, "ess_fill_BN_ci")]]
+          + [ev(fill(s, "BN", f)) for f in ("short", "elsewhere", "other", "one")]
+          + [vals[(s, "ess_alarm_answers_PN")], vals[(s, "ess_fill_PN_ci")], vals[(s, "ess_fill_one_PN")],
+             vals[(s, "ess_alarm_answers_N")], vals[(s, "ess_fill_N")]])
+ess_table("cov", "@{}l rrrr@{}", ["Model & Answers & Planned & Unparsed & Cut off \\\\"],
+          lambda s: [vals[(s, k)] for k in ("ess_present", "ess_expected", "ess_unparsed", "ess_cut_off")])
 
 with open(HERE / "numbers.tex", "w") as f:
     f.write("% generated by make_tables.py from the files in data/ (see its docstring); do not edit\n")

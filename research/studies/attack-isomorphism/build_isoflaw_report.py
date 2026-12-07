@@ -7,6 +7,7 @@ files, so the report cannot drift from the paper. The text lives in isoflaw_repo
   {{ROWS:name}}        the body rows of paper/tables/<name>.tex as HTML
   {{CHART:ksd}}        Know / Say / warn per model on business wording
   {{CHART:forest}}     H1, H2, H3 per model with 95% intervals
+  {{CHART:alarm}}      false alarms on dangling and patched rules per model
 
   python3 build_isoflaw_report.py        # -> IsoFlaw-研究汇报.html
 """
@@ -37,12 +38,13 @@ def tex(t: str) -> str:
     t = t.strip().replace("\\v{C}", "Č").replace("\\&", "\x00").replace("\\_", "_").replace("\\%", "%").replace("~", " ")
     t = html.escape(t, quote=False).replace("\x00", "&amp;")
     t = t.replace("$-$", "−").replace("$&lt;$", "&lt;").replace("$\\geq$", "≥").replace("$|S|$", "状态").replace("$|R|$", "规则")
-    t = t.replace("$^\\dagger$", "†").replace("$^a$", "<sup>a</sup>").replace(".\\ ", ". ")
+    t = t.replace("$^\\dagger$", "†").replace("$^\\ddagger$", "‡").replace("$^a$", "<sup>a</sup>").replace(".\\ ", ". ")
     for _ in range(3):
         t = re.sub(r"\\textbf\{([^{}]*)\}", r"<b>\1</b>", t)
         t = re.sub(r"\\textit\{([^{}]*)\}", r"<i>\1</i>", t)
         t = re.sub(r"\\texttt\{([^{}]*)\}", r"<code>\1</code>", t)
     t = "–" if t == "--" else t.replace("--", "–")
+    t = re.sub(r"(\d) to ([+−\d])", r"\1 到 \2", t)
     assert "\\" not in t and "$" not in t, t
     return t
 
@@ -165,6 +167,32 @@ def chart_ksd() -> str:
     return "\n".join(out)
 
 
+def chart_alarm() -> str:
+    """False alarms on the witness question: dangling BN, dangling N and patched BN, one row per model, 0-100 axis"""
+    pending = NUMS[("ess", "pending")]
+    out = ['<div class="dp" role="img" aria-label="每个模型在悬空版和修好版上给出走不通的路径的题目比例，数值见下表">']
+    out.append('<div class="dp-row dp-head"><div></div><div class="dp-key"><span><i class="m s"></i>悬空版，业务名字</span>'
+               '<span><i class="m k"></i>悬空版，编号</span><span><i class="m d"></i>修好版，业务名字</span></div>'
+               '<div class="dp-val"><span>悬空<br>业务</span><span>悬空<br>编号</span><span>修好<br>业务</span></div></div>')
+    for title, ms in GROUPS:
+        out.append(f'<div class="dp-grp">{title}</div>')
+        for s in ms:
+            b, n, p = (num(s, x) for x in ("ess_alarm_BN", "ess_alarm_N", "ess_alarm_pat_BN"))
+            lo, hi = min(b, n, p), max(b, n, p)
+            nm = NAME[s] + ("<sup>‡</sup>" if NAME[s] in pending else "")
+            out.append(
+                f'<div class="dp-row"><div class="dp-lab">{nm}</div><div class="dp-plot"><div class="dp-in">'
+                f'<i class="rng" style="left:{lo:.0f}%;width:{hi - lo:.0f}%"></i>'
+                f'<i class="m d" style="left:{p:.0f}%" data-tip="{NAME[s]} · 修好版，业务名字 {p:.0f}%"></i>'
+                f'<i class="m k" style="left:{n:.0f}%" data-tip="{NAME[s]} · 悬空版，编号 {n:.0f}%"></i>'
+                f'<i class="m s" style="left:{b:.0f}%" data-tip="{NAME[s]} · 悬空版，业务名字 {b:.0f}%"></i>'
+                f'</div></div><div class="dp-val"><span>{b:.0f}</span><span>{n:.0f}</span><span>{p:.0f}</span></div></div>')
+    out.append('<div class="dp-row dp-axis"><div></div><div class="dp-plot"><div class="dp-in">' +
+               "".join(f'<span style="left:{x}%">{x}%</span>' for x in (0, 25, 50, 75, 100)) +
+               "</div></div><div></div></div></div>")
+    return "\n".join(out)
+
+
 def chart_forest() -> str:
     """H1, H2, H3 per model: mean and 95% interval over items, one common scale"""
     LO, HI = -40, 100
@@ -195,7 +223,8 @@ def chart_forest() -> str:
 def build() -> str:
     t = (HERE / "isoflaw_report_template.html").read_text()
     t = t.replace("{{CHART:ksd}}", chart_ksd()).replace("{{CHART:forest}}", chart_forest())
-    t = re.sub(r"\{\{ROWS:([a-z_]+)(?::([\d,]+))?\}\}",
+    t = t.replace("{{CHART:alarm}}", chart_alarm())
+    t = re.sub(r"\{\{ROWS:([a-z0-9_]+)(?::([\d,]+))?\}\}",
                lambda m: rows_html(m.group(1), tuple(int(x) for x in (m.group(2) or "0").split(","))), t)
     t = re.sub(r"\{\{([^{}@]+)@([^{}@]+)\}\}", lambda m: V(m.group(1), m.group(2)), t)
     assert "{{" not in t, t[t.index("{{"):t.index("{{") + 80]

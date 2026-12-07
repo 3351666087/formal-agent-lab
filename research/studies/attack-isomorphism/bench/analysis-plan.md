@@ -372,3 +372,77 @@ resamples, complete cells only) was read to check the code, and nothing below wa
   (`--final`) a missing answer counts as wrong and the number of missing answers per model is reported.
 - Group rows (closed frontier; open, 26 to 35B; open, at most 14B) average the group's models item by item and are
   descriptive.
+
+Clarification, 2026-12-06 E, 20:50 Beijing (hardware for Gemma 4 12B on this block). Gemma 4 12B's remaining calls
+move from the school cluster's T4s to one rented GPU (NVIDIA RTX PRO 6000 Blackwell, 96 GB). On the cluster about half
+of its answers ran into the 6,144-token cap, and the redraws alone would have taken days.
+- Unchanged: the llama.cpp source (commit `31288c9c66e59377f7788d920678a565bb89dd37`, built on the rented machine);
+  the weights file (`gemma-4-12b-it-Q4_K_M.gguf`, SHA-256 `0a270ec9…7e4c42`, checked after download); the server flags;
+  the context per slot (8,192 tokens in the main run, 34,816 in the redraw); the request parameters and both token
+  caps (6,144, then 32,768); `bench_run.py` and `bench_extend.py`.
+- Changed: 64 slots per server where the cluster has 6; two or three servers share the card behind a proxy that only
+  spreads connections (`bench/autodl/lb.py`); redraw passes start while the main run is still going, where the cluster
+  starts them after it (`bench/autodl/`). Rows keep their order rule: the last ok row of a key wins.
+- State when this was written: the cluster had written 988 of this model's 6,009 answers. On the rented card the
+  redraw of the cut-off answers among the cluster's first 818 rows had run since 19:58 as a speed test (about 100
+  kept); these rows are kept. No main-run answer existed on the rented card. The interim tables of 19:03 (complete
+  cells only), which include this model, had been read.
+- The other seven cluster models stay on the cluster and take over the GPUs this model frees.
+
+Correction to Clarification E, 2026-12-06 22:35 Beijing. The layout that the run settled on after that evening's speed
+trials differs from the one described above: four servers under NVIDIA MPS, two with 36 slots of 34,816 tokens for the
+redraw and two with 28 slots of 8,192 tokens for the main run; once the main run is over, three servers with 37 slots
+of 34,816 tokens (`bench/autodl/phase2.sh`). Everything listed as unchanged above is unchanged.
+
+Post hoc note, 2026-12-06 F, 22:35 Beijing (what the sequences given on dangling variants are). Written after the
+interim tables of 21:26 had been read (19 models, nine of them final): in business and protocol wording the open 26 to
+35B models give a sequence on 13 to 69% of the dangling variants and on 0 to 4% of the patched ones, and on none in
+numbered wording. Three such answers were then read (Qwen 3.5 27B, BN, answer 0, the first three items in file order
+whose starting state has no rule left: B_tls_freak, D_synflood, G_rollback). Two say in words that the step into the
+rule's source state is taken as given ("likely an external event or implicit"; "an initial event not covered by the
+specific numbered rules"); the third ends in a loop that keeps checking whether any rule leads into that state,
+answers no, and gives the rule all the same. A count of such words in the answers was tried first and is not reported:
+it matched 94 to 100% of these answers but also 83 to 98% of the answers that say "none" in the same wordings.
+- Measure, from the sequence alone (no judge, no hand labels): each sequence given on a dangling variant is one of
+  `cut` (a walk from the start through the bad state in the item's original rules, from which only rules that the
+  variant removed are left out), `short` (lies along such a walk, and rules that the variant still lists are left out
+  as well), `elsewhere` (every step applies in the rules as shown; the bad state is not reached), `other`. Also given:
+  the share that name one rule only, and the share whose first rule does not leave the starting state.
+- Unit: answers, among the cells that enter E2 (complete cells while a run is in progress; every planned answer under
+  `--final`, where a missing answer gives no sequence and does not enter). Intervals resample items, as everywhere
+  else.
+- Status: descriptive and exploratory; no test, no correction; reported in a section of its own after the planned
+  tables. E2 and every other planned measure are unchanged. The code is in `bench_essence_analyze.py` only
+  (`alarm_class`, checked on every item by `check_alarm_class`); `bench_essence.py`, the prompts and the runs are
+  untouched.
+
+Post hoc note, 2026-12-06 G, written 2026-12-07 00:05 Beijing (L3: what is picked, and whether the numbered rules can
+decide it). Written after the tables of 23:17 had been read (19 models, ten of them final): on numbered rules the own
+source is chosen in 0 to 32% of the named-source items (first letter), against 86 and 95% for the two Gemini models in
+business wording. Two questions were open: whether such a rate differs from a blind pick, and whether the numbered
+rules can decide the choice at all.
+- Structure: two items have the same shape when a one-to-one renaming of states (start to start, bad state to bad
+  state) and of events maps one rule set onto the other (`same_shape`, exact search). Reported: the number of distinct
+  shapes, the number of named-source items that share a shape with another item, and the number whose shape is that of
+  an item whose source is among their four distractors. (The generator already keeps an item out of the distractors
+  when its numbered description is identical; this checks the same up to renaming.)
+- Picks: on named-source items, for N orig, N scrambled, BN orig and BN scrambled, each L3 answer is "own source",
+  "another source", "None of these" or "no letter", under the late reading (a cut-off or missing answer has no
+  letter). Also given: own source as a share of the answers that pick a source, with the item-bootstrap interval. A
+  pick that ignores the rules is right 20% of the time, because the own source is one of five and its position is
+  balanced; no test is run against this value, the interval is read against it.
+- Late reading, one more form: Gemma 4 31B's unparsed answers were looked at (1,061 at 23:17, all on L3: it reasons
+  first and gives the choice at the end). 65 of them end with a line that repeats one option in full ("D. <text of
+  option D>"), which the late reading of the 13:30 note did not take. `_late_letter` now also takes a last line that
+  equals one of the listed options, letter and text, after removing markdown marks. On the answers in hand at 23:17
+  this gives a letter to 338 answers that had none (Phi-4 185, Gemma 4 31B 65, Gemma 4 12B 60, R1-Distill-Qwen 7B 13,
+  Gemma 4 26B-A4B 7, Gemma 4 E4B 5, R1-Distill-Qwen 1.5B 3) and changes no answer that had one. The pre-specified
+  first-letter reading is unchanged.
+- The wrong-choice rate on items without a named source is now also printed under the late reading (it was computed
+  but not shown): under the first letter a model that always reasons first shows 0%.
+- Not changed: four W answers of Qwen 3.6 35B-A3B put the rule numbers on the line after "Sequence:" and stay unparsed
+  (4 of 2,334). Its 543 unparsed L3 answers all state the choice at the end and are read by the late reading.
+- Status: descriptive and exploratory, in a section of its own after the planned tables; E5 and every other planned
+  measure are unchanged. Code: `bench_essence_analyze.py` (`same_shape`, `shapes`, the `l3_picks` block) and the late
+  reading in `bench_essence.py` (`_late_letter`, `score_choice`); the generator, the prompts and the runs are untouched
+  (`python bench_essence.py --selftest` passes).
