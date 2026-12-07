@@ -285,8 +285,11 @@ def probe(env, subject, levels, text, n_per_level=None):
 def main() -> int:
     global OUT
     block = os.environ.get("ISOFLAW_BLOCK", "")
+    part = os.environ.get("ISOFLAW_PART", "") if block == "essence" else ""
     if block == "essence":  # the essence block (bench_essence.py): its own cells, prompts file and results file
-        from bench_essence import cells, prompt
+        import bench_essence as E
+        # ISOFLAW_PART=s or s+: the supplement of 2026-12-07 instead (bench_essence.cells_s), into the same result files
+        cells, prompt = ((lambda: E.cells_s(part)) if part else E.cells), E.prompt
         OUT = HERE / "bench" / "essence" / "results.jsonl"
         OUT.parent.mkdir(parents=True, exist_ok=True)
     else:
@@ -298,6 +301,7 @@ def main() -> int:
     ap.add_argument("--limit", type=int, default=0, help="debug: first N missing jobs per subject")
     ap.add_argument("--workers", type=int, default=0, help="override workers for every subject")
     ap.add_argument("--out", default=None, help="results file (default bench/results.jsonl)")
+    ap.add_argument("--rep", type=int, default=None, help="only this answer number (to send every cell's answer 0 first)")
     ap.add_argument("--probe")
     ap.add_argument("--levels", nargs="+", type=int, default=[2, 4, 8])
     a = ap.parse_args()
@@ -316,11 +320,13 @@ def main() -> int:
     cs = [c for c in cells() if not a.items or c[0] in a.items]
     prompts = {c: prompt(c[0], c[1], c[3], c[2]) for c in cs}
     (HERE / "bench").mkdir(exist_ok=True)
-    with open(HERE / "bench" / ("essence/prompts.jsonl" if block == "essence" else "prompts.jsonl"), "w") as f:
+    with open(HERE / "bench" / (f"essence/prompts{'-s' if part else ''}.jsonl" if block == "essence" else "prompts.jsonl"), "w") as f:
         for (i, v, k, t), p in prompts.items():
             f.write(json.dumps({"item": i, "version": v, "kind": k, "task": t, "prompt_sha": sha(p), "prompt": p}) + "\n")
     out = Path(a.out) if a.out else OUT
     jobs = jobs_for(a.subjects, cs, prompts, out)
+    if a.rep is not None:
+        jobs = {s: [j for j in js if j[-1] == a.rep] for s, js in jobs.items()}
     print(f"cells={len(cs)} reps={REPS} | missing per subject: { {s: len(j) for s, j in jobs.items()} }", flush=True)
     if a.dry:
         return 0

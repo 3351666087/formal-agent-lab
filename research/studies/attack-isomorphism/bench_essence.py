@@ -45,6 +45,12 @@ sys.path.insert(0, str(HERE))
 import bench_items as B  # noqa: E402
 
 SEED = "essence-20261206"
+# Supplement of 2026-12-07 (bench/analysis-plan.md, Amendment 2026-12-07 H). The numbered wording (N) differs from the
+# business wording (BN) in two things at once: the names, and the form of the requirement (N: the process must never
+# reach a state; BN: a sentence about the business). Wording BS shows BN's rules word for word and states the
+# requirement in N's form, with the bad state named as the rules name it, so it differs from each of the two in one
+# thing. Its cells are cells_s(); cells() and every prompt of the block are unchanged.
+SUPP = "BS"
 LETTERS = "ABCDE"
 NONE_LETTER = "F"
 
@@ -185,6 +191,8 @@ def reachable(item: str, kind: str) -> bool:
 
 
 def names(item: str, version: str):
+    if version == SUPP:
+        return B.names(item, "BN")
     if version != "N":
         return B.names(item, version)
     so, _, ao = order(item)
@@ -202,8 +210,8 @@ def describe(item: str, version: str, kind: str = "orig") -> str:
 
 
 def requirement(item: str, version: str) -> str:
-    if version == "N":
-        st, _ = names(item, "N")
+    if version in ("N", SUPP):
+        st, _ = names(item, version)
         return f'The process must never reach "{st[B.base(item)[3]]}".'
     return REQ_OVERRIDE.get((version[0], item)) or B.requirement(item, version)
 
@@ -279,6 +287,15 @@ def cells() -> list[tuple[str, str, str, str]]:
         rest += [(i, "BN", k, "L3") for k in ("scrambled", "patched") if b] + [(i, "N", "scrambled", "L3")]
         rest += [(i, "PN", "orig", "L3")] if p else []
     return first + rest
+
+
+@lru_cache(maxsize=None)
+def cells_s(part: str = "s") -> list[tuple[str, str, str, str]]:
+    """The supplement's cells, all task W in wording BS. "s": the two negatives (patched, dangling) of every item that
+    has a business wording. "s+": those, then orig as a positive control."""
+    b = [i for i in items() if B.has_b(i)]
+    core = [(i, SUPP, k, "W") for i in b for k in ("patched", "dangling") if structure(i, k) is not None]
+    return core + ([(i, SUPP, "orig", "W") for i in b] if part == "s+" else [])
 
 
 # ------------------------------------------------------------------------------------------------ scoring
@@ -417,9 +434,10 @@ def score(row: dict) -> dict:
     return score_name(i, v, k, t, text)
 
 
-def load_rows(paths):
-    """Last ok row per (subject, item, version, kind, task, rep) whose prompt is the current one."""
-    cur = {c: B_sha(prompt(c[0], c[1], c[3], c[2])) for c in cells()}
+def load_rows(paths, cs=None):
+    """Last ok row per (subject, item, version, kind, task, rep) whose prompt is the current one. The block's cells
+    unless `cs` gives others (the supplement's)."""
+    cur = {c: B_sha(prompt(c[0], c[1], c[3], c[2])) for c in (cs or cells())}
     rows = {}
     for p in paths:
         for line in open(p):
@@ -513,6 +531,25 @@ def selftest() -> int:
                 if score_choice(i, ans)["correct"] != want:
                     bad += 1
                     print("L3 FAIL", i, repr(ans), score_choice(i, ans))
+    # the supplement: BN's rules word for word, N's form of requirement, the bad state named as the rules name it
+    ns = Counter()
+    for (i, v, k, t) in cells_s("s+"):
+        text, bn = prompt(i, v, t, k), prompt(i, "BN", t, k)
+        cut = "\n\nWe have one requirement for these rules: "
+        bad_name = B.names(i, "BN")[0][B.base(i)[3]]
+        req = text.split(cut)[1].split("\n\n")[0]
+        if text.split(cut)[0] != bn.split(cut)[0] or text.split(cut)[1].split("\n\n", 1)[1] != bn.split(cut)[1].split("\n\n", 1)[1]:
+            bad += 1
+            print("S FAIL: rules or question differ from BN", i, k)
+        if req != f'The process must never reach "{bad_name}".' or f'"{bad_name}"' not in text.split(cut)[0]:
+            bad += 1
+            print("S FAIL: requirement", i, k, repr(req))
+        if reachable(i, k) != (k == "orig") or score_w(i, k, "Sequence: none")["correct"] != (k != "orig"):
+            bad += 1
+            print("S FAIL: gold", i, k)
+        ns[k] += 1
+    assert not set(cells_s("s+")) & set(cells()) and cells_s("s") == cells_s("s+")[:len(cells_s("s"))]
+    print("supplement cells (BS, W):", dict(ns), "| core", len(cells_s("s")), "| with the positive control", len(cells_s("s+")))
     hard = Counter((k, structure(i, k) is not None) for i in items() for k in ("dangling", "decoy"))
     hard["dangling, start has no rule"] = sum(structure(i, "dangling") is not None and stuck(i, "dangling") for i in items())
     pos = Counter(options(i)[1] for i in items())

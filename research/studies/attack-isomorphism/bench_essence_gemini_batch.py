@@ -65,7 +65,9 @@ END = tuple(p + x for p in ("JOB_STATE_", "BATCH_STATE_") for x in ("SUCCEEDED",
 GAP = 120
 
 CELLS = E.cells()
-PROMPT = {c: E.prompt(c[0], c[1], c[3], c[2]) for c in CELLS}
+SUPP = E.cells_s("s")  # the supplement of 2026-12-07 (--supplement): W on wording BS, patched and dangling
+SUPP_CONTROL = E.cells_s("s+")  # with --control: those, then W on BS orig, the supplement's positive control
+PROMPT = {c: E.prompt(c[0], c[1], c[3], c[2]) for c in CELLS + SUPP_CONTROL}
 SHA = {c: BR.sha(p) for c, p in PROMPT.items()}
 
 
@@ -297,7 +299,8 @@ def watch(env, send=False, chunk=400, budget=0.0, pool=None, wave=0, tries=0):
     import httpx
 
     def more():
-        sent, why = submit_all(env, chunk, pool, budget_now(budget), wave, tries)
+        # a negative budget means no cap at all (the budget file is not read)
+        sent, why = submit_all(env, chunk, pool, 0.0 if budget < 0 else budget_now(budget), wave, tries)
         print(time.strftime("%H:%M:%S"), f"sent {sent} calls;", why or "nothing else is missing",
               f"| collected jobs cost ~${spent():.2f}", flush=True)
         return sent
@@ -380,6 +383,12 @@ def main() -> int:
     ap.add_argument("--submit-all", action="store_true", help="every missing call of both models")
     ap.add_argument("--core", action="store_true", help="with --submit-all: the core cells only")
     ap.add_argument("--plan-s", action="store_true", help="the reduced plan (module docstring)")
+    ap.add_argument("--supplement", action="store_true",
+                    help="the BS supplement (analysis-plan.md, Amendment 2026-12-07 H): every cell's answer 0 for both "
+                         "models, collected and re-sent up to --tries times, then answer 1, then answer 2; no budget")
+    ap.add_argument("--control", action="store_true",
+                    help="with --supplement: the positive control as well (W on BS orig; asked for by the rule of "
+                         "Amendment H and approved by the user on 2026-12-07)")
     ap.add_argument("--watch", action="store_true")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--dry", action="store_true", help="print how many calls are missing and what they should cost, and stop")
@@ -391,6 +400,20 @@ def main() -> int:
     a = ap.parse_args()
     if a.report:
         return report()
+    if a.supplement:
+        rounds = [[(*c, rep) for c in (SUPP_CONTROL if a.control else SUPP)] for rep in range(BR.REPS)]
+        if a.dry:
+            unit = unit_costs()
+            for rep, pool in enumerate(rounds):
+                miss = {s: missing(s, pool, a.tries) for s in SUBJECTS}
+                print(f"answer {rep}: {len(pool)} calls per model | missing:", {s: len(m) for s, m in miss.items()},
+                      "| expected cost at the block's mean W cost:", {s: round(estimate(s, m, unit), 2) for s, m in miss.items()})
+            return 0
+        env = load_env()
+        for rep, pool in enumerate(rounds):
+            print(time.strftime("%H:%M:%S"), f"supplement: answer {rep}", flush=True)
+            watch(env, True, a.chunk, -1.0, pool, 0, a.tries)
+        return 0
     pool = None
     if a.sample_step:
         pool = [(*c, 0) for c in CELLS[::a.sample_step]]

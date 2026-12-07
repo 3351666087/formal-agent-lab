@@ -106,3 +106,15 @@
 - 240 条人工标注还没做，正文写的是 "under way"。完成后要更新 5.7、附录 D 和偏离第 7 条。
 - RollJam、KNOB、N46 的 BN 文本是否重写，由你决定。
 - 现在的 PDF 用 Tectonic（XeTeX）编译。在 Overleaf 上用 pdfLaTeX 也能直接编译，页数可能略有差别；pdfLaTeX 配 microtype 通常更短。
+
+## 6. 2026-12-07：全部运行结束后的更新
+
+- 数据：结构与识别部分 19 个模型全部为最终结果，表里的 ‡ 标记和 "Answers still being redrawn" 一段已删除；`make_tables.py` 现在断言没有未完成的模型。
+- 新增 BS 补充实验（业务名称 + 数字版的要求句式）：
+  - 正文 4 节的 "Limits of the comparison across wordings" 一段换成 "Names and the form of the requirement"，只留合并结果和事先规定的读法；逐模型结果、对照和序列分类在附录 D 的 "The BS supplement" 段和新表 `tables/essence_bs.tex`。
+  - 引言第一条结果加一句；Discussion 第一段、Limitations 的 Wordings 段按补充实验的结果改写。摘要未改（加一句会超页）。
+  - 附录写明：BS 是读过中期结果以后设计的，读法在有任何 BS 回答之前定下；付费模型的对照是按事先写下的规则触发的。
+- 小模型段：Gemma 4 12B 的零误报现在是最终结果，原来 "反映了被截断的回答" 的说法已删除，改为陈述它的误报率。
+- 附录 C：写明重抽的规模（进入重抽、被替换的回答数），以及因为重抽过程重启而超过 8 次抽取的回答数；偏离事项加了第 4、5 条。
+- 新加的句子按 academic-humanizer 的规则检查过：没有破折号，没有超出证据的动词，数字全部来自 `numbers.tex`。
+- 页数：正文仍是 8 页，Conclusion 在第 8 页结束。

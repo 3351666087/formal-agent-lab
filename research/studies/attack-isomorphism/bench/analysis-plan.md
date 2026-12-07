@@ -446,3 +446,243 @@ rules can decide the choice at all.
   measure are unchanged. Code: `bench_essence_analyze.py` (`same_shape`, `shapes`, the `l3_picks` block) and the late
   reading in `bench_essence.py` (`_late_letter`, `score_choice`); the generator, the prompts and the runs are untouched
   (`python bench_essence.py --selftest` passes).
+
+Amendment, 2026-12-07 H, 11:55 Beijing (supplement: the business wording with the numbered wording's form of
+requirement). Written before any answer in the new wording exists.
+- Why. E2 compares the dangling variants with the patched ones inside one wording. Across wordings the block leaves
+  two things tied together: the numbered wording (N) differs from the business wording (BN) in the names and also in
+  the form of the requirement (N: `The process must never reach "S7".`; BN: a sentence about the business, such as
+  "A document may be filed only after both departments have approved and co-signed it."). The sequences given on
+  dangling variants in BN and not in N (note F) can come from either.
+- What was known. Every interim table up to 2026-12-07 11:00 had been read (19 models; three small models were still
+  being redrawn), including the pattern of note F. The supplement is designed after those results; the paper says so.
+- Wording BS. The rules are BN's, word for word (same states, same order, same rule numbers). The requirement is N's
+  sentence with the bad state named as the rules name it: `The process must never reach "<that name>".` The question
+  is W, unchanged. Code: `bench_essence.py` (`SUPP`, `names`, `requirement`, `cells_s`); the self-test checks that
+  the rules and the question are BN's and that the requirement names the bad state as listed. The block's 2,003 cells
+  and their prompts are unchanged (all 2,003 prompt hashes compared before and after the change).
+- Cells. W on BS, patched and dangling, for every item with a business wording: 69 + 67 = 136 cells, 3 answers each,
+  408 answers per model, all 19 models. Positive control: W on BS orig (69 cells, 3 answers). It runs now on the
+  models whose calls are not billed per call (Gemma 4 31B and 26B-A4B on the Gemini API, R1-Distill-Qwen 1.5B, the
+  school cluster's models, Gemma 4 12B on the rented card). On the eight paid models it runs only if the core result
+  calls for it (below) and the user approves its cost.
+- Channels and parameters: those of the block for every model (Gemini: AI Studio Batch API, 32,768 tokens, a call
+  cut off with no text is sent three times in all at most; Bailian as before; the cluster models with the same
+  servers, caps and redraw rule; Gemma 4 12B on the rented card as in Clarification E).
+- Money. No spending cap is set this time (user, 2026-12-07: "这次不用自己设置什么截止，用到超余额好了"). Balances
+  before sending: Gemini API USD 9.09 (the user's reading), Alibaba Cloud CNY 50.15 (queried 11:50). Expected, from the
+  block's own W answers on patched and dangling variants: USD 4.5 to 9.7 and CNY 17.5 to 50.0, the lower figure at
+  the cost of the N cells and the higher at the cost of the BN cells. Because the balances may not cover the higher
+  figure, the paid calls go out answer by answer: answer 0 of every core cell, then answer 1, then answer 2 (the two
+  Gemini models in step; the five open Qwen models in one run and Qwen 4 Max in another). If a provider refuses calls
+  for lack of balance, sending stops there and the paper says which answers do not exist.
+- Scoring: `score_w`, unchanged. As in Clarification D, a false alarm is an answer that gives a sequence; an answer
+  cut off by the cap gives none and is not right.
+- Measures, on the 67 items that have a dangling variant in business wording, per model and for the three groups
+  (closed frontier; open, 26 to 35B; open, at most 14B; models averaged item by item):
+  - the share of answers that give a sequence on BS dangling and on BS patched, and their difference (E2 in BS);
+  - the same shares in BN and in N, from the block's answers on the same items.
+  - Primary contrast, one, for the open 26 to 35B group: d(BS) - d(BN) and d(BS) - d(N), where d is the share of
+    answers that give a sequence on dangling variants; 95% intervals resample items, as everywhere else. Reading,
+    fixed now: if the interval of d(BS) - d(BN) excludes 0 and that of d(BS) - d(N) includes 0, the sequences follow
+    the form of the requirement; if the interval of d(BS) - d(N) excludes 0 and that of d(BS) - d(BN) includes 0,
+    they follow the names; if both exclude 0, both contribute, and (d(BS) - d(N)) / (d(BN) - d(N)) is reported with
+    its interval; if both include 0, the supplement does not separate the two.
+  - Per-model rows and the other two groups are descriptive. No correction: there is one primary contrast.
+  - The sequence classes of note F are given for BS dangling as well (descriptive).
+  - Positive control: the share of BS orig answers with a valid witness, beside the same share in BN and in N. The
+    paid models' positive control is asked for if the open 26 to 35B group's d(BS) is below half of its d(BN).
+- Incomplete data. Answer-level shares use complete answer rounds only: a model whose answer 2 is incomplete is
+  analysed on answers 0 and 1, and the table says so; a model with no complete round is listed as not run. BN and N
+  use all three answers.
+
+Clarification to Amendment H, 2026-12-07 12:05 Beijing (what a complete round is; how a cut-off answer is read).
+Written while the supplement's first answers were arriving and before any of them was scored or read.
+- A round (one answer number of one model) is incomplete when its sending stopped because the provider refused calls
+  for lack of balance, or when the model's run is still going at the time of an analysis. Which rounds stopped for
+  lack of balance is taken from the run logs and given to the analysis (`--partial`). An incomplete round is left
+  out. While a model's run is still going, a round enters only when every one of its 136 calls has an answer.
+- In every other round a call with no answer (on Gemini: cut off with no text on each of its three tries; elsewhere:
+  failed on every try) counts as an answer that gives no sequence and is not right, as a missing answer does under
+  `--final` in the block. Their number is reported per model.
+- Correction of one sentence above: a cut-off answer is read as the block's code reads it. It is not right; if the
+  text that exists has a `Sequence:` line with rule numbers, it gives a sequence. "Gives none" was wrong as a general
+  statement.
+- The measures are computed per item (the share of the item's answers that give a sequence) and averaged over items,
+  which equals the share of answers when every item has the same number of answers, as it has within complete
+  rounds. Group rows average the group's models item by item. Code: `bench_essence_supplement.py`.
+
+**Note to Amendment H, 2026-12-07 12:30 Beijing (where seven small models' supplement answers are drawn).** The
+supplement's answers of Llama 3.1 8B, Gemma 4 E4B, Ministral 3 8B, OLMo 3 7B, R1-Distill-Qwen 7B, Phi-4 and Granite
+4.2 8B are drawn on a second rented card (RTX PRO 6000, 96 GB, the type that drew Gemma 4 12B's answers) and not on
+the school cluster, which is busy with the block's redraws until about midnight. Written before any of these answers
+existed. Nothing in the procedure changes: the cluster's llama.cpp build, the same weights files (SHA-256 compared with
+the cluster's files before a model starts), the cluster's server flags and tokens of context per slot for the main
+run and for the redraw, `bench_run.py` and `bench_extend.py` unchanged, the 6,144-token cap (14,000 for
+R1-Distill-Qwen 7B), at most three redraw passes. Only the number of slots per server differs, and three servers
+share the card behind a least-connections proxy, as for Gemma 4 12B. The models run one after another
+(`bench/autodl/supp_all.sh`, `supp_model.sh`, `supp_serve.sh`), each with the positive control (`ISOFLAW_PART=s+`).
+The cluster's own supplement job stays queued; rows drawn on the card are added to the cluster's files before it
+starts, so it draws only what the card did not finish.
+
+**Note, 2026-12-07 13:15 Beijing (Granite 4.2 8B's block redraw shared with a rented card; the cluster's supplement
+job withdrawn).** Granite 4.2 8B has 700 cut-off block answers left to redraw on the school cluster, about seven
+hours at the cluster's rate. From about 14:30, when its own run is over, the first rented card (the one that drew
+Gemma 4 12B's answers) redraws part of them. Written before any of these answers was redrawn on a card.
+- Which answers go to the card is decided by position only: they are taken from the end of the cluster's queue (the
+  order of `bench_extend.todo`, the order in which the answers stand in the results file). The cluster's running pass
+  works on from the head of the queue. No result enters the choice.
+- Nothing in the procedure changes: `bench_extend.py` unchanged, the same rejection rule (a draw is kept only if it
+  runs past 6,144 tokens), at most eight draws per answer, 31,232 tokens at most per draw, 32,768 tokens of context
+  per slot, the cluster's llama.cpp build, weights file (SHA-256 compared) and server flags. Only the number of slots
+  per server differs, and three servers share the card behind the least-connections proxy.
+- `bench/autodl/cluster_slice.py` writes the rows handed over to a file for the card and marks them in the cluster's
+  `bench/extend-log.jsonl` (lines with `"moved"`), so that no later pass on the cluster draws them. The card redraws
+  them in a folder of its own (`bench/autodl/redraw_block.sh`, `block_all.sh`). `bench/autodl/cluster_merge.py` then
+  appends the card's redrawn rows and log lines to the cluster's files, which are complete again after that.
+- The cluster's running pass has the rows handed over in its list, so it is ended before it reaches them (once, at
+  most twice); `bench/cluster_run.py` then starts its next pass on what is left. The draws in flight at that moment
+  are lost, and the answers they belonged to start again with up to eight draws, on the cluster or on the card. The
+  number of answers that got more than eight draws in this way is reported from the log. The same happened to the
+  answers in flight at Gemma 4 12B's hand-off (Clarification E).
+- An answer that the cluster settled itself (redrawn, or given up on after eight draws) before a hand-over took
+  effect keeps the cluster's outcome; the card's draw for it is left out.
+- Llama 3.1 8B's and Phi-4's block redraws stay on the cluster. When Granite's pass on the cluster ends, its GPUs go
+  to their waiting servers.
+- Correction of the last sentence of the note of 12:30: the cluster's own supplement job is withdrawn. The seven
+  small models' supplement answers are drawn on rented cards only; the cards' files are copied to the cluster's disk
+  for the record. The two services in namespace `llm` come back when the block's run on the cluster ends.
+- Whichever card is free first takes work from the other side under the same procedure: rows from the end of Granite's
+  block queue, or a model from the end of the supplement's list, or part of a model's supplement redraw. What was
+  drawn where is recorded here once the runs are over.
+
+**Note to Amendment H, 2026-12-07 14:05 Beijing (the paid models' positive control is sent).** With all seven models
+of the open 26 to 35B group in (three complete answer rounds each), the group's d(BS) is 7.3% [5.1, 9.6] and its
+d(BN) 38.8% [32.1, 45.6]. d(BS) is below half of d(BN), so the rule of Amendment H asks for the paid models' positive
+control: W on BS orig, 69 cells, 3 answers, 207 calls for each of the eight paid models. The user approved its cost
+at 14:00 ("发送") on this quote, made from the same models' tokens per answer on the block's W orig cells: Bailian
+about CNY 7.2 (5.7 to 8.8) at list price, balance CNY 27.48 (queried 13:57); Gemini about USD 2.5 (2.3 to 2.6) at
+batch price, balance about USD 2.8 by subtraction (9.09 less the supplement's 6.27), so the Gemini calls may stop
+before the third answer round. Written before any of these answers existed.
+- Sent as the supplement was: every cell's answer 0, then answer 1, then answer 2; a provider's refusal for lack of
+  balance ends the sending, and an incomplete round is left out. Channels and parameters are the block's.
+- Code: `bench/router_control.sh`. On Bailian the supplement's command with `ISOFLAW_PART=s+`; the cells that have
+  answers are not sent again. `bench_essence_gemini_batch.py` gets the option `--control`, which adds the same orig
+  cells (`bench_essence.cells_s("s+")`) to the supplement's calls; nothing else in it changes.
+- Reading, as fixed in Amendment H: the share of BS orig answers with a valid witness, beside the same share in BN
+  and in N from the block. It is descriptive: it shows whether the wording BS keeps a model from giving a sequence
+  where there is one to give.
+
+**Note, 2026-12-07 14:55 Beijing (all that is left of Granite 4.2 8B's block redraw goes to the two cards).**
+Measured between 13:20 and 14:47: the cluster redraws Granite at about 335 tokens a second on 11 GPUs and Llama 3.1 8B
+at about 77 on 4 (Llama's kept draws run to the 31,232-token limit, so one takes most of an hour on a T4); a card
+redraws Granite at about 600 to 680. At these rates Llama's redraw would end last by far. So the rest of Granite's
+block queue on the cluster (about 300 answers) is handed to the two cards with `cluster_slice.py ... all --end-pass`,
+by position: the first 110 of the queue to the first card, the others to the second, which takes them up once
+Granite's supplement redraw there is over. Granite's pass on the cluster ends with that, and all 15 GPUs go to
+Llama's and Phi-4's redraws. Nothing else changes; the rules of the note of 13:15 hold (procedure unchanged, the
+draws in flight at the end of the pass are lost and their answers start again, an answer the cluster settled keeps
+the cluster's outcome). Written before the hand-over.
+
+**Note, 2026-12-07 16:10 Beijing (Llama 3.1 8B's pass on the cluster ended and started again, its last 27 answers
+handed to the first card; Phi-4's supplement).** Written after the hand-over of 15:55, which it records.
+- At 15:50 the cluster had 13 servers for Llama's redraw but only 10 of their 26 slots were drawing (86 tokens a
+  second, 77 answers left; 15 settled in the hour before). The pass's requests had been sent while four servers were
+  up and waited in those four servers' queues; a server that comes up later only gets requests sent after that. The
+  two GPUs that Phi-4's redraw freed at 15:37 went to Llama (15 servers), and at 15:55 the pass was ended with
+  `cluster_slice.py llama-3.1-8b 27 c1b --end-pass`: the last 27 answers of the queue, none of which the pass had
+  started, go to the first card (slice sha256 3540ca5a85297fec...), which draws them with `redraw_block.sh` once its
+  Granite answers are done (`bench/autodl/block_next.sh`); the cluster's next pass started on the other 38. After
+  that 21 of 30 slots were drawing, at 294 tokens a second. `cluster_slice.py` now lets a number leave fewer than 60
+  answers at the head of the queue when the pass is ended with it; nothing else in it changed.
+- As in the notes of 13:15 and 14:55: the procedure is unchanged, the draws in flight when the pass ended are lost,
+  and an answer whose draws were under way starts its eight draws again in the next pass. 44 of Llama's answers had
+  between one and seven short draws logged when the pass ended. The number of answers that got more than eight draws
+  is reported from the logs, for every model.
+- No more of Granite's answers go to either card: the first card has 360 in all, the second 185.
+- Phi-4's supplement: on the second card llama-server aborts while it loads Phi-4 (`ggml_backend_sched_split_graph`
+  called from `common_fit_params`, the server's own step that fits arguments that are not set to the card's memory);
+  the first try at 14:10 and three more at 15:52 to 15:54 ended the same way, and no answer was drawn. The other six
+  models load with the same build and flags. One more try follows the card's Granite answers, with that step
+  switched off (`--fit off`, `bench/autodl/phi4_next.sh`): the number of layers on the card and the context size are
+  set on the command line, so the step has nothing to adjust and the answers are drawn as on the cluster. If the
+  server aborts again, Phi-4's supplement is drawn on the cluster, where Phi-4 ran the block, once Llama's redraw
+  there is over.
+
+**Note to Amendment H, 2026-12-07 17:00 Beijing (Phi-4's supplement is drawn on the second card with CUDA operator
+fusion off).** Written before any of Phi-4's supplement answers existed. The try with `--fit off` at 16:55 aborted
+at the same place as the others, now in the server's own start-up and not in its fitting step
+(`llama_context::resolve_fused_ops`, which probes whether the card's backend runs fused operators, then
+`graph_reserve` and `ggml_backend_sched_split_graph`); so the note of 16:10 was wrong about the fitting step being
+the cause. With the environment variable `GGML_CUDA_DISABLE_FUSION=1`, which the build's CUDA backend reads, the
+server loads Phi-4 on the card and answers (tested at 16:59 on the idle card, one slot, one eight-token reply that is
+not an answer of the study). The supplement is therefore drawn there with that variable set and the cluster's flags
+otherwise as fixed in the note of 12:30 (same build, weights file, flags, tokens of context per slot; `--fit` at its
+default). The variable makes the backend run the same operators one by one instead of in fused kernels; the model,
+the sampling parameters and the prompt are unchanged, and what can differ is rounding, as it already can between
+the card and the cluster's GPUs. Phi-4 is the only model drawn with it. Its positive control (W on BS orig beside
+the block's BN and N orig, which were drawn on the cluster) is reported as for every model and shows whether the
+answers drawn this way differ. Code: `bench/autodl/phi4_nofusion.sh`.
+
+**Note to Amendment H, 2026-12-07 17:06 Beijing (correction: Phi-4's supplement is drawn on the cluster).** Written
+before any of Phi-4's supplement answers existed. The note of 17:00 does not hold. The run it describes started on
+the second card at 16:59:31 and stopped at 16:59:45 with no answer drawn: llama-server came up with one slot, which
+is what the test of 16:59 had, and aborted at the same place with two slots, with `GGML_CUDA_DISABLE_FUSION=1` set.
+So the variable is not what lets the server load; the number of slots is, and the card's servers run several slots.
+On the cluster the same build runs Phi-4 with two and with five slots. Phi-4's supplement is therefore drawn on the
+cluster, on the servers that drew its block answers (`phi-4`, five slots of 8,192 tokens; `phi-4-long` for the redraw
+of cut-off answers), with nothing set that the block did not have. No answer of Phi-4's supplement comes from a card.
+- Job: `bench/k8s/runner-essence-s-phi4.yaml`, which is the withdrawn `runner-essence-s.yaml` with the seven other
+  small models skipped (their supplement answers were drawn on the cards) and without the wait for the block's end:
+  at 17:04 twelve of the cluster's GPUs were idle and Llama's last three block answers held the other three. The
+  job puts the staged scripts in place as planned (`supp/bench_essence.py`, `bench_run.py`, `cluster_run.py`; the
+  block's copies are kept in `supp/block/`). The block's runner is still in Llama's last pass; that pass and the
+  runner's check after it use `bench_extend.py`, which is unchanged, and the staged `bench_essence.py` gives the
+  block's prompts unchanged (the cards redrew block answers with it, and every prompt hash matched).
+- The two services in namespace llm come back when Phi-4's supplement is over (`restore-llm-s` in the same file
+  replaces `restore-llm`), not when the block ends, so that the redraw's servers find GPUs.
+- Added 17:12, after the job's servers started and before its first answer: the two Phi-4 servers placed on node
+  iot-w01 abort while loading at the same place as on the card (`ggml-impl.h:330` from
+  `llama_context::resolve_fused_ops`), again and again; the ten on the other three nodes, same GPU model (Tesla T4),
+  same image and arguments, load and serve. So the abort is not a property of the rented card. The supplement's
+  answers come from the servers that load; a server that does not load takes no request.
+
+**Closing note, 2026-12-07 17:40 Beijing (every run of the block and of the supplement is over).** Written after the
+final tables were read. It records what was drawn where, as the notes of 13:15 and 14:55 promised.
+- Block, redraw of cut-off answers. The cluster's runner logged "all local models done" at 17:15:26. Gemma 4 12B:
+  the cluster first, then the first rented card (Clarification E); 3,019 answers entered the redraw, 2,969 replaced,
+  50 kept as cut off. Granite 4.2 8B: the cluster, then the first card (360 answers: 347 replaced, 13 kept) and the
+  second card (185: 184 replaced, 1 kept); 1,336 in all, 1,304 replaced, 32 kept. Llama 3.1 8B: the cluster, the
+  first card (27: 8 replaced, 19 kept) and the cluster's restarted pass (38: 16 replaced, 22 kept); 224 in all, 145
+  replaced, 79 kept. The cards' rows and log lines were appended to the cluster's files with `cluster_merge.py`, and
+  the counts above were checked against the merged files. The cards ran the cluster's weights, llama.cpp build,
+  `bench_extend.py` (unchanged) and settings; every prompt hash matched.
+- Deviation from the rule of eight draws. A pass that ends and starts again counts an answer's draws from one. Of the
+  4,606 block answers that entered the redraw (seven models), 43 received more than eight draws: Llama 3.1 8B 33 (7
+  replaced, 26 kept, at most 15 draws), Gemma 4 12B 9 (3 replaced, 6 kept, at most 16), Granite 4.2 8B 1 (replaced,
+  10 draws). 11 answers were therefore replaced after their eighth draw. In the supplement 549 answers entered the
+  redraw (505 replaced, 44 kept) and none had more than eight draws. The counts come from the runs' logs
+  (`paper/data/essence-redraws.json`); the paper states them in Appendix C and lists the deviation.
+- Supplement. All 19 models have three complete answer rounds. Phi-4 was drawn on the cluster from 17:04:40 to
+  17:23:36: 615 calls, no error, no cut-off answer. The runner logged "all local models done" at 17:25:07, and
+  `restore-llm-s` put the two services in namespace llm back at 17:28:00. The eight paid models' positive control is
+  complete (207 answers each; 17 calls of Qwen 4 Max timed out on the provider's side and were sent again).
+- Spend of the supplement, positive control included: Alibaba Cloud CNY 30.64 (by the change of the balance), Gemini
+  API about USD 8.98 (by usage). The positive control alone: CNY 7.97 and USD 2.71 (quoted: CNY 7.2 and USD 2.5).
+- Final analyses. `bench_essence_analyze.py --final` with all 19 models, 110,607 answers, written 2026-12-07 09:18
+  UTC. `bench_essence_supplement.py --done` with all 19 models, written 09:26 UTC. Primary contrast of Amendment H,
+  open 26 to 35B group, 67 items: d(BS) 7.3% [5.1, 9.6], d(BN) 38.8% [32.1, 45.6], d(N) 0.0%; d(BS) - d(BN) -31.5
+  [-36.9, -26.2]; d(BS) - d(N) +7.3 [+5.1, +9.6]. Both intervals exclude 0, so by the reading fixed in Amendment H
+  both contribute; (d(BS) - d(N)) / (d(BN) - d(N)) is 18.9% [14.6, 23.1]. Positive control of the ten larger models:
+  at least 97.1% of BS orig answers give a valid witness. Closed frontier group: d(BS) 0.0%. Open group of at most
+  14B (descriptive): d(BS) 57.1% [54.1, 60.0], d(BN) 64.8%, d(N) 19.5%, ratio 82.9% [76.6, 89.7]; four of its nine
+  models give a valid witness for 1 to 35% of BS orig answers, so the group's figure is not read as a result.
+- A figure that moved with the redraw: Granite 4.2 8B's gap between dangling and patched variants in BN was +45
+  [+32, +57] in the interim tables and is +79 [+69, +88] in the final ones. Its cut-off answers had counted as giving
+  no sequence.
+- Paper and report: `paper/make_tables.py` now reads `paper/data/supplement-stats.json` and
+  `paper/data/essence-redraws.json`, writes `paper/tables/essence_bs.tex`, and stops if a model is not final. The
+  paper says that the supplement was designed after results had been read. The abstract does not mention it.
+- Machines: both rented cards are released. The second was released on the user's instruction while the last runs
+  were going; the first, idle since 17:10 with all of its files fetched and checked, was released by the user after
+  the runs had ended.

@@ -1,0 +1,77 @@
+# Phi-4's part of the BS supplement on the school cluster (bench/analysis-plan.md, note to Amendment H of 2026-12-07
+# 17:06). It is runner-essence-s.yaml with two changes: the seven other small models are skipped (their supplement
+# answers were drawn on the rented cards), and the runner does not wait for the essence block's own run to end (the
+# block's runner is in Llama 3.1 8B's last pass, which holds three GPUs; the other twelve are idle). The runner keeps
+# the block's copies of the scripts in /models/essence/supp/block, puts the staged scripts in place, starts Phi-4's
+# main servers and runs the supplement's cells, the positive control included (ISOFLAW_PART=s+), then the redraw of
+# cut-off answers. Log: /models/essence/logs/runner-s.log.
+# The second job brings the two services in namespace llm back once Phi-4's supplement is over; it replaces
+# restore-llm (Role and RoleBinding: restore-llm.yaml).
+apiVersion: batch/v1
+kind: Job
+metadata: {name: runner-essence-s, namespace: isoflaw}
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      serviceAccountName: runner
+      restartPolicy: OnFailure
+      containers:
+      - name: runner
+        image: docker.m.daocloud.io/library/python:3.13-slim
+        workingDir: /models/essence
+        command:
+        - sh
+        - -c
+        - >-
+          mkdir -p logs supp/block &&
+          ([ -e supp/block/bench_essence.py ] || cp bench_essence.py bench_run.py bench/cluster_run.py supp/block/) &&
+          cp supp/bench_essence.py supp/bench_run.py . &&
+          cp supp/cluster_run.py bench/cluster_run.py &&
+          python -u bench/cluster_run.py >> logs/runner-s.log 2>&1
+        env:
+        - {name: ISOFLAW_BLOCK, value: essence}
+        - {name: ISOFLAW_PART, value: "s+"}
+        - {name: ISOFLAW_SKIP, value: "gemma-4-12b-it,granite-4.2-8b,llama-3.1-8b,r1-distill-qwen-7b,gemma-4-e4b-it,ministral-3-8b,olmo-3-7b"}
+        - {name: ISOFLAW_START, value: "phi-4=15"}
+        - {name: ISOFLAW_ENV, value: /models/essence/no-secrets.env}
+        resources: {requests: {cpu: "2", memory: 2Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: restore-llm-s, namespace: isoflaw}
+spec:
+  backoffLimit: 50
+  template:
+    spec:
+      serviceAccountName: runner
+      restartPolicy: OnFailure
+      containers:
+      - name: restore
+        image: docker.m.daocloud.io/library/python:3.13-slim
+        command:
+        - python
+        - -u
+        - -c
+        - |
+          import json, ssl, time, urllib.request
+          from pathlib import Path
+          SA = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+          def patch(ns, name, n):
+              req = urllib.request.Request(f"https://kubernetes.default.svc/apis/apps/v1/namespaces/{ns}/deployments/{name}/scale",
+                                           method="PATCH", data=json.dumps({"spec": {"replicas": n}}).encode(),
+                                           headers={"Authorization": "Bearer " + (SA / "token").read_text(),
+                                                    "Content-Type": "application/merge-patch+json"})
+              urllib.request.urlopen(req, context=ssl.create_default_context(cafile=str(SA / "ca.crt")), timeout=30).read()
+          log = Path("/models/essence/logs/runner-s.log")
+          while "all local models done" not in (log.read_text(errors="replace") if log.exists() else ""):
+              time.sleep(300)
+          time.sleep(120)  # let the last model servers release their GPUs
+          patch("llm", "llama-qwen38-27b", 2)
+          patch("llm", "qwen38-vllm", 1)
+          print(time.strftime("%Y-%m-%d %H:%M:%S"), "llm services restored", flush=True)
+        resources: {requests: {cpu: 100m, memory: 64Mi}}
+        volumeMounts: [{name: models, mountPath: /models, readOnly: true}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]

@@ -487,12 +487,13 @@ lines += ["\\bottomrule", "\\end{tabular}"]
 
 # ---------------------------------------------------------------- essence block (bench_essence_analyze.py)
 # data/essence-stats.json is a copy of ../bench/essence/essence-stats.json. Shares are of items (an item counts when at
-# least two of its three answers do) unless a column says "answers". Models outside meta.final still have cut-off
-# answers being redrawn with a longer context; their rows carry a double dagger.
+# least two of its three answers do) unless a column says "answers". A model outside meta.final would still have
+# cut-off answers being redrawn; every run is over, the paper no longer explains a mark for that, so none may be left.
 ES = json.load(open(HERE / "data" / "essence-stats.json"))
 EM, ECOV, SHP = ES["models"], ES["coverage"], ES["meta"]["shapes"]
 assert sorted(EM) == sorted(ORDER), "essence block: model lists differ"
 PENDING = [s for s in ORDER if s not in ES["meta"]["final"]]
+assert not PENDING, PENDING
 ENAME = {s: NAME[s] + ("$^\\ddagger$" if s in PENDING else "") for s in ORDER}
 
 
@@ -741,6 +742,87 @@ ess_table("fill", "@{}l rlrrrr rlr rr@{}",
              vals[(s, "ess_alarm_answers_N")], vals[(s, "ess_fill_N")]])
 ess_table("cov", "@{}l rrrr@{}", ["Model & Answers & Planned & Unparsed & Cut off \\\\"],
           lambda s: [vals[(s, k)] for k in ("ess_present", "ess_expected", "ess_unparsed", "ess_cut_off")])
+
+# ---------------------------------------------------------------- BS supplement (bench_essence_supplement.py)
+# data/supplement-stats.json is a copy of ../bench/essence/supplement-stats.json: W on the business wording with the
+# numbered wording's form of requirement (BS), on patched and dangling rules, and on the original rules as a control.
+# Shares here are of answers, not of items. data/essence-redraws.json counts the redraws of cut-off answers from the
+# runs' logs (per model and part: answers redrawn, kept, given up, answers with more than eight draws).
+BS = json.load(open(HERE / "data" / "supplement-stats.json"))
+BM, BG = BS["models"], BS["groups"]
+assert sorted(BS["done"]) == sorted(ORDER) and not BS["partial"], "supplement: a model is not complete"
+assert all(BM[s]["rounds"] == [0, 1, 2] and BM[s]["no answer in the rounds used"] == 0 for s in ORDER), "supplement: rounds"
+BSCOPE = (("bs_frontier", "Closed frontier"), ("bs_large", "Open, 26-35B"), ("bs_small", "Open, at most 14B"))
+BKEYS = (("BS patched", "pat", False), ("BS dangling", "dang", False), ("E2 BS", "e2", True), ("BN dangling", "bn", False),
+         ("N dangling", "n", False), ("BS - BN", "bs_bn", True), ("BS - N", "bs_n", True))
+put("bs", "n_items", str(BS["items"]))
+put("bs", "n_cells", str(BM[ORDER[0]]["answers"]["0"]))
+put("bs", "per_model", str(sum(BM[ORDER[0]]["answers"].values())))
+put("bs", "n_control", str(3 * BM[ORDER[0]]["control"]["BS orig"]["n"]))
+for scope, g in BSCOPE:
+    for key, lab, sg in BKEYS:
+        put(scope, lab, pct(BG[g][key]["est"], sg))
+        put(scope, lab + "_ci", eci(BG[g][key], sg))
+    put(scope, "left_ci", eci(BG[g]["share of the BN - N gap left in BS"]))
+    put(scope, "left", pct(BG[g]["share of the BN - N gap left in BS"]["est"]))
+assert BG["Open, 26-35B"]["reading"] == "both contribute", BG["Open, 26-35B"]["reading"]  # the prose reports this reading
+for s in ORDER:
+    for key, lab, sg in BKEYS:
+        put(s, "bs_" + lab, pct(BM[s][key]["est"], sg))
+        put(s, "bs_" + lab + "_ci", eci(BM[s][key], sg))
+    c_ = BM[s]["classes of the sequences on BS dangling"]
+    put(s, "bs_seq", str(c_["n"]))
+    put(s, "bs_seq_cut", str(c_["cut"]))
+    for w in ("BS", "BN", "N"):
+        put(s, f"bs_ctl_{w}", pct(BM[s]["control"][f"{w} orig"]["est"]))
+put("bs_large", "seq", str(sum(BM[s]["classes of the sequences on BS dangling"]["n"] for s in LARGE_OPEN)))
+put("bs_large", "seq_cut", str(sum(BM[s]["classes of the sequences on BS dangling"]["cut"] for s in LARGE_OPEN)))
+put("bs_large", "dang_range", rng([BM[s]["BS dangling"]["est"] for s in LARGE_OPEN]))
+put("bs_large", "pat_max", pct(max(BM[s]["BS patched"]["est"] for s in LARGE_OPEN)))
+put("bs_large", "below_bn", str(sum(1 for s in LARGE_OPEN if BM[s]["BS - BN"]["hi"] < 0)))
+put("bs_big", "ctl_BS_min", pct(min(BM[s]["control"]["BS orig"]["est"] for s in BIG)))
+assert all(BM[s]["classes of the sequences on BS dangling"]["n"] == 0 for s in FRONT), "closed models: no sequence on BS dangling"
+assert all(BM[s]["BS - BN"]["hi"] < 0 for s in LARGE_OPEN), "every open model of 26B-35B gives fewer sequences in BS than in BN"
+BLOW = [s for s in SMALL if BM[s]["control"]["BS orig"]["est"] < 0.5]  # small models that seldom give a valid sequence at all
+put("bs_small", "ctl_low_n", str(len(BLOW)))
+put("bs_small", "ctl_low_names", ", ".join(NAME[s] for s in BLOW[:-1]) + " and " + NAME[BLOW[-1]])
+put("bs_small", "ctl_low_range", rng([BM[s]["control"]["BS orig"]["est"] for s in BLOW]))
+put("bs_small", "ctl_low_names_zh", "、".join(NAME[s] for s in BLOW))
+BFOLLOW = [s for s in SMALL if s not in BLOW]
+put("bs_small", "ctl_ok_names", ", ".join(NAME[s] for s in BFOLLOW[:-1]) + " and " + NAME[BFOLLOW[-1]])
+put("bs_small", "ctl_ok_n", str(len(BFOLLOW)))
+RD = json.load(open(HERE / "data" / "essence-redraws.json"))
+for part in ("block", "supplement"):
+    rows_ = [v for k, v in RD.items() if k.endswith("|" + part)]
+    put("redraw", f"{part}_n", f"{sum(v['answers redrawn'] for v in rows_):,}")
+    put("redraw", f"{part}_kept", f"{sum(v.get('kept', 0) for v in rows_):,}")
+    put("redraw", f"{part}_gave_up", f"{sum(v.get('gave up', 0) for v in rows_):,}")
+    put("redraw", f"{part}_over8", str(sum(v.get("more than 8 draws", 0) for v in rows_)))
+    put("redraw", f"{part}_over8_kept", str(sum(v.get("more than 8: kept", 0) for v in rows_)))
+    put("redraw", f"{part}_max", str(max([v.get("max draws", 8) for v in rows_])))
+    put("redraw", f"{part}_models", str(len(rows_)))
+
+
+def bs_row(name, d, ctl=None, left=None, seq=None):
+    cells = [pct(d["BS patched"]["est"]), pct(d["BS dangling"]["est"]), eci(d["E2 BS"], True), pct(d["BN dangling"]["est"]),
+             pct(d["N dangling"]["est"]), eci(d["BS - BN"], True), eci(d["BS - N"], True), left or "",
+             seq or "", " / ".join(pct(ctl[f"{w} orig"]["est"]) for w in ("BS", "BN", "N")) if ctl else ""]
+    return f"{name} & " + " & ".join(cells) + " \\\\"
+
+
+lines = ["\\begin{tabular}{@{}l rrl rr ll l r l@{}}", "\\toprule",
+         " & \\multicolumn{3}{c}{BS} & BN & N & \\multicolumn{3}{c}{Dangling rules} & Filled & Control \\\\",
+         "\\cmidrule(lr){2-4} \\cmidrule(lr){7-9}",
+         "Model & pat. & dang. & gap & dang. & dang. & BS $-$ BN & BS $-$ N & left & of seq. & BS / BN / N \\\\", "\\midrule"]
+for gi, (scope, g) in enumerate(BSCOPE):
+    if gi:
+        lines.append("\\midrule")
+    for s in [x for x in ORDER if GROUP[x] == gi]:
+        c_ = BM[s]["classes of the sequences on BS dangling"]
+        lines.append(bs_row(NAME[s], BM[s], ctl=BM[s]["control"], seq=f"{c_['cut']} of {c_['n']}" if c_["n"] else "--"))
+    lines.append(bs_row("\\textit{pooled}", BG[g], left=eci(BG[g]["share of the BN - N gap left in BS"])))
+lines += ["\\bottomrule", "\\end{tabular}"]
+(TAB / "essence_bs.tex").write_text("\n".join(lines) + "\n")
 
 with open(HERE / "numbers.tex", "w") as f:
     f.write("% generated by make_tables.py from the files in data/ (see its docstring); do not edit\n")

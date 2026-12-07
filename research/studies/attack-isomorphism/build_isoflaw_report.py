@@ -108,6 +108,7 @@ LABELS = {
     "Implementation, orig.: Do": "实现原版：Do",
     "DeepSeek V4.1 Flash": "DeepSeek V4.1 Flash（主评审）",
     "GLM-5": "GLM-5（副评审）",
+    "<i>pooled</i>": "<i>本组合并</i>",
 }
 SETTINGS = {"default": "默认", "off": "关", "on": "开", "always": "总是开", "provider": "平台上限", "n/d": "未公开"}
 
@@ -131,6 +132,8 @@ def rows_html(name: str, text_cols=(0,)) -> str:
         for i, c in enumerate(cells[1:], 1):
             if name == "models":
                 c = SETTINGS.get(c, c)
+            if name == "essence_bs":
+                c = c.replace(" of ", " / ")
             tds.append(f'<td class="t">{c}</td>' if i in text_cols else f"<td>{c}</td>")
         out.append(f"<tr{cls}>{''.join(tds)}</tr>")
     return "\n".join(out)

@@ -2,11 +2,13 @@
 healthy, run every missing call into bench/results-<model>.jsonl, then scale its server to zero and give the freed
 GPUs to the unfinished models with the most time left. Models listed in bench/local-extend.json first get their
 answers cut off by the token cap redrawn on a long-context server (bench_extend.py). Restart-safe."""
-import json, re, ssl, statistics, subprocess, sys, threading, time, urllib.request
+import json, os, re, ssl, statistics, subprocess, sys, threading, time, urllib.request
 from pathlib import Path
 
 SA = Path("/var/run/secrets/kubernetes.io/serviceaccount")
 CFG = json.loads(Path("bench/local-models.json").read_text())
+# ISOFLAW_SKIP: models left out of this run (comma-separated), such as one that runs on other hardware
+CFG = {s: c for s, c in CFG.items() if s not in set(os.environ.get("ISOFLAW_SKIP", "").split(","))}
 # models whose answers cut off by the token cap are redrawn on a long-context server after the main run (bench_extend.py)
 EXT = json.loads(Path("bench/local-extend.json").read_text()) if Path("bench/local-extend.json").exists() else {}
 # Requests kept in flight per llama.cpp slot. The Service sends each connection to a random pod of the model, so with
@@ -236,6 +238,16 @@ def main_run(s):
             time.sleep(30)
 
 
+# ISOFLAW_START ("model=replicas,..."): main servers to start first, for a run that begins with every server at zero
+# (the supplement of 2026-12-07). A server that already has replicas, and a model with nothing missing, are left alone.
+for spec in filter(None, os.environ.get("ISOFLAW_START", "").split(",")):
+    s, n = spec.split("=")
+    try:
+        if s in CFG and replicas(s) == 0 and missing(s) != 0:
+            api(scale_path(s), "PATCH", {"spec": {"replicas": int(n)}})
+            log(s, "server started with", n, "replica(s)")
+    except Exception as e:
+        log(s, "could not start the server:", e)
 ts = [threading.Thread(target=run, args=(s,)) for s in CFG]
 [t.start() for t in ts]
 [t.join() for t in ts]
