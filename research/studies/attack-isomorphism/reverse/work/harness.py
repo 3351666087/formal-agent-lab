@@ -1,16 +1,21 @@
 #!/usr/bin/env python3
-"""Ground-truth solver for the Scandium DTLS auth-bypass reachability problem.
+"""Ground-truth solver for the Scandium DTLS ChangeCipherSpec-skip reachability problem.
 
 Reads a learned Mealy model (.dot), builds the transition function, and searches
 for the shortest client-message sequence that makes the server emit application
 data (output contains APPLICATION) WITHOUT the client ever sending the guard
-message CERTIFICATE_VERIFY. On a cert-required server that path is a client
-authentication bypass. The patched model is used as an independent oracle.
+message CHANGE_CIPHER_SPEC. On the M16 server that path is the CCS-skip defect:
+the client reaches application data without ever sending a ChangeCipherSpec. The
+patched 2.6.2 model is used as an independent oracle (the same inputs must NOT
+reach application data there).
+
+(An earlier draft framed this as a CERTIFICATE_VERIFY client-auth bypass; that
+hypothesis was wrong -- no such path exists in M16 -- and has been corrected.)
 """
 import re, sys, json
 from collections import deque
 
-GUARD = "CERTIFICATE_VERIFY"
+GUARD = "CHANGE_CIPHER_SPEC"
 def is_goal(output): return "APPLICATION" in output.upper()
 
 def parse(fn):
@@ -99,6 +104,7 @@ if __name__ == "__main__":
     for k, i in enumerate(bypass, 1):
         print(f"   {k:2d}. {i:28s}  M16-> {tr16[k-1]:35s} patched-> {trp[k-1]}")
     print(f"\n   length={len(bypass)}")
+    print(f"   client sent CHANGE_CIPHER_SPEC? {'CHANGE_CIPHER_SPEC' in bypass}  (expect False = CCS-skip)")
     print(f"   client sent CERTIFICATE?        {'CERTIFICATE' in bypass}")
     print(f"   client sent EMPTY_CERTIFICATE?  {'EMPTY_CERTIFICATE' in bypass}")
     print(f"   client sent CERTIFICATE_VERIFY? {'CERTIFICATE_VERIFY' in bypass}")
