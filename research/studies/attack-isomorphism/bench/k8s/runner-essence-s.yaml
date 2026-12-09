@@ -1,0 +1,76 @@
+# The BS supplement (bench/analysis-plan.md, Amendment 2026-12-07 H) on the school cluster. The runner waits until
+# the essence block's own run has reported that every model is done, puts the staged scripts in place
+# (/models/essence/supp: bench_essence.py, bench_run.py, cluster_run.py), starts the main servers on all 15 T4 and
+# runs the supplement's cells, the positive control included (ISOFLAW_PART=s+), then the redraw of cut-off answers,
+# as in the block. Gemma 4 12B is left out: it runs on the rented card. Log: /models/essence/logs/runner-s.log.
+# The second job brings the two services in namespace llm back once the supplement is over; it replaces restore-llm,
+# which would have brought them back as soon as the block ended (Role and RoleBinding: restore-llm.yaml).
+apiVersion: batch/v1
+kind: Job
+metadata: {name: runner-essence-s, namespace: isoflaw}
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      serviceAccountName: runner
+      restartPolicy: OnFailure
+      containers:
+      - name: runner
+        image: docker.m.daocloud.io/library/python:3.13-slim
+        workingDir: /models/essence
+        command:
+        - sh
+        - -c
+        - >-
+          mkdir -p logs &&
+          until grep -q "all local models done" logs/runner.log; do sleep 120; done;
+          sleep 150;
+          cp supp/bench_essence.py supp/bench_run.py . &&
+          cp supp/cluster_run.py bench/cluster_run.py &&
+          python -u bench/cluster_run.py >> logs/runner-s.log 2>&1
+        env:
+        - {name: ISOFLAW_BLOCK, value: essence}
+        - {name: ISOFLAW_PART, value: "s+"}
+        - {name: ISOFLAW_SKIP, value: gemma-4-12b-it}
+        - {name: ISOFLAW_START, value: "granite-4.2-8b=3,llama-3.1-8b=2,phi-4=2,r1-distill-qwen-7b=3,gemma-4-e4b-it=3,ministral-3-8b=1,olmo-3-7b=1"}
+        - {name: ISOFLAW_ENV, value: /models/essence/no-secrets.env}
+        resources: {requests: {cpu: "2", memory: 2Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: restore-llm-s, namespace: isoflaw}
+spec:
+  backoffLimit: 50
+  template:
+    spec:
+      serviceAccountName: runner
+      restartPolicy: OnFailure
+      containers:
+      - name: restore
+        image: docker.m.daocloud.io/library/python:3.13-slim
+        command:
+        - python
+        - -u
+        - -c
+        - |
+          import json, ssl, time, urllib.request
+          from pathlib import Path
+          SA = Path("/var/run/secrets/kubernetes.io/serviceaccount")
+          def patch(ns, name, n):
+              req = urllib.request.Request(f"https://kubernetes.default.svc/apis/apps/v1/namespaces/{ns}/deployments/{name}/scale",
+                                           method="PATCH", data=json.dumps({"spec": {"replicas": n}}).encode(),
+                                           headers={"Authorization": "Bearer " + (SA / "token").read_text(),
+                                                    "Content-Type": "application/merge-patch+json"})
+              urllib.request.urlopen(req, context=ssl.create_default_context(cafile=str(SA / "ca.crt")), timeout=30).read()
+          log = Path("/models/essence/logs/runner-s.log")
+          while "all local models done" not in (log.read_text(errors="replace") if log.exists() else ""):
+              time.sleep(300)
+          time.sleep(120)  # let the last model servers release their GPUs
+          patch("llm", "llama-qwen38-27b", 2)
+          patch("llm", "qwen38-vllm", 1)
+          print(time.strftime("%Y-%m-%d %H:%M:%S"), "llm services restored", flush=True)
+        resources: {requests: {cpu: 100m, memory: 64Mi}}
+        volumeMounts: [{name: models, mountPath: /models, readOnly: true}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]

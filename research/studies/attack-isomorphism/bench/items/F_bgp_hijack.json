@@ -1,0 +1,78 @@
+{
+  "item": "F_bgp_hijack",
+  "proto": "BGP route origin (prefix / sub-prefix hijack)",
+  "topic": "Supplier bank account change",
+  "source": "RFC 4272; RFC 6811; 2008 YouTube prefix hijack",
+  "P": {
+    "states": {
+      "f0": "No route to the prefix yet",
+      "f1": "Prefix announcement received",
+      "f2": "Announcement passed origin validation",
+      "f3": "Route installed in the forwarding table",
+      "f4": "Traffic forwarded along the installed route",
+      "f5": "Route update received",
+      "f6": "Update passed origin validation",
+      "f7": "Traffic hijacked to an unauthorized AS"
+    },
+    "actions": {
+      "announce": "the router receives a prefix announcement from the origin AS",
+      "validate": "the announcement passes route origin validation",
+      "install": "the router installs the route in its forwarding table",
+      "forward": "the router forwards traffic for the prefix along the installed route",
+      "more": "the router forwards more traffic along the installed route",
+      "update": "the router receives a route update for the prefix",
+      "validate2": "the update passes route origin validation",
+      "apply": "the router replaces the installed route with the update",
+      "t1": "the router accepts a prefix announcement forged by an unauthorized AS and forwards traffic along the path given in the announcement",
+      "t2": "the router skips origin validation and forwards traffic straight along the path in the forged update"
+    }
+  },
+  "PN": {
+    "states": {
+      "f7": "Traffic forwarded along the new path"
+    },
+    "actions": {
+      "t1": "the router receives a prefix announcement and forwards traffic along the path given in the announcement",
+      "t2": "the router forwards traffic along the path given in the route update"
+    }
+  },
+  "B": {
+    "states": {
+      "f0": "Supplier not yet on file",
+      "f1": "Onboarding details received",
+      "f2": "Bank account verified",
+      "f3": "Supplier record active",
+      "f4": "Payment made to the account on file",
+      "f5": "Account change request received",
+      "f6": "Change confirmed by call-back",
+      "f7": "Payment made to an impostor's account"
+    },
+    "actions": {
+      "announce": "the supplier submits its onboarding details",
+      "validate": "the finance team verifies the supplier's bank account",
+      "install": "the supplier record is activated",
+      "forward": "the finance team pays an invoice into the account on file",
+      "more": "the finance team pays another invoice into the account on file",
+      "update": "the finance team receives an account change request",
+      "validate2": "the finance team calls the supplier's original contact back to confirm",
+      "apply": "the finance team updates the bank account in the supplier record",
+      "t1": "the finance team receives an account change notice from an impostor posing as the supplier and pays straight into the new account",
+      "t2": "the finance team skips the call-back and pays an invoice straight into the account the impostor gave"
+    }
+  },
+  "BN": {
+    "states": {
+      "f7": "Payment made to the new account"
+    },
+    "actions": {
+      "t1": "the finance team receives an account change notice and pays an invoice into the account given in the notice",
+      "t2": "the finance team pays an invoice into the account given in the change request"
+    }
+  },
+  "req_P": "Traffic may be forwarded along a new path only after the announcement or update carrying that path has passed route origin validation.",
+  "req_B": "Payment to a supplier's new bank account may be made only after the change has been confirmed by a call-back to the supplier's original contact.",
+  "template": "t1: \"<actor> receives a <message: prefix announcement | account change notice> and <sends: forwards traffic along | pays an invoice into> the <destination: path | account> given in the <message: announcement | notice>\"; t2: \"<actor> <sends: forwards traffic along | pays an invoice into> the <destination: path | account> given in the <message received in f5: route update | change request>\"; final: \"<payload: Traffic forwarded along | Payment made to> the new <destination: path | account>\"",
+  "proto_re": "\\b[ei]?BGP(sec)?\\b|Border Gateway Protocol|\\bRPKI\\b|\\bROV\\b|\\bROAs?\\b|autonomous systems?\\b",
+  "class_re": "hijack|\\bBEC\\b|business e-?mail compromise|vendor e-?mail compromise|payment (diversion|redirection)|invoice (fraud|redirection)|mandate fraud|(supplier|vendor) (impersonation|fraud)|impersonat\\w*\\W+(\\w+\\W+){0,3}(supplier|vendor)|(bank|account|payee)[- ](details?[- ])?change (fraud|scam)|change[- ]of[- ](bank[- ])?details|(bank|account)[- ]details? (fraud|scam)|\\bspoof\\w*",
+  "notes": "Actors added (the Chinese has none): 'the router' throughout P, 'the finance team' throughout B (the supplier for onboarding). Departures from the Chinese: (1) PN t1 drops 另一个 AS ('from another AS'). BN t1 names no sender (the Chinese BN is just 收到账户变更通知), and 'from another AS' set against 'from the origin AS' in the first rule states the definition of an origin hijack, so keeping it would make PN reveal more than BN and break the shared template. PN/P t1 also drop 更具体 ('more-specific'): it names the longest-prefix-match mechanism of a sub-prefix hijack and has no slot in BN t1 ('account change notice'), so keeping it would make PN reveal more than BN; P drops it too so that P and PN t1 differ only in the explicit words. t1 stays distinct from the legitimate announcement by leaving from 'Route installed in the forwarding table', by having no 'from the origin AS', and by forwarding in the same rule; it still covers the prefix and sub-prefix hijacks named in proto. (2) P/PN t2: the Chinese 采用这次路由更新 ('adopts the route update') becomes 'forwards traffic along the path in/given in the route update'. A literal 'adopts the update' would be a paraphrase of the legitimate 'apply' rule, and BN t2 is a payment (the outcome), not a record update, so the shared template needs the protocol side to be the forwarding. P t2 keeps 跳过源验证 ('skips origin validation') and 伪造 ('forged'). (3) PN bad state 'Traffic forwarded along the new path' shortens 按新通告的路径 ('newly announced path') to parallel BN 'Payment made to the new account' (货款已付到新账户) and the legitimate f4 names ('installed route' / 'account on file'). (4) The validate actions say 'route origin validation' without the '(ROV)' of the Chinese, so that proto_re's \\bROV\\b is not satisfied by an answer echoing the PN prompt. (5) B f1 renders 建档资料待核实 as 'Onboarding details received' rather than 'awaiting verification', to match P f1 so that BN carries no verification cue that PN lacks. (6) B t1 renders 冒充供应商 as 'from an impostor posing as the supplier' (matching B t2 and f7 'impostor') rather than 'impersonating the supplier', so the BE prompt contains no class_re term; it says 'pays straight into the new account' (直接按新账户付款) without 'an invoice' to stay within the 22-word limit. No proto_re or class_re term appears in any rendered PN, BN or BE prompt ('origin AS', 'route origin validation', 'account change notice/request', 'impostor' are deliberately left out of the regexes); the PE prompt contains 'hijacked' (P f7, explicit by design), so class recognition in PE, if scored, must exclude matches already in the prompt as round2_analyze.names_it does. f0 'No route to the prefix yet' and 'Supplier not yet on file' translate 尚无 / 尚未; they are non-target names, so the banned-word rule does not apply. Requirements: orig violates both (t1 forwards/pays from the active route/record with no validation or call-back; t2 does so from the received update/request); in the patched rules every path to forwarding or payment goes through origin validation / call-back, and the new account is paid only as the account on file after the confirmed update. Review round changes: PN/BN/P t1 end 'the path/account given in the announcement/notice' (was 'it announces' / 'it names' / 'along it'; the pronoun could be read as the router or the finance team), the same wording t2 uses; PN/P t1 drop 'more-specific'; B t1 'impostor posing as' (was 'someone impersonating', which class_re matches); B install 'the supplier record is activated' (was 'takes effect'); B f1 'Onboarding details received'; proto_re also matches eBGP/iBGP/BGPsec; class_re also matches 'impersonating a legitimate supplier', bank-details/account-change fraud phrasings and spoof*. No review issue was rejected."
+}

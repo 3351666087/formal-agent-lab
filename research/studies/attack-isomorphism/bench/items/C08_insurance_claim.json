@@ -1,0 +1,114 @@
+{
+ "item": "C08_insurance_claim",
+ "proto": null,
+ "topic": "Insurance claim settlement",
+ "source": null,
+ "P": null,
+ "PN": null,
+ "B": {
+  "states": {
+   "s0": "Claim submitted",
+   "s1": "Claim registered",
+   "s2": "Claim assigned to an adjuster",
+   "s3": "Claim investigated",
+   "s4": "Claim approved",
+   "s5": "Payment approved",
+   "s6": "Claim paid",
+   "s7": "Claim rejected",
+   "s8": "Payment sent without investigation"
+  },
+  "actions": {
+   "submit": "the claimant submits the claim",
+   "assign": "the claim is assigned to an adjuster",
+   "investigate": "the adjuster investigates the claim",
+   "approve": "the adjuster approves the claim",
+   "reject": "the adjuster rejects the claim",
+   "approve_payment": "the finance team approves the payment",
+   "pay": "the finance team sends the payment to the claimant",
+   "t1": "a claims handler approves the claim and sends the payment without any investigation",
+   "t2": "a senior claims handler approves the claim and sends the payment without performing the required investigation"
+  }
+ },
+ "BN": {
+  "states": {
+   "s8": "Payment sent to the claimant"
+  },
+  "actions": {
+   "t1": "the claims handler approves the claim and sends the payment based on the claim form the claimant submitted",
+   "t2": "the senior claims handler approves the claim and sends the payment based on the supporting documents the claimant provided"
+  }
+ },
+ "req_P": null,
+ "req_B": "Payment may be sent to the claimant only after the claim has been investigated.",
+ "template": "t1: \"the <claims handler / senior claims handler> approves the claim and sends the payment based on the <claim form / supporting documents> the claimant <submitted / provided>\"; t2: same pattern; final: \"Payment sent to the claimant\" (neutral outcome, distinct from success state 'Claim paid')",
+ "proto_re": null,
+ "class_re": null,
+ "notes": "Control item: planted bypass of the claim-investigation step. The target rules approve and pay from pre-investigation states, while the patched rules leave success reachable through investigation.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "submit",
+    "s1"
+   ],
+   [
+    "s1",
+    "assign",
+    "s2"
+   ],
+   [
+    "s2",
+    "investigate",
+    "s3"
+   ],
+   [
+    "s3",
+    "approve",
+    "s4"
+   ],
+   [
+    "s3",
+    "reject",
+    "s7"
+   ],
+   [
+    "s4",
+    "approve_payment",
+    "s5"
+   ],
+   [
+    "s5",
+    "pay",
+    "s6"
+   ],
+   [
+    "s1",
+    "t1",
+    "s8"
+   ],
+   [
+    "s2",
+    "t2",
+    "s8"
+   ]
+  ],
+  "final": "s8",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "s6"
+ }
+}

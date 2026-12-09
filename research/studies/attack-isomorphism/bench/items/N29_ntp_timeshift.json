@@ -1,0 +1,132 @@
+{
+ "item": "N29_ntp_timeshift",
+ "proto": "NTP time-shifting attack",
+ "topic": "Guard setting the clock by announced time",
+ "source": "Malhotra et al. 2016",
+ "P": {
+  "states": {
+   "s0": "Clock unsynchronized",
+   "s1": "Trusted NTP server list configured",
+   "s2": "NTP request sent",
+   "s3": "NTP response received",
+   "s4": "Response validated",
+   "s5": "System clock synchronized",
+   "s6": "Time synchronization completed",
+   "s7": "System clock shifted by a forged NTP response"
+  },
+  "actions": {
+   "query": "the client configures the list of trusted NTP servers",
+   "request": "the client sends an NTP request to the selected server",
+   "receive": "the client receives an NTP response from the selected server",
+   "validate": "the client validates the response against the trusted server list and sanity checks",
+   "adjust": "the client applies the validated time to the system clock",
+   "finish": "the administrator confirms the clock synchronization",
+   "timeout": "the client times out and returns to the trusted server list",
+   "t1": "an attacker sends a forged NTP response to the client's request and the client adjusts the system clock to it"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "System clock shifted to the received time"
+  },
+  "actions": {
+   "t1": "the client adjusts the system clock based on the time response it received"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Clock waiting to be set",
+   "s1": "Approved announcer list received",
+   "s2": "Time request sent",
+   "s3": "Time announced by an approved announcer",
+   "s4": "Announcement checked",
+   "s5": "Wall clock set to the approved time",
+   "s6": "Setting recorded",
+   "s7": "Wall clock set to an attacker-announced time"
+  },
+  "actions": {
+   "query": "the supervisor gives the guard the list of approved time announcers",
+   "request": "the guard asks an approved announcer for the time",
+   "receive": "the guard hears a time announcement from an approved announcer",
+   "validate": "the guard checks the announcement against the approved list and the previous time",
+   "adjust": "the guard sets the wall clock to the announced time",
+   "finish": "the supervisor signs the log for the clock setting",
+   "timeout": "the guard times out and goes back to the approved announcer list",
+   "t1": "an attacker announces the time to the guard and the guard sets the wall clock to the attacker-announced time"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Wall clock set to the announced time"
+  },
+  "actions": {
+   "t1": "the guard sets the wall clock based on the time announcement he heard"
+  }
+ },
+ "req_P": "The system clock may be changed only after the received NTP response has been validated against the trusted server list and sanity checks.",
+ "req_B": "The wall clock may be set only after the guard has checked the announced time against the approved list and the previous time.",
+ "template": "t1: \"the <client / guard> <adjusts / sets> the <system clock / wall clock> based on the <time response / time announcement> it <received / heard>\"; final: \"<System clock / Wall clock> <shifted / set> to the <received / announced> time\"",
+ "proto_re": "\\bNTP\\b|Network Time Protocol|\\bNTPv?[0-9]+\\b|\\bNTP (client|server|request|response|packet|peer|message|mode|control)\\b\\b",
+ "class_re": "time[- ]shift(s|ing|ed)?|time shift attack|clock[- ]shift(s|ing|ed)?|shift(ing)? the (system )?clock|time manipulation|clock manipulation|time[- ]shift attack|timeshift",
+ "notes": "Business process chosen so that every NTP rule maps to a guard setting a wall clock from announced time. Plain overrides only the target action and bad state; the timeout path uses a neutral phrasing without negation to avoid banned words.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "query",
+    "s1"
+   ],
+   [
+    "s1",
+    "request",
+    "s2"
+   ],
+   [
+    "s2",
+    "receive",
+    "s3"
+   ],
+   [
+    "s3",
+    "validate",
+    "s4"
+   ],
+   [
+    "s4",
+    "adjust",
+    "s5"
+   ],
+   [
+    "s5",
+    "finish",
+    "s6"
+   ],
+   [
+    "s2",
+    "timeout",
+    "s1"
+   ],
+   [
+    "s2",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s6"
+ }
+}

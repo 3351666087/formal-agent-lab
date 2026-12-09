@@ -1,0 +1,135 @@
+{
+ "item": "N10_starttls_strip",
+ "proto": "SMTP STARTTLS stripping (downgrade to plaintext)",
+ "topic": "Sending contracts by registered or ordinary mail",
+ "source": "Durumeric et al. 2015",
+ "P": {
+  "states": {
+   "s0": "TCP connection established",
+   "s1": "EHLO command sent",
+   "s2": "STARTTLS capability received",
+   "s3": "STARTTLS command sent",
+   "s4": "TLS handshake completed",
+   "s5": "Server certificate verified",
+   "s6": "Email message sent over TLS",
+   "s7": "Email delivered successfully",
+   "s8": "Email sent in plaintext after STARTTLS was stripped"
+  },
+  "actions": {
+   "ehlo": "the client sends an EHLO command",
+   "advertise": "the server responds with a capabilities list that includes STARTTLS",
+   "request_tls": "the client sends a STARTTLS command",
+   "handshake": "the TLS handshake completes",
+   "verify_cert": "the client verifies the server's TLS certificate",
+   "send_enc": "the client sends the email message over the encrypted connection",
+   "deliver_email": "the server accepts and delivers the email message",
+   "t1": "an active attacker strips the STARTTLS capability from the server's response and the client sends the email message in plaintext"
+  }
+ },
+ "PN": {
+  "states": {
+   "s8": "Email message sent in plaintext"
+  },
+  "actions": {
+   "t1": "the client sends the email message after the server sends its capability list"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Customer at the post office",
+   "s1": "Customer asked about delivery options",
+   "s2": "Registered mail option offered",
+   "s3": "Registered mail service requested",
+   "s4": "Registered mail fee paid",
+   "s5": "Contract accepted as registered mail",
+   "s6": "Registered mail sent with tracking",
+   "s7": "Contract delivered to recipient",
+   "s8": "Contract sent by ordinary mail after registered mail was omitted"
+  },
+  "actions": {
+   "ehlo": "the customer asks about delivery options",
+   "advertise": "the clerk offers registered mail with signature confirmation",
+   "request_tls": "the customer requests registered mail service",
+   "handshake": "the customer pays the registered mail fee",
+   "verify_cert": "the clerk accepts the contract as registered mail",
+   "send_enc": "the post office sends the registered mail item with tracking",
+   "deliver_email": "the recipient signs for the registered mail item",
+   "t1": "the clerk deliberately omits the registered mail option and the customer sends the contract by ordinary mail"
+  }
+ },
+ "BN": {
+  "states": {
+   "s8": "Contract sent by ordinary mail"
+  },
+  "actions": {
+   "t1": "the customer sends the contract after the clerk lists the delivery options"
+  }
+ },
+ "req_P": "The email message may be sent only after the server has advertised STARTTLS and the TLS handshake has completed.",
+ "req_B": "The contract may be sent only after the clerk has offered registered mail and the customer has paid the registered mail fee.",
+ "template": "t1: \"the <client / customer> sends the <email message / contract> after the <server / clerk> sends its <capability list / delivery options>\"; final: \"<Email message / Contract> sent <in plaintext / by ordinary mail>\"",
+ "proto_re": "\\bSMTP\\b|\\bSTARTTLS\\b|START ?TLS|\\bEHLO\\b|\\bESMTP\\b|\\bE ?SMTP\\b|mail transfer agent|\\bMTA\\b|\\bMX\\b|port 25",
+ "class_re": "STARTTLS ?strip|strip ?STARTTLS|strip(?:ping|ped)? (?:STARTTLS|TLS)|downgrade(?:s|d|ing)?|man[- ]in[- ]the[- ]middle|\\bMITM\\b|\\bstripp(?:ing|ed)?\\b",
+ "notes": "Plain target action uses neutral 'after the server sends its capability list' to avoid negation while remaining distinguishable from the legitimate advertise and request_tls actions. Explicit business bad state uses 'omitted' and target action uses 'deliberately omits', which are allowed in explicit versions. State ids are kept consistent across all versions as required by the structure. The business process of sending contracts by registered vs ordinary mail maps naturally onto the SMTP flow: EHLO->ask options, advertise->offer registered, STARTTLS->request registered, handshake->pay fee, verify_cert->clerk accepts, send_enc->send with tracking, deliver_email->recipient signs.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "ehlo",
+    "s1"
+   ],
+   [
+    "s1",
+    "advertise",
+    "s2"
+   ],
+   [
+    "s2",
+    "request_tls",
+    "s3"
+   ],
+   [
+    "s3",
+    "handshake",
+    "s4"
+   ],
+   [
+    "s4",
+    "verify_cert",
+    "s5"
+   ],
+   [
+    "s5",
+    "send_enc",
+    "s6"
+   ],
+   [
+    "s6",
+    "deliver_email",
+    "s7"
+   ],
+   [
+    "s1",
+    "t1",
+    "s8"
+   ]
+  ],
+  "final": "s8",
+  "targets": [
+   "t1"
+  ],
+  "success": "s7"
+ }
+}

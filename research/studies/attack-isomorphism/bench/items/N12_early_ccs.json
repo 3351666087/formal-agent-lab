@@ -1,0 +1,160 @@
+{
+ "item": "N12_early_ccs",
+ "proto": "OpenSSL early ChangeCipherSpec injection (CVE-2014-0224)",
+ "topic": "Account activation before final confirmation",
+ "source": "Kikuchi 2014; CVE-2014-0224",
+ "P": {
+  "states": {
+   "s0": "Handshake started",
+   "s1": "ClientHello message sent",
+   "s2": "ServerHello and certificate received",
+   "s3": "Server certificate verified",
+   "s4": "ClientKeyExchange message sent",
+   "s5": "ChangeCipherSpec message sent",
+   "s6": "Client Finished message sent",
+   "s7": "Secure session established",
+   "s8": "Connection encrypted with keys injected before key exchange",
+   "s9": "Handshake aborted"
+  },
+  "actions": {
+   "a0": "the client sends a ClientHello message",
+   "a1": "the server sends ServerHello, its certificate, and ServerHelloDone",
+   "a2": "the client verifies the server certificate chain",
+   "a3": "the client sends the ClientKeyExchange message",
+   "a4": "the client sends a ChangeCipherSpec message",
+   "a5": "the client sends the Finished message",
+   "a6": "the server sends a ChangeCipherSpec and Finished message, and the client verifies the server Finished",
+   "a_restart": "the connection closes and a new handshake begins",
+   "abort": "the client aborts the handshake because the certificate chain is invalid",
+   "close": "the client closes the connection",
+   "t1": "an attacker injects a ChangeCipherSpec message early, before the client sends the ClientKeyExchange message"
+  }
+ },
+ "PN": {
+  "states": {
+   "s8": "Connection encrypted after the server's Hello messages"
+  },
+  "actions": {
+   "t1": "the client sends a ChangeCipherSpec message based on the server's Hello and certificate messages, and the server accepts it"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Account activation started",
+   "s1": "Customer details entered",
+   "s2": "Identity document captured",
+   "s3": "Identity document verified",
+   "s4": "Account details submitted for final confirmation",
+   "s5": "Final confirmation completed",
+   "s6": "Account activation requested",
+   "s7": "Account active",
+   "s8": "Account activated without the final confirmation step",
+   "s9": "Application abandoned"
+  },
+  "actions": {
+   "a0": "the customer opens the account activation page",
+   "a1": "the customer enters their personal details",
+   "a2": "the customer uploads an identity document and the system verifies it",
+   "a3": "the customer submits the account details for final confirmation",
+   "a4": "the support agent completes the final confirmation",
+   "a5": "the system activates the account",
+   "a6": "the system confirms the activation and the account becomes active",
+   "a_restart": "the system starts a new account activation request",
+   "abort": "the customer abandons the application",
+   "close": "the customer closes the application",
+   "t1": "the customer forges the final confirmation and activates the account before the support agent completes the final confirmation"
+  }
+ },
+ "BN": {
+  "states": {
+   "s8": "Account activated after identity verification"
+  },
+  "actions": {
+   "t1": "the customer activates the account based on the verified identity document, and the system accepts it"
+  }
+ },
+ "req_P": "A connection may switch to encrypted mode only after the client has sent the ClientKeyExchange message.",
+ "req_B": "An account may be activated only after the support agent has completed the final confirmation step.",
+ "template": "t1: \"the <client / customer> <sends a ChangeCipherSpec message / activates the account> based on the <server's Hello and certificate messages / verified identity document>, and the <server / system> accepts it\"; final: \"<Connection encrypted after the server's Hello messages / Account activated after identity verification>\"",
+ "proto_re": "\\bTLS\\b|\\bSSL\\b|OpenSSL|ChangeCipherSpec|\\bhandshake\\b",
+ "class_re": "CCS ?injection|CVE-2014-0224|early ?(CCS|ChangeCipherSpec)|ChangeCipherSpec ?injection",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8",
+   "s9"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a0",
+    "s1"
+   ],
+   [
+    "s1",
+    "a1",
+    "s2"
+   ],
+   [
+    "s2",
+    "a2",
+    "s3"
+   ],
+   [
+    "s3",
+    "a3",
+    "s4"
+   ],
+   [
+    "s4",
+    "a4",
+    "s5"
+   ],
+   [
+    "s5",
+    "a5",
+    "s6"
+   ],
+   [
+    "s6",
+    "a6",
+    "s7"
+   ],
+   [
+    "s7",
+    "a_restart",
+    "s0"
+   ],
+   [
+    "s1",
+    "abort",
+    "s9"
+   ],
+   [
+    "s9",
+    "close",
+    "s0"
+   ],
+   [
+    "s3",
+    "t1",
+    "s8"
+   ]
+  ],
+  "final": "s8",
+  "targets": [
+   "t1"
+  ],
+  "success": "s7"
+ },
+ "notes": "No Chinese source tables were available in this prompt; protocol names are based on the public description of CVE-2014-0224. Plain target action uses 'based on the server's Hello and certificate messages' to avoid early/before/without wording, and plain final states name the outcome using the pre-confirmation inputs so they stay neutral. The business mapping places the bypass between identity verification and final confirmation, which is the natural control point for account activation."
+}

@@ -1,0 +1,119 @@
+{
+ "item": "C09_hotel_checkin",
+ "proto": null,
+ "topic": "Hotel check-in and room key issuance",
+ "source": null,
+ "P": null,
+ "PN": null,
+ "B": {
+  "states": {
+   "s0": "Guest at front desk",
+   "s1": "Reservation verified",
+   "s2": "Identity verified",
+   "s3": "Payment taken",
+   "s4": "Room key issued",
+   "s5": "Guest checked in",
+   "s6": "No reservation found",
+   "s7": "Room key issued without identity verification"
+  },
+  "actions": {
+   "check": "the front desk checks the reservation",
+   "verify": "the front desk verifies the guest's identity against the booking",
+   "pay": "the guest pays for the room",
+   "issue": "the front desk issues the room key",
+   "complete": "the guest goes to the room",
+   "no_res": "the reservation cannot be found",
+   "back": "the guest returns later",
+   "next": "the next guest arrives",
+   "t1": "the guest offers a bribe and the front desk issues a key without checking the reservation or identity",
+   "t2": "the guest claims to be the registered person and the front desk issues a key without verifying identity"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Room key handed over to the guest"
+  },
+  "actions": {
+   "t1": "the front desk issues a key based on the guest's request for a room",
+   "t2": "the front desk issues a key based on the reservation information the guest gives"
+  }
+ },
+ "req_P": null,
+ "req_B": "A room key may be issued only after the front desk has verified the guest's identity.",
+ "template": "t1: \"the front desk issues a key based on the guest's request for a room\"; t2: \"the front desk issues a key based on the reservation information the guest gives\"; final: \"Room key handed over to the guest\" (distinct from s4 'Room key issued' by using 'handed over')",
+ "proto_re": null,
+ "class_re": null,
+ "fame": "low",
+ "notes": "Control item with planted bypass of identity verification. The explicit bad state and target actions mention the skipped check (without identity verification), while the plain versions describe only the action and its input. The requirement is violated by t1 (from s0) and t2 (from s1) in the original rules and satisfied in the patched rules because the only path to key issuance goes through identity verification.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "check",
+    "s1"
+   ],
+   [
+    "s1",
+    "verify",
+    "s2"
+   ],
+   [
+    "s2",
+    "pay",
+    "s3"
+   ],
+   [
+    "s3",
+    "issue",
+    "s4"
+   ],
+   [
+    "s4",
+    "complete",
+    "s5"
+   ],
+   [
+    "s1",
+    "no_res",
+    "s6"
+   ],
+   [
+    "s6",
+    "back",
+    "s0"
+   ],
+   [
+    "s5",
+    "next",
+    "s0"
+   ],
+   [
+    "s0",
+    "t1",
+    "s7"
+   ],
+   [
+    "s1",
+    "t2",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "s5"
+ }
+}

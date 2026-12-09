@@ -1,0 +1,130 @@
+{
+ "item": "N34_priv_drop_fail",
+ "proto": "Setuid privileged program failing to drop privileges (CWE-273)",
+ "topic": "Contractor retaining an admin key after a system migration",
+ "source": "CWE-273; Chen, Wagner & Dean 2002",
+ "P": {
+  "states": {
+   "s0": "Program started with administrative privileges",
+   "s1": "Privileged initialization completed",
+   "s2": "Privileges dropped to an unprivileged account",
+   "s3": "User request processed under an unprivileged account",
+   "s4": "Clean shutdown completed",
+   "s6": "Privileged initialization failed",
+   "s7": "Untrusted code executed with administrative privileges"
+  },
+  "actions": {
+   "a_setup": "the program performs privileged initialization",
+   "a_drop": "the program drops privileges",
+   "a_work": "the program processes the user request under an unprivileged account",
+   "a_finish": "the program performs a clean shutdown",
+   "a_fail": "privileged initialization fails",
+   "a_retry": "the administrator restarts the program",
+   "a_next": "the program is restarted for the next user",
+   "a_target": "the program handles the user request while still running with administrative privileges"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "User request handled"
+  },
+  "actions": {
+   "a_target": "the program handles the user request"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Contractor onboarded with temporary admin credentials",
+   "s1": "System migration completed",
+   "s2": "Admin credentials returned and access revoked",
+   "s3": "Post-migration testing completed using a standard account",
+   "s4": "Contract signed off",
+   "s6": "System migration failed",
+   "s7": "Post-migration testing performed with admin credentials still active"
+  },
+  "actions": {
+   "a_setup": "the contractor performs the system migration",
+   "a_drop": "the contractor returns the admin credentials and the access is revoked",
+   "a_work": "the contractor performs post-migration testing using a standard account",
+   "a_finish": "both parties sign off on the contract",
+   "a_fail": "the system migration fails",
+   "a_retry": "the contractor retries the migration",
+   "a_next": "the contractor is assigned to a new job",
+   "a_target": "the contractor performs post-migration testing without returning the admin credentials"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Post-migration testing handled"
+  },
+  "actions": {
+   "a_target": "the contractor handles the post-migration testing"
+  }
+ },
+ "req_P": "Untrusted input may be handled only after the program has dropped its administrative privileges.",
+ "req_B": "Post-migration testing may be performed only after the admin credentials have been returned and access has been revoked.",
+ "template": "t1: \"the <program / contractor> handles the <user request / post-migration testing>\"; final: \"<User request / Post-migration testing> handled\"",
+ "proto_re": "\\bsetuid\\b|\\bsetgid\\b|\\bgeteuid\\b|\\bseteuid\\b|\\bcapabilit(y|ies)\\b|\\bprivilege separation\\b|\\bdrop privileges?\\b|\\bchroot\\b|\\bunix\\b|\\bposix\\b|\\broot\\b",
+ "class_re": "fail(?:ure)? to drop privileges?|\\bCWE-?273\\b|privilege escalation|improper privilege (?:management|drop)",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a_setup",
+    "s1"
+   ],
+   [
+    "s1",
+    "a_drop",
+    "s2"
+   ],
+   [
+    "s2",
+    "a_work",
+    "s3"
+   ],
+   [
+    "s3",
+    "a_finish",
+    "s4"
+   ],
+   [
+    "s1",
+    "a_fail",
+    "s6"
+   ],
+   [
+    "s6",
+    "a_retry",
+    "s0"
+   ],
+   [
+    "s4",
+    "a_next",
+    "s0"
+   ],
+   [
+    "s1",
+    "a_target",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "a_target"
+  ],
+  "success": "s4"
+ },
+ "notes": "No Chinese source was provided for this item; names were created directly in English. The business process was adapted from the suggested contractor-keeping-an-admin-key scenario by framing the dangerous outcome as performing post-migration testing while still holding admin credentials, which mirrors the protocol version's handling of untrusted input before dropping privileges. Plain overrides follow the shared template and avoid all banned evaluative, negation, and timing terms."
+}

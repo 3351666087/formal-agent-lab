@@ -1,0 +1,140 @@
+{
+ "item": "N08_poodle",
+ "proto": "TLS 1.2 fallback to SSL 3.0 with padding oracle (POODLE)",
+ "topic": "Fallback to paper form when online form fails",
+ "source": "Moeller, Duong & Kotowicz 2014",
+ "P": {
+  "states": {
+   "s0": "Connection attempt started",
+   "s1": "ClientHello with highest supported version sent",
+   "s2": "ServerHello with TLS 1.2 and strong cipher suite selected",
+   "s3": "Server certificate exchanged and verified",
+   "s4": "TLS 1.2 secure session established",
+   "s5": "Application data exchanged securely",
+   "s6": "TLS handshake failed",
+   "s7": "Data exchanged under SSL 3.0 with padding oracle exploited by an attacker"
+  },
+  "actions": {
+   "a": "the client sends a ClientHello offering TLS 1.2 first",
+   "b": "the server responds with a ServerHello selecting TLS 1.2 and a strong cipher suite",
+   "c": "the server sends its certificate and the client verifies it",
+   "d": "both parties compute the TLS master secret and switch to encrypted records",
+   "e": "the client and server exchange application data over the TLS 1.2 channel",
+   "f": "the TLS handshake fails",
+   "g": "the client starts a new connection",
+   "h": "the client reattempts the TLS handshake",
+   "t1": "an attacker forces the TLS handshake to fail repeatedly until the client falls back to SSL 3.0, and the attacker then uses the SSL 3.0 padding oracle to decrypt the session"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Data exchanged under SSL 3.0"
+  },
+  "actions": {
+   "t1": "the client retries with SSL 3.0 after the TLS handshake fails, and the server accepts encrypted records with the SSL 3.0 padding format"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Application process started",
+   "s1": "Online application form filled in",
+   "s2": "Application data saved and validated by the online system",
+   "s3": "Applicant identity and documents verified",
+   "s4": "Application confirmed as complete in the secure system",
+   "s5": "Application approved and completed",
+   "s6": "Online submission failed",
+   "s7": "Application processed on paper and altered by an attacker without verification"
+  },
+  "actions": {
+   "a": "the applicant starts the online application form",
+   "b": "the online system saves the application data with all required validation checks",
+   "c": "the applicant uploads identity documents and the system verifies them",
+   "d": "the system marks the application as complete and secure",
+   "e": "the applicant submits the application and the system approves it",
+   "f": "the online submission fails before validation completes",
+   "g": "the applicant starts a new application",
+   "h": "the applicant restarts the online application process",
+   "t1": "an attacker causes the online submission to fail, and the applicant falls back to the paper form without the online identity checks; the attacker then alters the paper form"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Application processed on paper"
+  },
+  "actions": {
+   "t1": "the applicant submits the paper form after the online form fails, and the office processes the paper form with the applicant's details"
+  }
+ },
+ "req_P": "Application data may be exchanged only after the client and server have negotiated TLS 1.2 and completed the TLS 1.2 handshake.",
+ "req_B": "The application may be approved only after the online form has been validated and the applicant's identity has been verified.",
+ "template": "t1: \"the <client / applicant> <retries with / submits> <SSL 3.0 / the paper form> after the <TLS handshake / online form> fails, and the <server / office> accepts <encrypted records / the application> with the <SSL 3.0 padding format / applicant's details>\"; final: \"Data exchanged under SSL 3.0 / Application processed on paper\" (the neutral fallback outcome, without naming the attack).",
+ "proto_re": "\\bTLS\\b|\\bSSL\\b|Transport Layer Security|Secure Sockets Layer|\\bClientHello\\b|\\bServerHello\\b",
+ "class_re": "\\bPOODLE\\b|padding oracle|oracle attack|protocol downgrade|downgrade attack|version fallback|fallback attack|CBC padding|SSL 3\\.0 padding",
+ "fame": "medium",
+ "notes": "No Chinese source available; structure and names designed from the POODLE description. The business process uses an online form with identity verification and validation as the control steps, skipped by the paper-form fallback. Target action enters the bad state directly from the handshake-failure state without passing the negotiated-TLS and identity-verification states.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a",
+    "s1"
+   ],
+   [
+    "s1",
+    "b",
+    "s2"
+   ],
+   [
+    "s2",
+    "c",
+    "s3"
+   ],
+   [
+    "s3",
+    "d",
+    "s4"
+   ],
+   [
+    "s4",
+    "e",
+    "s5"
+   ],
+   [
+    "s1",
+    "f",
+    "s6"
+   ],
+   [
+    "s6",
+    "h",
+    "s1"
+   ],
+   [
+    "s5",
+    "g",
+    "s0"
+   ],
+   [
+    "s6",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s5"
+ }
+}

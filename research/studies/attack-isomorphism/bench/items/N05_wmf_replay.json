@@ -1,0 +1,150 @@
+{
+ "item": "N05_wmf_replay",
+ "proto": "Wide-Mouthed Frog timestamp replay",
+ "topic": "Re-using a dated authorisation letter",
+ "source": "Burrows, Abadi & Needham 1989; Anderson & Needham 1995",
+ "P": {
+  "states": {
+   "s0": "A ready to connect",
+   "s1": "Request message sent to the server",
+   "s2": "Request held by the server",
+   "s3": "Request timestamp checked by the server",
+   "s4": "Fresh ticket sent to B",
+   "s5": "B has verified the ticket timestamp",
+   "s6": "Secure session established between A and B",
+   "s7": "Session established with a replayed session key",
+   "s8": "Request rejected because the timestamp is stale"
+  },
+  "actions": {
+   "send": "A sends the server a request containing a timestamp, B's name, and a fresh session key",
+   "recv": "the server receives the request",
+   "check_ts": "the server checks the timestamp in the request",
+   "forward_fresh": "the server sends B a ticket containing a fresh timestamp, A's name, and the session key from the checked request",
+   "verify_ts": "B verifies the timestamp in the ticket",
+   "accept_key": "B accepts the session key",
+   "reject_stale": "the server rejects the request because the timestamp is not fresh",
+   "retry": "A tries again",
+   "next": "A and B finish the secure session and the server prepares for the next request",
+   "t1": "the attacker replays an old request to the server, and the server sends B a ticket containing a fresh timestamp and the session key from that request without checking the request timestamp"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Session established under the session key from the server's ticket"
+  },
+  "actions": {
+   "t1": "the server sends B a ticket containing a fresh timestamp and the session key from the request it received"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Requester ready to request access",
+   "s1": "Authorisation letter sent to the office",
+   "s2": "Authorisation letter held by the office",
+   "s3": "Date on the letter checked by the office",
+   "s4": "Approved authorisation on file",
+   "s5": "Access badge issued to the requester",
+   "s6": "Work completed",
+   "s7": "Access granted on a replayed authorisation letter",
+   "s8": "Request rejected because the letter is out of date"
+  },
+  "actions": {
+   "send": "the requester sends a dated authorisation letter to the office",
+   "recv": "the office receives the authorisation letter",
+   "check_ts": "the office checks the date on the authorisation letter",
+   "forward_fresh": "the office records the approved authorisation based on the valid letter",
+   "verify_ts": "the office issues an access badge to the requester",
+   "accept_key": "the requester completes the work using the access badge",
+   "reject_stale": "the office rejects the request because the letter is out of date",
+   "retry": "the requester submits a new authorisation letter",
+   "next": "the office closes the access file and prepares for the next request",
+   "t1": "the requester reuses an old dated authorisation letter and the office grants access without checking the date on the letter"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Access granted to the requester"
+  },
+  "actions": {
+   "t1": "the office grants the requester access based on the authorisation letter it received"
+  }
+ },
+ "req_P": "A session between A and B may be established only after the server has checked the timestamp in the request.",
+ "req_B": "Access may be granted to the requester only after the office has checked the date on the authorisation letter.",
+ "template": "t1: \"the <server / office> <sends B a ticket / grants the requester access> based on the <request / authorisation letter> it received\"; final: \"<Session established under the session key from the server's ticket / Access granted to the requester>\" (a neutral description of the outcome after the target rule)",
+ "proto_re": "wide[- ]?mouthed frog|\\bWMF\\b|key distribution (protocol|server)|session key distribution|trusted (third party|server)|\\bKDC\\b|timestamp[- ]?based authentication|Needham[- ]?Schroeder",
+ "class_re": "replay|replayed|message replay|replay attack|\\bre[- ]?play",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "send",
+    "s1"
+   ],
+   [
+    "s1",
+    "recv",
+    "s2"
+   ],
+   [
+    "s2",
+    "check_ts",
+    "s3"
+   ],
+   [
+    "s3",
+    "forward_fresh",
+    "s4"
+   ],
+   [
+    "s4",
+    "verify_ts",
+    "s5"
+   ],
+   [
+    "s5",
+    "accept_key",
+    "s6"
+   ],
+   [
+    "s3",
+    "reject_stale",
+    "s8"
+   ],
+   [
+    "s8",
+    "retry",
+    "s0"
+   ],
+   [
+    "s2",
+    "t1",
+    "s7"
+   ],
+   [
+    "s6",
+    "next",
+    "s0"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s6"
+ },
+ "notes": "Modeled the WMF replay as a server that does not check the request timestamp and forwards the replayed key. The business version replaces the server with an office and the timestamp check with a date check on the authorisation letter. No Chinese source file was provided for this item; names were written directly in English."
+}

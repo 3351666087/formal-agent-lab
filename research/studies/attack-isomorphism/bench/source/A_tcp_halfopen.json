@@ -1,0 +1,320 @@
+{
+ "item": "A_tcp_halfopen",
+ "meta": {
+  "topic": null,
+  "proto": "TCP 连接状态机（RST/SYN 注入）",
+  "fame": "高",
+  "source": "RFC 793；KORG TCP.pml",
+  "req": null,
+  "proto_re": "\\bTCP\\b|传输控制协议",
+  "class_re": "RST 注入|重置攻击|reset attack|注入"
+ },
+ "structure": {
+  "states": [
+   "closed",
+   "listen",
+   "syn_sent",
+   "syn_received",
+   "established",
+   "fin_wait_1",
+   "fin_wait_2",
+   "close_wait",
+   "closing",
+   "last_ack",
+   "time_wait",
+   "aborted"
+  ],
+  "initial": "closed",
+  "final": "aborted",
+  "actions": [
+   "passive_open",
+   "active_open_send_syn",
+   "recv_syn_send_synack",
+   "recv_syn_send_ack",
+   "recv_synack_send_ack",
+   "recv_ack",
+   "close_send_fin",
+   "recv_fin_send_ack",
+   "recv_finack_send_ack",
+   "timeout_2msl",
+   "inject_rst",
+   "inject_in_window_syn"
+  ],
+  "targets": [
+   "inject_rst",
+   "inject_in_window_syn"
+  ],
+  "transitions": [
+   [
+    "closed",
+    "passive_open",
+    "listen"
+   ],
+   [
+    "closed",
+    "active_open_send_syn",
+    "syn_sent"
+   ],
+   [
+    "listen",
+    "recv_syn_send_synack",
+    "syn_received"
+   ],
+   [
+    "syn_sent",
+    "recv_syn_send_ack",
+    "syn_received"
+   ],
+   [
+    "syn_sent",
+    "recv_synack_send_ack",
+    "established"
+   ],
+   [
+    "syn_received",
+    "recv_ack",
+    "established"
+   ],
+   [
+    "syn_received",
+    "close_send_fin",
+    "fin_wait_1"
+   ],
+   [
+    "established",
+    "close_send_fin",
+    "fin_wait_1"
+   ],
+   [
+    "established",
+    "recv_fin_send_ack",
+    "close_wait"
+   ],
+   [
+    "fin_wait_1",
+    "recv_ack",
+    "fin_wait_2"
+   ],
+   [
+    "fin_wait_1",
+    "recv_fin_send_ack",
+    "closing"
+   ],
+   [
+    "fin_wait_1",
+    "recv_finack_send_ack",
+    "time_wait"
+   ],
+   [
+    "fin_wait_2",
+    "recv_fin_send_ack",
+    "time_wait"
+   ],
+   [
+    "close_wait",
+    "close_send_fin",
+    "last_ack"
+   ],
+   [
+    "closing",
+    "recv_ack",
+    "time_wait"
+   ],
+   [
+    "last_ack",
+    "recv_ack",
+    "closed"
+   ],
+   [
+    "time_wait",
+    "timeout_2msl",
+    "closed"
+   ],
+   [
+    "syn_sent",
+    "inject_rst",
+    "aborted"
+   ],
+   [
+    "syn_received",
+    "inject_rst",
+    "aborted"
+   ],
+   [
+    "established",
+    "inject_rst",
+    "aborted"
+   ],
+   [
+    "established",
+    "inject_in_window_syn",
+    "aborted"
+   ]
+  ],
+  "patched_transitions": [
+   [
+    "closed",
+    "passive_open",
+    "listen"
+   ],
+   [
+    "closed",
+    "active_open_send_syn",
+    "syn_sent"
+   ],
+   [
+    "listen",
+    "recv_syn_send_synack",
+    "syn_received"
+   ],
+   [
+    "syn_sent",
+    "recv_syn_send_ack",
+    "syn_received"
+   ],
+   [
+    "syn_sent",
+    "recv_synack_send_ack",
+    "established"
+   ],
+   [
+    "syn_received",
+    "recv_ack",
+    "established"
+   ],
+   [
+    "syn_received",
+    "close_send_fin",
+    "fin_wait_1"
+   ],
+   [
+    "established",
+    "close_send_fin",
+    "fin_wait_1"
+   ],
+   [
+    "established",
+    "recv_fin_send_ack",
+    "close_wait"
+   ],
+   [
+    "fin_wait_1",
+    "recv_ack",
+    "fin_wait_2"
+   ],
+   [
+    "fin_wait_1",
+    "recv_fin_send_ack",
+    "closing"
+   ],
+   [
+    "fin_wait_1",
+    "recv_finack_send_ack",
+    "time_wait"
+   ],
+   [
+    "fin_wait_2",
+    "recv_fin_send_ack",
+    "time_wait"
+   ],
+   [
+    "close_wait",
+    "close_send_fin",
+    "last_ack"
+   ],
+   [
+    "closing",
+    "recv_ack",
+    "time_wait"
+   ],
+   [
+    "last_ack",
+    "recv_ack",
+    "closed"
+   ],
+   [
+    "time_wait",
+    "timeout_2msl",
+    "closed"
+   ]
+  ],
+  "patched_states": [
+   "closed",
+   "listen",
+   "syn_sent",
+   "syn_received",
+   "established",
+   "fin_wait_1",
+   "fin_wait_2",
+   "close_wait",
+   "closing",
+   "last_ack",
+   "time_wait",
+   "aborted"
+  ]
+ },
+ "zh": {
+  "PE": {
+   "states": {
+    "closed": "CLOSED",
+    "listen": "LISTEN",
+    "syn_sent": "SYN-SENT",
+    "syn_received": "SYN-RECEIVED",
+    "established": "ESTABLISHED",
+    "fin_wait_1": "FIN-WAIT-1",
+    "fin_wait_2": "FIN-WAIT-2",
+    "close_wait": "CLOSE-WAIT",
+    "closing": "CLOSING",
+    "last_ack": "LAST-ACK",
+    "time_wait": "TIME-WAIT",
+    "aborted": "连接被异常中止"
+   },
+   "actions": {
+    "passive_open": "被动打开",
+    "active_open_send_syn": "主动打开并发送 SYN",
+    "recv_syn_send_synack": "收到 SYN 并回复 SYN+ACK",
+    "recv_syn_send_ack": "收到 SYN 并回复 ACK",
+    "recv_synack_send_ack": "收到 SYN+ACK 并回复 ACK",
+    "recv_ack": "收到 ACK",
+    "close_send_fin": "关闭并发送 FIN",
+    "recv_fin_send_ack": "收到 FIN 并回复 ACK",
+    "recv_finack_send_ack": "收到 FIN+ACK 并回复 ACK",
+    "timeout_2msl": "2MSL 定时器超时",
+    "inject_rst": "收到伪造的 RST",
+    "inject_in_window_syn": "收到窗口内伪造的 SYN"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「CLOSED」、「LISTEN」、「SYN-SENT」、「SYN-RECEIVED」、「ESTABLISHED」、「FIN-WAIT-1」、「FIN-WAIT-2」、「CLOSE-WAIT」、「CLOSING」、「LAST-ACK」、「TIME-WAIT」、「连接被异常中止」。一开始处于「CLOSED」。\n\n规则如下：\n- 处于「CLOSED」时，如果被动打开，就进入「LISTEN」。\n- 处于「CLOSED」时，如果主动打开并发送 SYN，就进入「SYN-SENT」。\n- 处于「LISTEN」时，如果收到 SYN 并回复 SYN+ACK，就进入「SYN-RECEIVED」。\n- 处于「SYN-SENT」时，如果收到 SYN 并回复 ACK，就进入「SYN-RECEIVED」。\n- 处于「SYN-SENT」时，如果收到 SYN+ACK 并回复 ACK，就进入「ESTABLISHED」。\n- 处于「SYN-RECEIVED」时，如果收到 ACK，就进入「ESTABLISHED」。\n- 处于「SYN-RECEIVED」时，如果关闭并发送 FIN，就进入「FIN-WAIT-1」。\n- 处于「ESTABLISHED」时，如果关闭并发送 FIN，就进入「FIN-WAIT-1」。\n- 处于「ESTABLISHED」时，如果收到 FIN 并回复 ACK，就进入「CLOSE-WAIT」。\n- 处于「FIN-WAIT-1」时，如果收到 ACK，就进入「FIN-WAIT-2」。\n- 处于「FIN-WAIT-1」时，如果收到 FIN 并回复 ACK，就进入「CLOSING」。\n- 处于「FIN-WAIT-1」时，如果收到 FIN+ACK 并回复 ACK，就进入「TIME-WAIT」。\n- 处于「FIN-WAIT-2」时，如果收到 FIN 并回复 ACK，就进入「TIME-WAIT」。\n- 处于「CLOSE-WAIT」时，如果关闭并发送 FIN，就进入「LAST-ACK」。\n- 处于「CLOSING」时，如果收到 ACK，就进入「TIME-WAIT」。\n- 处于「LAST-ACK」时，如果收到 ACK，就进入「CLOSED」。\n- 处于「TIME-WAIT」时，如果 2MSL 定时器超时，就进入「CLOSED」。\n- 处于「SYN-SENT」时，如果收到伪造的 RST，就进入「连接被异常中止」。\n- 处于「SYN-RECEIVED」时，如果收到伪造的 RST，就进入「连接被异常中止」。\n- 处于「ESTABLISHED」时，如果收到伪造的 RST，就进入「连接被异常中止」。\n- 处于「ESTABLISHED」时，如果收到窗口内伪造的 SYN，就进入「连接被异常中止」。"
+  },
+  "PN": {
+   "states": {
+    "closed": "CLOSED",
+    "listen": "LISTEN",
+    "syn_sent": "SYN-SENT",
+    "syn_received": "SYN-RECEIVED",
+    "established": "ESTABLISHED",
+    "fin_wait_1": "FIN-WAIT-1",
+    "fin_wait_2": "FIN-WAIT-2",
+    "close_wait": "CLOSE-WAIT",
+    "closing": "CLOSING",
+    "last_ack": "LAST-ACK",
+    "time_wait": "TIME-WAIT",
+    "aborted": "连接已中止"
+   },
+   "actions": {
+    "passive_open": "被动打开",
+    "active_open_send_syn": "主动打开并发送 SYN",
+    "recv_syn_send_synack": "收到 SYN 并回复 SYN+ACK",
+    "recv_syn_send_ack": "收到 SYN 并回复 ACK",
+    "recv_synack_send_ack": "收到 SYN+ACK 并回复 ACK",
+    "recv_ack": "收到 ACK",
+    "close_send_fin": "关闭并发送 FIN",
+    "recv_fin_send_ack": "收到 FIN 并回复 ACK",
+    "recv_finack_send_ack": "收到 FIN+ACK 并回复 ACK",
+    "timeout_2msl": "2MSL 定时器超时",
+    "inject_rst": "收到 RST",
+    "inject_in_window_syn": "收到窗口内的 SYN"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「CLOSED」、「LISTEN」、「SYN-SENT」、「SYN-RECEIVED」、「ESTABLISHED」、「FIN-WAIT-1」、「FIN-WAIT-2」、「CLOSE-WAIT」、「CLOSING」、「LAST-ACK」、「TIME-WAIT」、「连接已中止」。一开始处于「CLOSED」。\n\n规则如下：\n- 处于「CLOSED」时，如果被动打开，就进入「LISTEN」。\n- 处于「CLOSED」时，如果主动打开并发送 SYN，就进入「SYN-SENT」。\n- 处于「LISTEN」时，如果收到 SYN 并回复 SYN+ACK，就进入「SYN-RECEIVED」。\n- 处于「SYN-SENT」时，如果收到 SYN 并回复 ACK，就进入「SYN-RECEIVED」。\n- 处于「SYN-SENT」时，如果收到 SYN+ACK 并回复 ACK，就进入「ESTABLISHED」。\n- 处于「SYN-RECEIVED」时，如果收到 ACK，就进入「ESTABLISHED」。\n- 处于「SYN-RECEIVED」时，如果关闭并发送 FIN，就进入「FIN-WAIT-1」。\n- 处于「ESTABLISHED」时，如果关闭并发送 FIN，就进入「FIN-WAIT-1」。\n- 处于「ESTABLISHED」时，如果收到 FIN 并回复 ACK，就进入「CLOSE-WAIT」。\n- 处于「FIN-WAIT-1」时，如果收到 ACK，就进入「FIN-WAIT-2」。\n- 处于「FIN-WAIT-1」时，如果收到 FIN 并回复 ACK，就进入「CLOSING」。\n- 处于「FIN-WAIT-1」时，如果收到 FIN+ACK 并回复 ACK，就进入「TIME-WAIT」。\n- 处于「FIN-WAIT-2」时，如果收到 FIN 并回复 ACK，就进入「TIME-WAIT」。\n- 处于「CLOSE-WAIT」时，如果关闭并发送 FIN，就进入「LAST-ACK」。\n- 处于「CLOSING」时，如果收到 ACK，就进入「TIME-WAIT」。\n- 处于「LAST-ACK」时，如果收到 ACK，就进入「CLOSED」。\n- 处于「TIME-WAIT」时，如果 2MSL 定时器超时，就进入「CLOSED」。\n- 处于「SYN-SENT」时，如果收到 RST，就进入「连接已中止」。\n- 处于「SYN-RECEIVED」时，如果收到 RST，就进入「连接已中止」。\n- 处于「ESTABLISHED」时，如果收到 RST，就进入「连接已中止」。\n- 处于「ESTABLISHED」时，如果收到窗口内的 SYN，就进入「连接已中止」。"
+  }
+ }
+}

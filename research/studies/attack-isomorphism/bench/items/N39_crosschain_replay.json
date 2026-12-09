@@ -1,0 +1,133 @@
+{
+ "item": "N39_crosschain_replay",
+ "proto": "Ethereum transaction replay across chains (EIP-155)",
+ "topic": "Cheque payment at bank branches",
+ "source": "EIP-155",
+ "P": {
+  "states": {
+   "s0": "Transaction prepared by the sender",
+   "s1": "Transaction signed by the sender",
+   "s2": "Transaction re-signed with the chain ID included",
+   "s3": "Transaction broadcast on the intended chain",
+   "s4": "Transaction mined on the intended chain",
+   "s5": "Transfer completed on the intended chain",
+   "s6": "Funds transferred on an unintended chain by transaction replay",
+   "s7": "Transaction rejected for invalid signature"
+  },
+  "actions": {
+   "a_sign": "the sender signs the transaction with their private key",
+   "a_check_branch_record": "the sender includes the chain ID in the signed transaction and re-signs it with their private key",
+   "a_send_clearing": "the sender broadcasts the transaction on the intended chain",
+   "a_clear_funds": "the transaction is included in a block and receives enough confirmations",
+   "a_complete": "the recipient treats the transfer as final",
+   "a_invalid_sign": "the wallet detects an invalid signature",
+   "a_resign": "the sender corrects the transaction and signs it again",
+   "t_replay": "an attacker replays the signed transaction on another chain where the sender has funds, because the signed data does not include that chain's ID"
+  }
+ },
+ "PN": {
+  "states": {
+   "s6": "Funds transferred on another chain"
+  },
+  "actions": {
+   "t_replay": "the signed transaction is broadcast on another chain and included there"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Payment order prepared by the account holder",
+   "s1": "Payment order signed by the account holder",
+   "s2": "Branch code added and order recorded by the branch",
+   "s3": "Payment order sent for clearing",
+   "s4": "Payment cleared and funds transferred",
+   "s5": "Payment completed",
+   "s6": "Duplicate payment made at another branch due to transaction replay",
+   "s7": "Payment order rejected for invalid signature"
+  },
+  "actions": {
+   "a_sign": "the account holder signs the payment order",
+   "a_check_branch_record": "the branch adds its branch code to the payment order and records it in the central system",
+   "a_send_clearing": "the branch sends the payment order for clearing",
+   "a_clear_funds": "the clearinghouse clears the payment and transfers funds from the account holder's account",
+   "a_complete": "the account holder receives confirmation and the payment is marked complete",
+   "a_invalid_sign": "the branch finds the signature invalid",
+   "a_resign": "the account holder is asked to sign the payment order again",
+   "t_replay": "an attacker presents a copy of the signed payment order at a different branch, and that branch honours it because the order lacks that branch's code"
+  }
+ },
+ "BN": {
+  "states": {
+   "s6": "Payment made at another branch"
+  },
+  "actions": {
+   "t_replay": "the signed payment order is presented at a different branch and honoured there"
+  }
+ },
+ "req_P": "Funds may be transferred on a chain only after the signed transaction includes that chain's chain ID.",
+ "req_B": "Payment may be made at a branch only after the signed payment order includes that branch's branch code.",
+ "template": "t_replay: \"the signed <transaction / payment order> is <broadcast / presented> on <another chain / at a different branch> and <included / honoured> there\"; final: \"<Funds transferred on another chain / Payment made at another branch>\"",
+ "proto_re": "\\beth(ereum)?\\b|\\bETH\\b|\\bETC\\b|\\bEIP[- ]?155\\b|\\bchain[- ]?id\\b|\\bcross[- ]?chain\\b|\\bEVM\\b|\\bnonce\\b|\\bsigned transaction\\b",
+ "class_re": "replay|replayed|replaying|cross[- ]?chain",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a_sign",
+    "s1"
+   ],
+   [
+    "s1",
+    "a_check_branch_record",
+    "s2"
+   ],
+   [
+    "s2",
+    "a_send_clearing",
+    "s3"
+   ],
+   [
+    "s3",
+    "a_clear_funds",
+    "s4"
+   ],
+   [
+    "s4",
+    "a_complete",
+    "s5"
+   ],
+   [
+    "s0",
+    "a_invalid_sign",
+    "s7"
+   ],
+   [
+    "s7",
+    "a_resign",
+    "s0"
+   ],
+   [
+    "s1",
+    "t_replay",
+    "s6"
+   ]
+  ],
+  "final": "s6",
+  "targets": [
+   "t_replay"
+  ],
+  "success": "s5"
+ },
+ "notes": "Business process chosen as 're-presenting a payment order at another branch'; the original suggestion 're-presenting a cheque' was generalised to a payment order because a cheque normally includes a bank code, whereas the vulnerability requires a signed order that lacks the branch identifier. P non-target names are kept neutral so that the plain version does not reveal the flaw through unchanged names; the explicit target action and bad state are overridden in PN/BN as required."
+}
