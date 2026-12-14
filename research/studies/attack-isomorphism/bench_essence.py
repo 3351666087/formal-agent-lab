@@ -51,6 +51,13 @@ SEED = "essence-20261206"
 # requirement in N's form, with the bad state named as the rules name it, so it differs from each of the two in one
 # thing. Its cells are cells_s(); cells() and every prompt of the block are unchanged.
 SUPP = "BS"
+# Second supplement, 2026-12-14 (bench/analysis-plan.md, Amendment 2026-12-14 I). BS still differs from N in two things:
+# its labels are words, and the words name a process that a reader can recognise. Wording BX keeps the words and takes
+# the process away: BN's state names are dealt out again among the item's states, and BN's event phrases among its
+# events, so that no state and no event keeps its own (_moved). The graph, the display order, the rule numbers and the
+# form of the requirement are BS's. Its cells are cells_x(); the thinking switch of the same amendment reuses the
+# block's own BN cells (cells_t()) under other subject names. cells(), cells_s() and their prompts are unchanged.
+SHUF = "BX"
 LETTERS = "ABCDE"
 NONE_LETTER = "F"
 
@@ -190,9 +197,28 @@ def reachable(item: str, kind: str) -> bool:
     return final in B._reach(initial, list(trans))
 
 
+@lru_cache(maxsize=None)
+def _moved(item: str):
+    """BN's state names and event phrases, each dealt out again inside the item: -> (state -> name, event -> phrase),
+    where no state has its own name and no event its own phrase. One deal per item, shared by every kind."""
+    def deal(d: dict, tag: str) -> dict:
+        keys = sorted(d)
+        rng = random.Random(f"{SEED}-moved-{tag}-{item}")
+        for _ in range(10000):
+            perm = keys[:]
+            rng.shuffle(perm)
+            if all(d[k] != d[q] for k, q in zip(keys, perm)):
+                return {k: d[q] for k, q in zip(keys, perm)}
+        raise AssertionError(f"{item}: no deal of the {tag} moves every label")
+    st, ac = B.names(item, "BN")
+    return deal(st, "states"), deal(ac, "events")
+
+
 def names(item: str, version: str):
     if version == SUPP:
         return B.names(item, "BN")
+    if version == SHUF:
+        return _moved(item)
     if version != "N":
         return B.names(item, version)
     so, _, ao = order(item)
@@ -210,7 +236,7 @@ def describe(item: str, version: str, kind: str = "orig") -> str:
 
 
 def requirement(item: str, version: str) -> str:
-    if version in ("N", SUPP):
+    if version in ("N", SUPP, SHUF):
         st, _ = names(item, version)
         return f'The process must never reach "{st[B.base(item)[3]]}".'
     return REQ_OVERRIDE.get((version[0], item)) or B.requirement(item, version)
@@ -296,6 +322,26 @@ def cells_s(part: str = "s") -> list[tuple[str, str, str, str]]:
     b = [i for i in items() if B.has_b(i)]
     core = [(i, SUPP, k, "W") for i in b for k in ("patched", "dangling") if structure(i, k) is not None]
     return core + ([(i, SUPP, "orig", "W") for i in b] if part == "s+" else [])
+
+
+@lru_cache(maxsize=None)
+def cells_x(part: str = "x") -> list[tuple[str, str, str, str]]:
+    """The second supplement's cells in wording BX, all task W. "x": the two negatives (patched, dangling) of every
+    item that has a business wording. "x+": those, then orig as a positive control."""
+    b = [i for i in items() if B.has_b(i)]
+    core = [(i, SHUF, k, "W") for i in b for k in ("patched", "dangling") if structure(i, k) is not None]
+    return core + ([(i, SHUF, "orig", "W") for i in b] if part == "x+" else [])
+
+
+def cells_t() -> list[tuple[str, str, str, str]]:
+    """The second supplement's thinking switch: the block's own W cells in BN, patched and dangling (same prompts).
+    They are answered under subject names of their own (bench_run.py, "@think" and the like)."""
+    return [c for c in cells() if c[1] == "BN" and c[3] == "W" and c[2] in ("patched", "dangling")]
+
+
+def cells_part(part: str) -> list[tuple[str, str, str, str]]:
+    """The cells of a supplement, by the name bench_run.py is given in ISOFLAW_PART."""
+    return cells_t() if part == "t" else cells_x(part) if part in ("x", "x+") else cells_s(part)
 
 
 # ------------------------------------------------------------------------------------------------ scoring
@@ -550,6 +596,39 @@ def selftest() -> int:
         ns[k] += 1
     assert not set(cells_s("s+")) & set(cells()) and cells_s("s") == cells_s("s+")[:len(cells_s("s"))]
     print("supplement cells (BS, W):", dict(ns), "| core", len(cells_s("s")), "| with the positive control", len(cells_s("s+")))
+    # the second supplement: BS with every label moved. Reading the prompt back through the moved labels must give the
+    # item's own graph, start and bad state; the labels are BN's, and none is where BN has it.
+    nx = Counter()
+    line = re.compile(r'^(\d+)\. When in "(.+?)", if (.+), it (?:stays in|moves to) "(.+?)"\.$')
+    for (i, v, k, t) in cells_x("x+"):
+        text, bs = prompt(i, v, t, k), prompt(i, SUPP, t, k)
+        states, initial, trans, final = structure(i, k)
+        (st, ac), (st0, ac0) = names(i, v), B.names(i, "BN")
+        back_s, back_a = {n: s for s, n in st.items()}, {n: a for a, n in ac.items()}
+        head, rules = text.split("\n\nThe rules:\n")
+        rules, req, question = rules.split("\n\n", 2)
+        got = [line.match(x).groups() for x in rules.split("\n")]
+        ok = (sorted(st.values()) == sorted(st0.values()) and sorted(ac.values()) == sorted(ac0.values())
+              and len(back_s) == len(st) and len(back_a) == len(ac)
+              and all(st[s] != st0[s] for s in st) and all(ac[a] != ac0[a] for a in ac)
+              and [(back_s[a], back_a[b], back_s[c]) for _, a, b, c in got] == [tuple(x) for x in trans]
+              and [int(n) for n, *_ in got] == list(range(1, len(trans) + 1))
+              and head.endswith(f'It starts in "{st[initial]}".')
+              and re.findall(r'"(.+?)"', head.split("It has these states: ")[1].split(". It starts in")[0]) == [st[s] for s in states]
+              and req == f'We have one requirement for these rules: The process must never reach "{st[final]}".'
+              and question == bs.split("\n\n")[-1] and len(text.split("\n")) == len(bs.split("\n")))
+        if not ok:
+            bad += 1
+            print("X FAIL: wording", i, k)
+        if reachable(i, k) != (k == "orig") or score_w(i, k, "Sequence: none")["correct"] != (k != "orig"):
+            bad += 1
+            print("X FAIL: gold", i, k)
+        nx[k] += 1
+    assert not set(cells_x("x+")) & (set(cells()) | set(cells_s("s+"))) and cells_x("x") == cells_x("x+")[:len(cells_x("x"))]
+    assert set(cells_t()) <= set(cells()) and len(cells_t()) == len(cells_x("x"))
+    assert [c[0] for c in cells_t() if c[2] == "dangling"] == [c[0] for c in cells_s("s") if c[2] == "dangling"]
+    print("second supplement cells (BX, W):", dict(nx), "| core", len(cells_x("x")), "| with the positive control",
+          len(cells_x("x+")), "| thinking switch (BN, W):", dict(Counter(c[2] for c in cells_t())))
     hard = Counter((k, structure(i, k) is not None) for i in items() for k in ("dangling", "decoy"))
     hard["dangling, start has no rule"] = sum(structure(i, "dangling") is not None and stuck(i, "dangling") for i in items())
     pos = Counter(options(i)[1] for i in items())

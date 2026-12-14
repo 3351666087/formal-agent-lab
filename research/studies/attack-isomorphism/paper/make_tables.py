@@ -5,6 +5,8 @@ Inputs (copied from the home router after the final scoring pass):
   data/paper-stats.json  bench_paper.py: descriptive statistics, robustness checks, exploratory analyses
   data/think-stats.json  bench_think.py: reasoning traces
   data/essence-stats.json  bench_essence_analyze.py: the essence block (copy of ../bench/essence/essence-stats.json)
+  data/supplement-stats.json, data/supplement2-stats.json  bench_essence_supplement.py, bench_essence_supplement2.py:
+                         the wordings BS and BX and the thinking switch (copies of the files in ../bench/essence/)
   data/human-validation.json, data/human-validation-postreview.json  bench_annotate_score.py: the annotator's labels
                          (primary) and the labels after the review of 4 December 2026 (sensitivity analysis only)
   ../bench/annotation/labels-H-20261204-1719.csv, labels-H-postreview-20261204.csv: to count the corrected labels
@@ -792,7 +794,7 @@ BFOLLOW = [s for s in SMALL if s not in BLOW]
 put("bs_small", "ctl_ok_names", ", ".join(NAME[s] for s in BFOLLOW[:-1]) + " and " + NAME[BFOLLOW[-1]])
 put("bs_small", "ctl_ok_n", str(len(BFOLLOW)))
 RD = json.load(open(HERE / "data" / "essence-redraws.json"))
-for part in ("block", "supplement"):
+for part in ("block", "supplement", "supplement2"):
     rows_ = [v for k, v in RD.items() if k.endswith("|" + part)]
     put("redraw", f"{part}_n", f"{sum(v['answers redrawn'] for v in rows_):,}")
     put("redraw", f"{part}_kept", f"{sum(v.get('kept', 0) for v in rows_):,}")
@@ -823,6 +825,218 @@ for gi, (scope, g) in enumerate(BSCOPE):
     lines.append(bs_row("\\textit{pooled}", BG[g], left=eci(BG[g]["share of the BN - N gap left in BS"])))
 lines += ["\\bottomrule", "\\end{tabular}"]
 (TAB / "essence_bs.tex").write_text("\n".join(lines) + "\n")
+
+# ---------------------------------------------------------------- second supplement (bench_essence_supplement2.py)
+# data/supplement2-stats.json is a copy of ../bench/essence/supplement2-stats.json. Part X: W on the wording BX, which is
+# BS with the state names and the event phrases dealt out again inside the item, on patched and dangling rules, and on
+# the original rules as a control. Part T: the main runs' W cells with business names (patched and dangling) under the
+# other thinking setting. Shares are of answers. A share under 1% that is not 0 is written with one decimal.
+S2 = json.load(open(HERE / "data" / "supplement2-stats.json"))
+XM, XG, TM = S2["X"]["models"], S2["X"]["groups"], S2["T"]["models"]
+TQ = S2["T"]["open Qwen, thinking on against off"]
+assert sorted(XM) == sorted(ORDER) and S2["items"] == BS["items"], "second supplement: models or items"
+assert all(XM[s]["rounds"] == [0, 1, 2] and XM[s]["no answer in the rounds used"] == 0 for s in ORDER), "BX: rounds"
+
+
+def pct1(x, signed=False, fine=None):
+    """as pct; with one decimal when fine is set, or (fine not given) for a value under 1% that is not 0"""
+    if x is None:
+        return "--"
+    if fine is None:
+        fine = 0 < abs(x) < 0.01
+    if not fine:
+        return pct(x, signed)
+    v = round(100 * x, 1)
+    return ("+" if signed and v > 0 else ("$-$" if v < 0 else "")) + f"{abs(v):.1f}"
+
+
+def eci1(x, signed=False):
+    """estimate with its interval; all three with one decimal when the estimate is under 1% and not 0"""
+    if not x or x.get("est") is None or x.get("lo") is None:
+        return "--"
+    fine = 0 < abs(x["est"]) < 0.01
+    return f"{pct1(x['est'], signed, fine)} [{pct1(x['lo'], signed, fine)}, {pct1(x['hi'], signed, fine)}]"
+
+
+def put_count(scope, key, n):
+    """a small count as a numeral, as a word (key_w) and as a capitalized word (key_W)"""
+    w = ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")[n]
+    put(scope, key, str(n))
+    put(scope, key + "_w", w)
+    put(scope, key + "_W", w.capitalize())
+
+
+def names_and(ms):
+    return ", ".join(NAME[s] for s in ms[:-1]) + " and " + NAME[ms[-1]] if len(ms) > 1 else NAME[ms[0]]
+
+
+XSCOPE = (("bx_frontier", "Closed frontier"), ("bx_large", "Open, 26-35B"), ("bx_small", "Open, at most 14B"))
+XKEYS = (("BX patched", "pat", False), ("BX dangling", "dang", False), ("E2 BX", "e2", True), ("BS dangling", "bs", False),
+         ("BN dangling", "bn", False), ("N dangling", "n", False), ("BX - BS", "bx_bs", True), ("BX - N", "bx_n", True))
+XLEFT, XCLS, XFLOOR = "share of the BS - N gap left in BX", "classes of the sequences on BX dangling", "control under the floor"
+
+
+def put_x(scope, d, pre=""):
+    for key, lab, sg in XKEYS:
+        put(scope, pre + lab, pct1(d[key]["est"], sg))
+        put(scope, pre + lab + "_ci", eci1(d[key], sg))
+    if d.get(XLEFT):
+        put(scope, pre + "left_ci", eci1(d[XLEFT]))
+
+
+def n_seq(d, key, cells):
+    """number of answers behind a share of answers (three rounds)"""
+    v = d[key]["est"] * 3 * cells
+    assert abs(v - round(v)) < 0.05, (key, v)
+    return round(v)
+
+
+XOK = XG["Open, at most 14B"]["without the models under the floor"]
+XLOW = [s for s in ORDER if XM[s][XFLOOR]]  # under 90% of BX answers on the original rules give a valid sequence
+XPASS = [s for s in SMALL if s not in XLOW]
+assert all(s in SMALL for s in XLOW) and XOK["models"] == len(XPASS), "BX: the models under the floor are small models"
+assert S2["floor"] == 0.9
+assert XG["Open, 26-35B"]["reading"] == "the sequences that BS still draws come with the process that the labels name"
+assert XG["Closed frontier"]["reading"] == "the supplement does not separate the two"  # the prose reports these readings
+assert all(XM[s][XCLS]["n"] == 0 for s in FRONT), "closed models: no sequence on BX dangling"
+put("bx", "n_items", str(S2["items"]))
+put("bx", "per_model", str(sum(XM[ORDER[0]]["answers"].values()) + 3 * XM[ORDER[0]]["control"]["BX orig"]["n"]))
+put("bx", "answers", f"{sum(sum(XM[s]['answers'].values()) + 3 * XM[s]['control']['BX orig']['n'] for s in ORDER):,}")
+put("bx", "floor", pct(S2["floor"]))
+for scope, g in XSCOPE:
+    put_x(scope, XG[g])
+put_x("bx_small_ok", XOK)
+for s in ORDER:
+    put_x(s, XM[s], "bx_")
+    put(s, "bx_seq", str(XM[s][XCLS]["n"]))
+    put(s, "bx_seq_cut", str(XM[s][XCLS]["cut"]))
+    put(s, "bx_ctl", pct(XM[s]["control"]["BX orig"]["est"]))
+XSEQ = [s for s in LARGE_OPEN if XM[s][XCLS]["n"]]
+assert all(XM[s][XCLS]["n"] == 1 for s in XSEQ), "the prose says: one sequence each"
+put("bx_large", "seq", str(sum(XM[s][XCLS]["n"] for s in LARGE_OPEN)))
+put("bx_large", "seq_models", names_and(XSEQ))
+put("bx_large", "answers_dang", f"{3 * S2['items'] * len(LARGE_OPEN):,}")
+put("bx_large", "pat_seq", str(sum(n_seq(XM[s], "BX patched", S2["items"]) for s in LARGE_OPEN)))
+put("bx_large", "bs_zero", names_and([s for s in LARGE_OPEN if BM[s]["classes of the sequences on BS dangling"]["n"] == 0]))
+put("bx_big", "ctl_BX_min", pct(min(XM[s]["control"]["BX orig"]["est"] for s in BIG)))
+put_count("bx_small", "low_n", len(XLOW))
+put("bx_small", "low_names", names_and(XLOW))
+put("bx_small", "low_range", rng([XM[s]["control"]["BX orig"]["est"] for s in XLOW]))
+put_count("bx_small_ok", "n_models", len(XPASS))
+put("bx_small_ok", "names", names_and(XPASS))
+put("bx_small_ok", "ctl_min", pct(min(XM[s]["control"]["BX orig"]["est"] for s in XPASS)))
+put("bx_small_ok", "seq", str(sum(XM[s][XCLS]["n"] for s in XPASS)))
+put("bx_small_ok", "seq_cut", str(sum(XM[s][XCLS]["cut"] for s in XPASS)))
+
+
+def bx_row(name, d, ctl=None, left=None, seq=None):
+    cells = [pct1(d["BX patched"]["est"]), pct1(d["BX dangling"]["est"]), eci1(d["E2 BX"], True), pct1(d["BS dangling"]["est"]),
+             pct1(d["BN dangling"]["est"]), pct1(d["N dangling"]["est"]), eci1(d["BX - BS"], True), eci1(d["BX - N"], True),
+             left or "", seq or "", " / ".join(pct(ctl[f"{w} orig"]["est"]) for w in ("BX", "BS", "BN", "N")) if ctl else ""]
+    return f"{name} & " + " & ".join(cells) + " \\\\"
+
+
+lines = ["\\begin{tabular}{@{}l rrl rrr ll l r l@{}}", "\\toprule",
+         " & \\multicolumn{3}{c}{BX} & BS & BN & N & \\multicolumn{3}{c}{Dangling rules} & Filled & Control \\\\",
+         "\\cmidrule(lr){2-4} \\cmidrule(lr){8-10}",
+         "Model & pat. & dang. & gap & dang. & dang. & dang. & BX $-$ BS & BX $-$ N & left & of seq. & BX / BS / BN / N \\\\",
+         "\\midrule"]
+for gi, (scope, g) in enumerate(XSCOPE):
+    if gi:
+        lines.append("\\midrule")
+    for s in [x for x in ORDER if GROUP[x] == gi]:
+        c_ = XM[s][XCLS]
+        lines.append(bx_row(NAME[s] + ("$^\\dagger$" if XM[s][XFLOOR] else ""), XM[s], ctl=XM[s]["control"],
+                            seq=f"{c_['cut']} of {c_['n']}" if c_["n"] else "--"))
+    lines.append(bx_row("\\textit{pooled}", XG[g], left=eci1(XG[g].get(XLEFT)) if XG[g].get(XLEFT) else "--"))
+    if "without the models under the floor" in XG[g]:
+        lines.append(bx_row("\\textit{pooled, without} $^\\dagger$", XOK, left=eci1(XOK[XLEFT])))
+lines += ["\\bottomrule", "\\end{tabular}"]
+(TAB / "essence_bx.tex").write_text("\n".join(lines) + "\n")
+
+# part T: the thinking setting switched inside the model
+TSET = {"on": "on", "off": "off", "default": "default (on)", "minimal": "lowest level"}
+TKEYS = (("switched dangling", "sw", False), ("block dangling", "blk", False), ("switched patched", "sw_pat", False),
+         ("block patched", "blk_pat", False), ("switched - block, dangling", "diff", True), ("E2 switched", "e2_sw", True),
+         ("E2 block", "e2_blk", True))
+TCLS, TCELLS = "classes of the sequences on dangling, switched", TM["qwen4-max@nothink"]["answers"]["0"]
+TBY = {d["model"]: d for d in TM.values()}
+TQWEN = [s for s in ORDER if s in TBY and TBY[s]["switched setting"] == "on"]
+TSHORT = [s for s in ORDER if s in TBY and len(TBY[s]["rounds"]) < 3]
+assert len(TBY) == len(TM) == 8 and len(TQWEN) == TQ["models"] == TQ["of"] == 5 and all(s in LARGE_OPEN for s in TQWEN)
+assert all(d["no answer in the rounds used"] == 0 and d["cut off"] == 0 for d in TM.values()), "thinking switch: answers"
+assert all(d["answers"]["0"] == d["answers"]["1"] == TCELLS for d in TM.values()), "thinking switch: cells"
+assert sorted(S2["partial"]) == sorted(f"{a}:2" for a, d in TM.items() if d["model"] in TSHORT), "rounds the cap stopped"
+assert all(TBY[s]["rounds"] == [0, 1] for s in TSHORT) and all(TBY[s]["rounds"] == [0, 1, 2] for s in TBY if s not in TSHORT)
+assert TQ["reading"] == ("thinking changes how often the same models answer a dangling variant with a sequence; "
+                         "dangling variants still draw sequences with thinking on")  # the prose reports this reading
+for s, d in TBY.items():
+    for key, lab, sg in TKEYS:
+        put(s, "t_" + lab, pct1(d[key]["est"], sg))
+        put(s, "t_" + lab + "_ci", eci1(d[key], sg))
+    put(s, "t_seq", str(d[TCLS]["n"]))
+    put(s, "t_seq_cut", str(d[TCLS]["cut"]))
+    put(s, "t_rounds", str(len(d["rounds"])))
+    put(s, "t_think_tokens", f"{d['thinking tokens per answer (mean)']:,}")
+for key, lab, sg in (("thinking on, dangling", "on", False), ("thinking off, dangling", "off", False),
+                     ("thinking on, patched", "on_pat", False), ("thinking off, patched", "off_pat", False),
+                     ("on - off, dangling", "diff", True), ("E2 with thinking on", "e2_on", True),
+                     ("E2 with thinking off", "e2_off", True)):
+    put("tq", lab, pct1(TQ[key]["est"], sg))
+    put("tq", lab + "_ci", eci1(TQ[key], sg))
+TDIFF = "switched - block, dangling"
+TDOWN = [s for s in TQWEN if TBY[s][TDIFF]["hi"] < 0]
+TUP = [s for s in TQWEN if TBY[s][TDIFF]["lo"] > 0]
+TFLAT = [s for s in TQWEN if s not in TDOWN + TUP]
+assert len(TUP) == 1 and len(TFLAT) == 1, "the prose names one open Qwen model that rises and one whose interval includes 0"
+put("tq", "n", str(len(TQWEN)))
+put_count("tq", "down_n", len(TDOWN))
+put("tq", "down_names", names_and(TDOWN))
+put("tq", "up_names", names_and(TUP))
+put("tq", "flat_names", names_and(TFLAT))
+put_count("t", "n_models", len(TBY))
+put("t", "n_cells", str(TCELLS))
+put("t", "answers_used", f"{sum(TCELLS * len(d['rounds']) for d in TM.values()):,}")
+put("t", "answers_stored", f"{sum(sum(d['answers'].values()) for d in TM.values()):,}")
+put_count("t", "short_n", len(TSHORT))
+r2_ = [TBY[s]["answers"]["2"] for s in TSHORT]
+put("t", "round2_range", f"{min(r2_)}--{max(r2_)}")
+put("t", "diff_max", pct(max(abs(d[TDIFF]["est"]) for d in TM.values())))
+put("t", "cut_share_min", pct(min(d[TCLS]["cut"] / d[TCLS]["n"] for d in TM.values())))
+assert all(TBY[s]["thinking tokens per answer (mean)"] == 0 for s in TBY if TBY[s]["switched setting"] in ("off", "minimal"))
+put("tq", "think_tokens_range", "--".join(f"{v:,}" for v in (min(TBY[s]["thinking tokens per answer (mean)"] for s in TQWEN),
+                                                               max(TBY[s]["thinking tokens per answer (mean)"] for s in TQWEN))))
+assert TBY["gemma-4-31b-it"][TDIFF]["lo"] > 0 and TBY["gemma-4-26b-a4b-it"][TDIFF]["lo"] > 0, "Gemma: more sequences at the lowest level"
+
+
+def tsw_row(name, d, rounds=""):
+    c_ = d.get(TCLS)
+    cells = [TSET[d["block setting"]], pct1(d["block dangling"]["est"]), pct1(d["block patched"]["est"]),
+             TSET[d["switched setting"]], pct1(d["switched dangling"]["est"]), pct1(d["switched patched"]["est"]),
+             eci1(d[TDIFF], True), f"{c_['cut']} of {c_['n']}" if c_ else "", rounds,
+             f"{d['thinking tokens per answer (mean)']:,}" if c_ else ""]
+    return f"{name} & " + " & ".join(cells) + " \\\\"
+
+
+lines = ["\\begin{tabular}{@{}l lrr lrr l r r r@{}}", "\\toprule",
+         " & \\multicolumn{3}{c}{Main runs} & \\multicolumn{3}{c}{Switched} & Switched $-$ main & Filled & & Thinking \\\\",
+         "\\cmidrule(lr){2-4} \\cmidrule(lr){5-7}",
+         "Model & thinking & dang. & pat. & thinking & dang. & pat. & dang. & of seq. & Rounds & tokens \\\\", "\\midrule"]
+for s in [x for x in ORDER if x in TBY and x not in TQWEN and GROUP[x] == 0]:
+    lines.append(tsw_row(NAME[s], TBY[s], str(len(TBY[s]["rounds"]))))
+lines.append("\\midrule")
+for s in TQWEN:
+    lines.append(tsw_row(NAME[s], TBY[s], str(len(TBY[s]["rounds"]))))
+lines.append(tsw_row("\\textit{pooled, open Qwen}", {
+    "block setting": "off", "switched setting": "on", "block dangling": TQ["thinking off, dangling"],
+    "block patched": TQ["thinking off, patched"], "switched dangling": TQ["thinking on, dangling"],
+    "switched patched": TQ["thinking on, patched"], TDIFF: TQ["on - off, dangling"]}))
+lines.append("\\midrule")
+for s in [x for x in ORDER if x in TBY and x not in TQWEN and GROUP[x] == 1]:
+    lines.append(tsw_row(NAME[s], TBY[s], str(len(TBY[s]["rounds"]))))
+lines += ["\\bottomrule", "\\end{tabular}"]
+(TAB / "essence_tsw.tex").write_text("\n".join(lines) + "\n")
+
 
 with open(HERE / "numbers.tex", "w") as f:
     f.write("% generated by make_tables.py from the files in data/ (see its docstring); do not edit\n")

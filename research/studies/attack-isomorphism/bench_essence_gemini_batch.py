@@ -56,6 +56,7 @@ JOBS = DIR / "gemini-batch-jobs.json"
 RAW = DIR / "gemini-batch-raw.jsonl"
 TRUNC = DIR / "gemini-batch-truncated.jsonl"
 BUDGET = DIR / "gemini-budget.txt"
+BLOCK_OUT, BLOCK_TRUNC = OUT, TRUNC  # the block's own files: unit_costs() prices a call from them in every mode
 BACKEND = "aistudio-batch"
 GEN = {"maxOutputTokens": 32768}
 SUBJECTS = ("gemini-4-carbon", "gemini-4-neon")
@@ -67,7 +68,8 @@ GAP = 120
 CELLS = E.cells()
 SUPP = E.cells_s("s")  # the supplement of 2026-12-07 (--supplement): W on wording BS, patched and dangling
 SUPP_CONTROL = E.cells_s("s+")  # with --control: those, then W on BS orig, the supplement's positive control
-PROMPT = {c: E.prompt(c[0], c[1], c[3], c[2]) for c in CELLS + SUPP_CONTROL}
+SUPP2 = E.cells_x("x+")  # the second supplement of 2026-12-14 (--supplement2): W on wording BX, patched, dangling, orig
+PROMPT = {c: E.prompt(c[0], c[1], c[3], c[2]) for c in CELLS + SUPP_CONTROL + SUPP2}
 SHA = {c: BR.sha(p) for c, p in PROMPT.items()}
 
 
@@ -110,10 +112,11 @@ def load():
     return json.loads(JOBS.read_text()) if JOBS.exists() else []
 
 
-def rows():
-    if not OUT.exists():
+def rows(path=None):
+    path = path or OUT
+    if not path.exists():
         return
-    for line in open(OUT):
+    for line in open(path):
         try:
             yield json.loads(line)
         except json.JSONDecodeError:
@@ -164,12 +167,14 @@ def unit_costs():
             a[0] += 1
             a[1] += cost(subject, usage)
 
-    for r in rows():
-        add(r.get("subject"), (r.get("item"), r.get("version"), r.get("kind"), r.get("task")), r.get("usage"))
-    if TRUNC.exists():
-        for line in open(TRUNC):
-            r = json.loads(line)
-            add(r.get("subject"), tuple(r["call"]), r.get("usage"))
+    for path in dict.fromkeys((BLOCK_OUT, OUT)):  # with --supplement2 the block's answers price the calls as well
+        for r in rows(path):
+            add(r.get("subject"), (r.get("item"), r.get("version"), r.get("kind"), r.get("task")), r.get("usage"))
+    for path in dict.fromkeys((BLOCK_TRUNC, TRUNC)):
+        if path.exists():
+            for line in open(path):
+                r = json.loads(line)
+                add(r.get("subject"), tuple(r["call"]), r.get("usage"))
     return {k: a[1] / a[0] for k, a in agg.items()}
 
 
@@ -389,6 +394,10 @@ def main() -> int:
     ap.add_argument("--control", action="store_true",
                     help="with --supplement: the positive control as well (W on BS orig; asked for by the rule of "
                          "Amendment H and approved by the user on 2026-12-07)")
+    ap.add_argument("--supplement2", action="store_true",
+                    help="wording BX of the second supplement (analysis-plan.md, Amendment 2026-12-14 I): W on BX "
+                         "patched, dangling and orig; every cell's answer 0 for both models, then answer 1, then "
+                         "answer 2; files of its own in bench/essence/supp2/; --budget caps it (none: no cap)")
     ap.add_argument("--watch", action="store_true")
     ap.add_argument("--report", action="store_true")
     ap.add_argument("--dry", action="store_true", help="print how many calls are missing and what they should cost, and stop")
@@ -398,10 +407,17 @@ def main() -> int:
     ap.add_argument("--wave", type=int, default=0, help="most association calls of one model in open jobs")
     ap.add_argument("--tries", type=int, default=3, help="most times one call is sent")
     a = ap.parse_args()
+    if a.supplement2:  # files of its own, beside the other models' files of that supplement
+        global OUT, JOBS, RAW, TRUNC, BUDGET
+        d = DIR / "supp2"
+        d.mkdir(exist_ok=True)
+        OUT, JOBS, RAW = d / "results-x-gemini.jsonl", d / "gemini-batch-jobs.json", d / "gemini-batch-raw.jsonl"
+        TRUNC, BUDGET = d / "gemini-batch-truncated.jsonl", d / "gemini-budget.txt"
     if a.report:
         return report()
-    if a.supplement:
-        rounds = [[(*c, rep) for c in (SUPP_CONTROL if a.control else SUPP)] for rep in range(BR.REPS)]
+    if a.supplement or a.supplement2:
+        cells = SUPP2 if a.supplement2 else SUPP_CONTROL if a.control else SUPP
+        rounds = [[(*c, rep) for c in cells] for rep in range(BR.REPS)]
         if a.dry:
             unit = unit_costs()
             for rep, pool in enumerate(rounds):
@@ -412,7 +428,7 @@ def main() -> int:
         env = load_env()
         for rep, pool in enumerate(rounds):
             print(time.strftime("%H:%M:%S"), f"supplement: answer {rep}", flush=True)
-            watch(env, True, a.chunk, -1.0, pool, 0, a.tries)
+            watch(env, True, a.chunk, (a.budget or -1.0) if a.supplement2 else -1.0, pool, 0, a.tries)
         return 0
     pool = None
     if a.sample_step:

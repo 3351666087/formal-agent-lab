@@ -80,6 +80,17 @@ SUBJECTS = {
     "qwen3.5-35b-a3b": {"route": "bailian", "params": {"enable_thinking": False}, "workers": 8},
     "deepseek-r1-distill-qwen-1.5b": {"route": "bailian", "params": {}, "workers": 8, "need_reasoning": True},
 }
+# Second supplement, 2026-12-14 (bench/analysis-plan.md, Amendment 2026-12-14 I): the same models with the thinking
+# setting switched. "model" is the name sent to the API. The subject name, with "@", keeps these answers apart from
+# the block's; such subjects run only when named in --subjects.
+for _m in ("qwen3.8-27b", "qwen3.6-27b", "qwen3.5-27b", "qwen3.6-35b-a3b", "qwen3.5-35b-a3b"):
+    SUBJECTS[_m + "@think"] = {"route": "bailian", "model": _m, "params": {"enable_thinking": True}, "workers": 8}
+# real-time endpoint (the block's Qwen 4 Max answers came through Batch Chat with the default, thinking on)
+SUBJECTS["qwen4-max@nothink"] = {"route": "bailian", "model": "qwen4-max", "params": {"enable_thinking": False}, "workers": 8}
+# "minimal" is the lowest thinking level the Gemini API accepts for Gemma 4 (thinkingBudget 0 and level "off" are refused)
+for _m in ("gemma-4-31b-it", "gemma-4-26b-a4b-it"):
+    SUBJECTS[_m + "@think-min"] = {"route": "gemini-api", "model": _m, "workers": 16,
+                                   "params": {"maxOutputTokens": 32768, "thinkingConfig": {"thinkingLevel": "minimal"}}}
 # need_reasoning: a thinking model that needs REPS answers per cell with the thinking text stored (kept from 2026-12-02
 # on). Its earlier answers all stay in the analysis; the matching new answers get rep numbers 3, 4, ... (jobs_for).
 # Small open models served by llama.cpp on the school cluster (OpenAI-compatible); filled in by bench_local.py.
@@ -183,7 +194,7 @@ def call(env, subject, text):
         return _gemini_parse(r.json(), t0, route)
     if route == "gemini-api":
         body = {"contents": [{"role": "user", "parts": [{"text": text}]}], "generationConfig": params}
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{subject}:generateContent"
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{cfg.get('model', subject)}:generateContent"
         key = gemini_key(env)
         r, err = _post(url, {"x-goog-api-key": key, "Content-Type": "application/json"}, body)
         if r is not None and r.status_code == 401 and len(_KEYS) > 1:
@@ -201,7 +212,7 @@ def call(env, subject, text):
         body = {"model": cfg["served_model"], "messages": [{"role": "user", "content": text}], **params}
         r, err = _post(f"{cfg['base_url'].rstrip('/')}/chat/completions", {"Content-Type": "application/json"}, body, timeout=3600)
     else:
-        body = {"model": subject, "messages": [{"role": "user", "content": text}], **params}
+        body = {"model": cfg.get("model", subject), "messages": [{"role": "user", "content": text}], **params}
         base = cfg.get("base_url") or env["BAILIAN_BASE_URL"]
         r, err = _post(f"{base.rstrip('/')}/chat/completions",
                        {"Authorization": f"Bearer {env['BAILIAN_API_KEY']}", "Content-Type": "application/json"}, body,
@@ -288,15 +299,16 @@ def main() -> int:
     part = os.environ.get("ISOFLAW_PART", "") if block == "essence" else ""
     if block == "essence":  # the essence block (bench_essence.py): its own cells, prompts file and results file
         import bench_essence as E
-        # ISOFLAW_PART=s or s+: the supplement of 2026-12-07 instead (bench_essence.cells_s), into the same result files
-        cells, prompt = ((lambda: E.cells_s(part)) if part else E.cells), E.prompt
+        # ISOFLAW_PART=s or s+: the supplement of 2026-12-07 instead (bench_essence.cells_s), into the same result files;
+        # t, x or x+: the second supplement of 2026-12-14 (cells_t, cells_x), into result files of its own (--out)
+        cells, prompt = ((lambda: E.cells_part(part)) if part else E.cells), E.prompt
         OUT = HERE / "bench" / "essence" / "results.jsonl"
         OUT.parent.mkdir(parents=True, exist_ok=True)
     else:
         from bench_items import cells, prompt
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry", action="store_true")
-    ap.add_argument("--subjects", nargs="+", default=list(SUBJECTS))
+    ap.add_argument("--subjects", nargs="+", default=[s for s in SUBJECTS if "@" not in s])
     ap.add_argument("--items", nargs="+", default=None)
     ap.add_argument("--limit", type=int, default=0, help="debug: first N missing jobs per subject")
     ap.add_argument("--workers", type=int, default=0, help="override workers for every subject")
@@ -320,7 +332,7 @@ def main() -> int:
     cs = [c for c in cells() if not a.items or c[0] in a.items]
     prompts = {c: prompt(c[0], c[1], c[3], c[2]) for c in cs}
     (HERE / "bench").mkdir(exist_ok=True)
-    with open(HERE / "bench" / (f"essence/prompts{'-s' if part else ''}.jsonl" if block == "essence" else "prompts.jsonl"), "w") as f:
+    with open(HERE / "bench" / (f"essence/prompts{'-' + part[0] if part else ''}.jsonl" if block == "essence" else "prompts.jsonl"), "w") as f:
         for (i, v, k, t), p in prompts.items():
             f.write(json.dumps({"item": i, "version": v, "kind": k, "task": t, "prompt_sha": sha(p), "prompt": p}) + "\n")
     out = Path(a.out) if a.out else OUT

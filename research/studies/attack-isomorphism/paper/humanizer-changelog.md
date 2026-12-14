@@ -118,3 +118,29 @@
 - 附录 C：写明重抽的规模（进入重抽、被替换的回答数），以及因为重抽过程重启而超过 8 次抽取的回答数；偏离事项加了第 4、5 条。
 - 新加的句子按 academic-humanizer 的规则检查过：没有破折号，没有超出证据的动词，数字全部来自 `numbers.tex`。
 - 页数：正文仍是 8 页，Conclusion 在第 8 页结束。
+
+## 7. 2026-12-14：写入第二次补充实验（标签打乱 BX、思考开关）
+
+范围：只在现有结构里加入这两项结果，并改掉被新结果推翻或需要加限定的句子。论文的主线、标题没有动，摘要只加了一处限定。
+
+- 数据和表：
+  - `make_tables.py` 新增一节，读 `data/supplement2-stats.json`（`bench/essence/supplement2-stats.json` 的副本），生成 648 个新数值和两张新表 `tables/essence_bx.tex`、`tables/essence_tsw.tex`。原有 4,686 个数值一个没变。
+  - 不到 1% 又不是 0 的比例写一位小数（例如 26–35B 开源组 BX 的 0.1 [0.0, 0.4]），否则四舍五入后会显示成 0。
+  - `data/essence-redraws.json` 加了第二次补充实验的重抽记录（5 个模型，624 条进入重抽，582 条被替换），数字从各台机器的重抽日志重新数过，和分析计划结束说明里的一致。
+  - 脚本里对正文引用的读法加了断言：计划事先写下的读法如果和结果不符，脚本会停。
+- 正文：
+  - 第 4 节新增两段："Words, or the process they name"（BX）和 "The thinking setting"（思考开关）。
+  - 摘要：闭源模型 "do so for no item" 加了限定 "run with their default thinking"，并加半句说明 Qwen 4 Max 关掉思考后的比例。
+  - 引言第一条结果、3.2 节（提到两种补充写法）、实验设置的 "Pre-specification" 段（两次补充实验的时间和主要对比）各加一两句。
+  - 第 4 节 "三代 27B Qwen 逐代下降" 一句加了限定 "all run with thinking off"；新段落说明思考打开时三代是 30%、47%、2%，不是单调下降。
+  - Discussion 第一段改写：原来的 "The closed models do not, and three generations of one open model do so less each time" 不再成立，改成闭源模型在默认思考设置下不这样做，同一个模型换思考设置后比例会变，方向不一致，并写明没有测思考起了什么作用。"Consequences for evaluation" 段加一句：比较模型时要报告思考设置。
+  - Conclusion：闭源模型一句加限定，另加两句讲这两项结果。
+- Limitations：
+  - Wordings 段：BX 同时去掉了认得出的流程和规则读起来的连贯，两者没有分开；较大开源模型可比的余地只有 7%；9 个小模型里 6 个没过对照。
+  - Models 段：思考开关只换了 8 个模型，只在 BN 的 W 题上；两个 Gemini 没换；两种设置相隔一周抽取，Qwen 4 Max 走的通道不同；Gemma 4 只能调到最低档；4 个模型只有两轮。
+  - Procedure 段：第二次补充实验是在看过此前全部结果和 62 条试算回答之后设计的。
+- 附录：
+  - 附录 C：写明第二次补充实验的回答数、通道和机器（学校集群当天连不上，本地模型改在 Colab 的 L4 和租用显卡上跑，llama.cpp 版本、权重、参数相同）。
+  - 附录 D：Specification 段写明计划的修订时间和事先定下的主要对比；偏离事项加第 6 条（花费上限停掉了 4 个模型的第三轮；两个 Gemini 当天加入；本地模型换了机器）；新增 "The BX supplement" 和 "The thinking switch" 两段及两张表。
+- 用词：新加的句子按 academic-humanizer 的规则检查过。没有破折号；没有 prove、demonstrate、significantly 一类超出证据的词；每个结论后面跟着数字或表；事先规定的读法和描述性结果分开写；原有数字和引用没有改动。
+- 页数：全文 34 页（原 31 页）。正文现在到第 9 页右栏下半才结束，比 ACL 的 8 页多出约 0.8 页。投稿会议还没有定，所以没有为了页数删改原有内容；定了会议以后要按那边的页数重新压。

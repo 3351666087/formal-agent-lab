@@ -686,3 +686,257 @@ final tables were read. It records what was drawn where, as the notes of 13:15 a
 - Machines: both rented cards are released. The second was released on the user's instruction while the last runs
   were going; the first, idle since 17:10 with all of its files fetched and checked, was released by the user after
   the runs had ended.
+
+Amendment, 2026-12-14 I, 01:35 Beijing (second supplement: the business wording with every label moved; the same
+models with the thinking setting switched). Written before any answer of the second supplement exists.
+- Why, part X (labels moved). With N's form of requirement the open 26 to 35B group still gives a sequence on 7.3%
+  [5.1, 9.6] of dangling variants in BS and on none in N (open group of at most 14B: 57.1% and 19.5%). BS differs
+  from N in two things at once: its labels are words, and the words name a process that a reader can recognise. The
+  block has no wording that has the first without the second.
+- Why, part T (thinking switched). The models differ in vendor, size and thinking setting together: the closed models
+  answered with their default (thinking on), the five open Qwen models with thinking off, Gemma 4 with its default
+  (thinking on). A difference between models cannot be put down to any one of these. Part T changes one of them
+  inside the same model.
+- What was known. Every result of the block and of Amendment H (final analyses of 2026-12-07), and post hoc tables
+  made on 2026-12-12 (false alarms per model; control items against attack items). On 2026-12-14 between 01:08
+  and 01:28 Beijing a price sample was sent and its answers were scored: 40 calls with thinking on (the five open
+  Qwen models, 4 items, BN, dangling and patched; a sequence on 8 of the 20 dangling answers, against 33 of 60 in the
+  block on the same items, and on none of the 20 patched ones); 4 calls of Qwen 4 Max with thinking off (2 items; a
+  sequence on 2 of 2 dangling answers, against 0 of 6 in the block, and on 0 of 2 patched ones); 12 calls of two open
+  Qwen models in a draft wording in which only the state names were moved and the event phrases stayed (3 items,
+  dangling; a sequence on 0 of 6 answers with N's form of requirement and on 2 of 6 with BN's requirement); 4 Gemma
+  calls that failed; and 10 Gemma calls on one prompt that tried thinking settings (4 refused; the 6 answers were
+  seen). None of these answers enters any analysis. The supplement is designed after all of this; the paper says so.
+- Wording BX. BN's state names are dealt out again among the states of the item, and BN's event phrases among its
+  events, by a seeded shuffle that is redrawn until no state has its own name and no event its own phrase (one deal
+  per item, the same for every kind). Everything else is BS's: the same graph, the same display order of states and
+  rules, the same rule numbers, the requirement `The process must never reach "<the name the bad state now has>".`,
+  the question W unchanged. BX therefore has BS's words and sentence frames, and the rules no longer follow the
+  process that the words name. The draft of the price sample moved the state names only; the event phrases are moved
+  as well because, left in place, they still tell the process in order, and a result with sequences left could then
+  not be read. Code: `bench_essence.py` (`SHUF`, `_moved`, `names`, `requirement`, `cells_x`). The self-test reads
+  every BX prompt back through the moved labels and requires the item's own rules, starting state and bad state, the
+  labels to be BN's, and none of them to be where BN has it. All 2,208 prompts of the block and of Amendment H
+  have the same hashes before and after the change.
+- Cells, part X. W on BX, patched and dangling, for every item with a business wording (69 + 67 = 136 cells), and W
+  on BX orig as a positive control (69 cells): 205 cells, 3 answers each, 615 answers per model. Sent now: the five
+  open Qwen models and Qwen 4 Max (Bailian; channels and parameters of the block), Gemma 4 31B and 26B-A4B (Gemini
+  API, as in the block). Planned on the school cluster once these runs are started: the nine models of at most 14B,
+  with the block's servers, caps and redraw rule; a note will record the start and anything that differs. Not sent
+  now: Gemini 4 Carbon and Neon (the user chose the CNY budget below; if they are added, a note will say so before
+  their answers exist).
+- Cells, part T. The block's own W cells in BN, patched and dangling (69 + 67 = 136 cells, the same prompts), 3
+  answers each, 408 answers per model, under subject names of their own (`bench_run.py`, names with "@"):
+  - the five open Qwen models with `enable_thinking: true` (block: `false`), Bailian real time, no other parameter;
+  - Qwen 4 Max with `enable_thinking: false` on Bailian's real-time endpoint (block: the default, thinking on,
+    through Batch Chat);
+  - Gemma 4 31B and 26B-A4B with `thinkingConfig.thinkingLevel: "minimal"`, the lowest setting the Gemini API takes
+    for them (`thinkingBudget: 0` and level "off" are refused), 32,768 output tokens as in the block. This is less
+    thinking, not none; the thinking text and its length are stored and reported.
+  The block's answers under the other setting were drawn on 2026-12-06 and 2026-12-07. The two Gemini models and the
+  cluster's models are not part of T.
+- Money. Alibaba Cloud balance CNY 176.50 (queried 01:25 Beijing; the user added CNY 160 for this supplement). The
+  same account pays for a server, so the balance must not reach zero: the paid runs stop when this supplement's
+  spend, worked out from the token counts at list price, reaches CNY 158 (`bench/essence/supp2_guard.sh`,
+  `supp2_cost.py`, cap in `supp2-cap.txt`). Expected from the price sample and from the block's BS answers: part X
+  about CNY 26 for the five open Qwen models and CNY 5 for Qwen 4 Max; part T about CNY 122 for the five open Qwen
+  models (8 calls per model; the sum of the models' lower bounds is 76 and of their upper bounds 191) and CNY 5 for
+  Qwen 4 Max. The cap may therefore be reached before part T is complete. The paid calls go out answer by answer:
+  answer 0 of every cell, then answer 1, then answer 2.
+- Scoring: `score_w`, unchanged. As in Clarification D, a false alarm is an answer that gives a sequence.
+- Measures, part X, on the 67 items that have a dangling variant in business wording, per model and for the groups
+  (models averaged item by item), d being the share of answers that give a sequence on dangling variants:
+  - d(BX) and the same share on BX patched, beside d(BS), d(BN) and d(N) from the answers in hand;
+  - primary contrast, one, for the open 26 to 35B group: d(BX) - d(BS) and d(BX) - d(N), 95% intervals by resampling
+    items. Reading, fixed now: if the interval of d(BX) - d(BS) lies below 0 and that of d(BX) - d(N) includes 0, the
+    sequences that BS still draws come with the process that the labels name; if the interval of d(BX) - d(N)
+    excludes 0 and that of d(BX) - d(BS) includes 0, they come with labels that are words, whatever the words name;
+    if both exclude 0 with d(BX) between the two, both contribute, and (d(BX) - d(N)) / (d(BS) - d(N)) is reported
+    with its interval; if d(BX) - d(BS) lies above 0, moved labels draw sequences of their own and the supplement
+    does not answer the question; if both include 0, it does not separate the two. The room is small in this group
+    (d(BS) 7.3%; 0.0% for the two Gemma models), and this is said with the result.
+  - the same contrasts for the open group of at most 14B (d(BS) 57.1%) once its models have run, and per model:
+    descriptive;
+  - positive control: the share of BX orig answers with a valid witness, beside BS, BN and N orig. A model with
+    under 90% is reported, and its d(BX) is not read as a result; a group's figures are then given with and without
+    such models;
+  - the sequence classes of note F for BX dangling (descriptive).
+- Measures, part T, on the same 67 items, per model: the share of answers that give a sequence on BN dangling and on
+  BN patched under the switched setting, beside the same shares under the block's setting (the block's answers to
+  the same prompts), and the difference between settings on dangling variants.
+  - Primary contrast, one: the five open Qwen models averaged item by item, d(thinking on) - d(thinking off), 95%
+    interval by resampling items. Reading, fixed now: if the interval excludes 0, thinking changes how often the same
+    models answer a dangling variant with a sequence; if it includes 0, the switch shows no such change. Beside it,
+    d - p with thinking on: if its interval excludes 0, dangling variants still draw sequences with thinking on.
+  - Each model's own difference, Qwen 4 Max (thinking off minus on) and the two Gemma models (minimal minus
+    default): descriptive. The sequence classes of note F for the switched answers: descriptive.
+  - No correction: one primary contrast per part, on different questions.
+- Incomplete data: as in the clarification to Amendment H. Answer-level shares use complete answer rounds only; a
+  round that the cap stopped is left out and named; a model with no complete round is listed as not run.
+- Code for these measures (`bench_essence_supplement2.py`) is written while the answers arrive and before any of
+  them is scored or read.
+
+**Note to Amendment I, 2026-12-14 01:37 Beijing (analysis code written; one descriptive figure added).** The runs of the
+API models were started at 01:34 Beijing (`bench/router_supplement2.sh`; hashes in
+`bench/essence/launch-hashes-supplement2.txt`). `bench_essence_supplement2.py` was written after that and checked on
+made-up answers only; no answer of this supplement had been scored or read. Besides the measures of Amendment I it
+gives, for a model with three complete rounds, the share of items with a sequence in at least two of three answers
+(the unit of the per-model tables of 2026-12-12): descriptive. The reading of part X has two cases that Amendment I
+words less exactly: d(BX) - d(BS) wholly above 0 is reported as "moved labels draw sequences of their own", and
+d(BX) - d(N) wholly below 0 as outside the readings fixed there.
+
+**Note to Amendment I, 2026-12-14 02:35 Beijing (where the open models of at most 14B are run).** Written before any
+answer of the eight local models existed; the ninth, R1-Distill-Qwen 1.5B, had been answering since 02:02 and none of
+its answers had been scored or read.
+- The school cluster, which drew these models' block answers, does not answer: its API address resolves and the
+  connection times out, from the Mac and from the home router, at every try between 01:38 and 01:46 Beijing. The
+  eight local models are therefore run on a card of Google Colab (the author's membership), with the code of
+  `bench/colab/` (`run_model.sh`, which is `bench/autodl/supp_model.sh` of 2026-12-07 with the paths, the number of
+  servers and the part made arguments; `ISOFLAW_PART=x+`).
+- What is the same as on the cluster and on the rented cards of 2026-12-07: llama.cpp at commit
+  `31288c9c66e59377f7788d920678a565bb89dd37` (the server reports build 11723), built on the machine with the cards'
+  command; the weights files, fetched from the repositories of the router's `weights/list.txt` and accepted only if
+  their SHA-256 equals that of the router's copies (`bench/colab/weights.list`); the server's flags and the tokens
+  of context per slot (`bench/colab/models-big.txt`, from `bench/k8s/local.yaml` and `local-long.yaml`); the runner
+  (`bench_run.py`, `bench_extend.py`, token caps of `bench/local-models.json`) and the prompts (`prompts-x.jsonl`,
+  same hash as registered).
+- What differs: the card. Colab gave an NVIDIA L4 (23,034 MiB, driver 580.82.07, CUDA 13.0); its G4 card was not
+  on offer at 02:03 and 02:26, nor its A100 at 02:28. One server per model, its number of slots fitted to the card's memory.
+  The run started at 02:30 Beijing (session `big-a`; answers are copied to the author's Google Drive every 90 s). If
+  a part of the list is moved to a faster card, it is run with the same files, and the closing note says which
+  model was drawn where.
+- Phi-4 is run with one slot per server (8,192 tokens; 16,384 for the redraw). With two or more slots this build
+  aborts while it loads Phi-4 (`ggml-impl.h:330`, the graph's hash table is full; the place named in the notes of
+  2026-12-07 17:00 and 17:06). Measured on the L4 at 02:22 Beijing, the cluster's flags otherwise: one slot loads,
+  five slots abort, five slots with `--kv-unified` load. The extra flag is not used. A slot holds one answer's
+  sequence with its own context of the same size, so the number of slots is not an input to an answer; on the
+  cluster Phi-4's servers had five.
+- R1-Distill-Qwen 1.5B is served by Bailian as in the block (`bench_run.py`, route `bailian`; container
+  `isoflaw-supp2-x-r1` on the router, file `bench/essence/supp2/results-x-r1-1.5b.jsonl`). Its calls are not billed
+  per call and are outside the guard's cap.
+- Nothing in the measures or readings of Amendment I changes. The positive control (BX orig beside the block's BN
+  and N orig, drawn on the cluster) is reported per model as planned and is where a difference between the
+  machines would show.
+
+**Note to Amendment I, 2026-12-14 10:43 Beijing (a part of the local models' list moves to a rented card; the card's first run started at 10:44:48).**
+
+- State of the Colab run at 10:35 Beijing (the L4, session `big-a`, `logs/run-all.log`). Complete: Ministral 3 8B and
+  Gemma 4 E4B (615 answers each). Main run complete (615 answers each), redraw of the cut-off answers not done: Olmo
+  3 7B, R1-Distill-Qwen 7B and Llama 3.1 8B. Their redraw server did not start, because port 8080, the first port of
+  the redraw servers, is taken on Colab's machine by a process of its own (the server's log: "couldn't bind HTTP
+  server socket"). Gemma 4 12B's main run is under way (538 of 615 answers at 10:34). Granite 4.2 8B and Phi-4 have
+  not started. No answer of the supplement's local models has been scored or read.
+- `bench/colab/run_model.sh` now gives the redraw servers the ports 8180, 8181 and 8183 (before: 8080, 8081, 8083).
+  Nothing else in the files changes.
+- The Colab machine keeps the rest of Gemma 4 12B's main run and then redraws the cut-off answers of Olmo 3 7B,
+  R1-Distill-Qwen 7B and Llama 3.1 8B (`bench/colab/next.sh`, started at 10:37; the queue script `run_all.sh` was
+  stopped at 10:37, so that machine starts no further model).
+- A rented card draws the rest (`bench/colab/models-card.txt`): Granite 4.2 8B (main run and redraw), Phi-4 (main run
+  and redraw, three servers with one slot each) and the redraw of Gemma 4 12B's cut-off answers, from the main run's
+  file copied from the Colab machine once that run is complete. The card is an RTX PRO 6000 with 96 GB (97,887 MiB,
+  driver 595.71.05), three servers per model under the MPS daemon as on 2026-12-07. The reason is time: the L4 needed
+  four hours for 538 answers of Gemma 4 12B's main run, and the author allowed a rented card for speed.
+- The card's disk is a copy of the rented instance of 2026-12-06 that drew Gemma 4 12B's block answers. It holds that
+  instance's llama.cpp build, made there from the source at the cluster's commit (the server reports build 0, since
+  the source came without its history; `src/llama-context.cpp`, `ggml/src/ggml-impl.h` and
+  `ggml/src/ggml-backend.cpp` have the SHA-256 of the commit's files), and its weights files of Gemma 4 12B and
+  Granite 4.2 8B. Phi-4's weights file is fetched from ModelScope. A weights file is used only if its SHA-256 is the
+  one in `bench/colab/weights.list`. The runner, the items, the server's flags and the tokens of context per slot
+  are those of `bench/colab/`, unchanged.
+- Nothing in the measures or readings of Amendment I changes. The closing note says which model's answers were
+  drawn on which machine.
+
+**Note to Amendment I, 2026-12-14 10:57 Beijing (more rented cards; the redraws divided among them).** Written before
+any redrawn answer of Llama 3.1 8B or Gemma 4 12B exists.
+
+- The author asked for more rented cards to shorten the run. Three more cards of the same type (RTX PRO 6000, 96 GB)
+  are rented, each a copy of the same instance as the first card: the same llama.cpp build and weights files, the
+  same package (`bench/colab/`).
+- Cut-off answers to redraw, counted on the Colab machine at 10:52 with `bench_extend.py --dry`: Olmo 3 7B 2,
+  R1-Distill-Qwen 7B 3, Llama 3.1 8B 76, Gemma 4 12B 361 of the 587 answers of its main run that existed then.
+- Who draws what, in place of the division of the note of 10:43: the Colab machine finishes Gemma 4 12B's main run
+  and redraws the cut-off answers of Olmo 3 7B and R1-Distill-Qwen 7B (5 answers); it does not redraw Llama's. The
+  first card keeps Granite 4.2 8B and Phi-4. The redraw of Llama 3.1 8B's 76 answers and of Gemma 4 12B's cut-off
+  answers runs on the added cards, from the main run's files copied from the Colab machine.
+- Gemma 4 12B's main-run file is dealt into three files by a hash of the answer's key (`bench/colab/split_parts.py`),
+  one per card, so that every cut-off answer is redrawn on exactly one card. The redraw itself is unchanged
+  (`bench_extend.py`: rejection sampling at the larger cap, at most eight draws). The cards' files are joined again
+  after the run.
+- `bench/colab/run_model.sh` gets the switch `ISO_REDRAW_ONLY=1`, which skips the main run on a machine that only
+  redraws (`bench/colab/card_redraw.sh`). Nothing else changes.
+
+**Note to Amendment I, 2026-12-14 11:04 Beijing (the cards' division, final; it replaces the division of the note of
+10:57).** Written before any answer of Phi-4 and any redrawn answer of Gemma 4 12B exists.
+
+- Phi-4 loads only with one slot per server (the build stops at load with two or more), so one card draws it at the
+  speed of three single answers at a time. Its main run is therefore divided by answer round: three cards each draw
+  one round (the runner's own option `--rep`, passed by `run_model.sh` when `ISO_REP` is set;
+  `bench/colab/card_rep.sh`) and redraw that round's cut-off answers. The first card draws round 2 after Granite
+  4.2 8B; two added cards draw rounds 0 and 1. The three files are joined after the run.
+- Gemma 4 12B's main-run file is dealt into two files, not three (`split_parts.py <file> 2`): one for the card that
+  redraws Llama 3.1 8B's answers first, one for a third card.
+- Five rented cards in all, same type, same build, same weights files (SHA-256 of `bench/colab/weights.list`). The
+  Colab machine: as in the note of 10:57.
+- Nothing in the prompts, the sampling settings, the caps, the redraw rule, the measures or the readings changes.
+  An answer's round number is part of its key, so a round drawn on its own card is the same draw as in an undivided
+  run.
+- Addendum, 11:14 (before any answer of Phi-4 and any redrawn answer of Gemma 4 12B's second file exists): the two
+  jobs change cards, nothing else. Llama 3.1 8B's redraw takes longer than expected, so Gemma 4 12B's second file
+  goes to a fifth card that is free at once, and the card that redraws Llama's answers draws Phi-4's round 1 after
+  it. Phi-4's round 0 is on the fourth card, round 2 on the first.
+- Addendum, 11:30 (no answer of Phi-4's rounds 1 and 2 exists): Phi-4's round 0 on the fourth card runs at about
+  17 answers a minute, far faster than expected, while the first and second card are still redrawing. The fourth
+  card therefore draws rounds 1 and 2 as well, after round 0 (`bench/colab/card_rest.sh`: `run_model.sh` without
+  `ISO_REP`); the two rounds are withdrawn from the first and second card before they started there.
+
+**Note, 2026-12-14 12:09 Beijing (Gemini 4 Carbon and Neon are added to part X).** Written before any answer of the
+two models in wording BX exists, and before any answer of this supplement has been scored or read (rows and finish
+reasons have been counted, nothing else).
+
+- The user decided today to add the two models that the amendment left out ("Not sent now"). Cells: the same 205
+  as for every other model of part X (W on BX patched, dangling and orig), 3 answers each, 615 answers per model.
+- Channel and parameters: the block's and the first supplement's (AI Studio Batch API with the user's key,
+  `maxOutputTokens` 32,768, nothing else set). `bench_essence_gemini_batch.py` gets the option `--supplement2`,
+  which sends these cells answer round by answer round (answer 0 of every cell for both models, then 1, then 2) and
+  writes files of its own: `bench/essence/supp2/results-x-gemini.jsonl` and, beside it, the job list, the raw job
+  statuses and the list of calls cut off with no text. The other modes of the script write what they wrote before.
+- A call that fails, or is cut off at the token cap before any answer text, stays missing and is sent again, three
+  times at most (`--tries 3`), as in the block. An answer round that stays incomplete is treated by the rule of
+  this amendment (complete rounds only, the round named).
+- Money: paid from the Google membership's credits (USD 20, claimed today on the billing account of the key's
+  project). The calls stop being sent when the collected and expected cost reaches USD 18 (`--budget 18`).
+  Expected: about USD 9 (the first supplement's BS calls of the same number cost USD 8.98).
+- Measures and readings: unchanged. The two models enter the per-model table of part X and, with Qwen 4 Max, the
+  closed frontier group's row; no contrast is added, and the part's one primary contrast stays that of the open 26
+  to 35B group.
+
+**Closing note, 2026-12-14 12:32 Beijing (the second supplement's runs are over).** Written after
+`bench_essence_supplement2.py --done --partial qwen3.5-27b@think:2 qwen3.5-35b-a3b@think:2 qwen3.6-27b@think:2
+qwen3.8-27b@think:2` was run once on the complete data. The script, the scoring and the readings are those written
+before any answer existed.
+
+- Part X is complete for all 19 models: 615 answers each, three complete rounds.
+  - API models. Bailian: the five open Qwen models, Qwen 4 Max, R1-Distill-Qwen 1.5B. Gemini API: Gemma 4 31B and
+    26B-A4B (calls that one key refused with HTTP 401 were answered in later passes of the same container; none is
+    missing). AI Studio Batch API: Gemini 4 Carbon and Neon (note of 12:09; six jobs of 205 calls, none failed and
+    none was cut off; USD 9.19 at batch price by the token counts).
+  - Local models, main run. The Colab machine (L4): Gemma 4 E4B, Ministral 3 8B, OLMo 3 7B, R1-Distill-Qwen 7B,
+    Llama 3.1 8B, Gemma 4 12B. Rented card 1: Granite 4.2 8B. Rented card 4: Phi-4, all three rounds (addendum of
+    11:30).
+  - Local models, redraw of the answers the 8,192-token context cut off. On the Colab machine: OLMo 3 7B 2 and
+    R1-Distill-Qwen 7B 3, none of which passed the old cap in eight draws, so the cut-off answers stay. On card 2:
+    Llama 3.1 8B 76 (50 replaced, 26 stay). On cards 3 and 5: Gemma 4 12B 370 (205 and 165; 362 replaced, 8 stay).
+    On card 1: Granite 4.2 8B 173 (170 replaced, 3 stay). Phi-4, Gemma 4 E4B and Ministral 3 8B had no cut-off
+    answer. Of the replacing answers, 47 of Llama 3.1 8B's and 3 of Gemma 4 12B's ended at the long cap as well.
+  - API answers that ended at the provider's maximum and are not redrawn, as in the block: R1-Distill-Qwen 1.5B 40,
+    Qwen 3.5 35B-A3B 6.
+- Part T. Complete, rounds 0 to 2: `qwen3.6-35b-a3b@think`, `qwen4-max@nothink`, the two Gemma models with
+  minimal thinking. The spending cap (CNY 158; CNY 159.48 by the guard's count when it stopped the containers)
+  ended round 2 of four models: `qwen3.5-27b@think` at 52 of 136 answers, `qwen3.5-35b-a3b@think` at 75,
+  `qwen3.6-27b@think` at 46, `qwen3.8-27b@think` at 132. For these four, rounds 0 and 1 are used and round 2 is
+  left out, by this amendment's rule for incomplete rounds.
+- Files. The analysis read `bench/essence/data/*.jsonl` and the fifteen files in `bench/essence/data2/`
+  (`router-*`: fetched from the router; `colab-*`: the Colab machine's files; `card-*`: the rented cards' files,
+  Gemma 4 12B's being the two cards' files one after the other). Each machine's own files, redraw logs and run logs
+  are kept in `bench/essence/data2/parts/`, which the analysis does not read. Hashes of the data files, of the
+  script and of the two result files are in `bench/essence/launch-hashes-supplement2.txt`.

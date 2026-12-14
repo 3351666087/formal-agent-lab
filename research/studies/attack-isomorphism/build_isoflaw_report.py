@@ -9,12 +9,17 @@ files, so the report cannot drift from the paper. The text lives in isoflaw_repo
   {{CHART:forest}}     H1, H2, H3 per model with 95% intervals
   {{CHART:alarm}}      false alarms on dangling and patched rules per model
 
+The second supplement of 2026-12-14 is not in the paper yet. Its numbers come from bench/essence/supplement2-stats.json,
+which bench_essence_supplement2.py writes, under scopes of their own (x, x_closed, x_large, x_small, x_small_ok,
+x_<model>, t, t_qwen, t_<model>), with {{ROWS2:x}}, {{ROWS2:t}}, {{CHART:x}} and {{CHART:t}}.
+
   python3 build_isoflaw_report.py        # -> IsoFlaw-研究汇报.html
 """
 
 from __future__ import annotations
 
 import html
+import json
 import re
 from pathlib import Path
 
@@ -223,10 +228,227 @@ def chart_forest() -> str:
     return "\n".join(out)
 
 
+# ---- the second supplement (2026-12-14): numbers, rows and charts from its statistics file ----
+
+S2 = json.loads((HERE / "bench" / "essence" / "supplement2-stats.json").read_text())
+X_GROUPS = [("x_closed", "Closed frontier"), ("x_large", "Open, 26-35B"), ("x_small", "Open, at most 14B")]
+SETTING = {"on": "开", "off": "关", "minimal": "最低档", "default": "默认（开）"}
+
+
+def p0(x: float, signed: bool = False) -> str:
+    """a share or a difference of shares -> whole percent, with the report's minus sign"""
+    t = f"{abs(x) * 100:.0f}"
+    return "0" if t == "0" else ("−" if x < 0 else "+" if signed else "") + t
+
+
+def ci0(d: dict, signed: bool = False) -> str:
+    return f"{p0(d['est'], signed)} [{p0(d['lo'], signed)}, {p0(d['hi'], signed)}]"
+
+
+def rng0(vals) -> str:
+    lo, hi = p0(min(vals)), p0(max(vals))
+    return lo if lo == hi else f"{lo}–{hi}"
+
+
+def zh_list(names) -> str:
+    return "、".join(names)
+
+
+def s2_numbers() -> None:
+    """fill NUMS with the supplement's values (plain text, no LaTeX)"""
+    xm, n_items = S2["X"]["models"], S2["items"]
+    put = lambda scope, key, val: NUMS.__setitem__((scope, key), str(val))
+    seqs = lambda ms, k="n": sum(xm[m]["classes of the sequences on BX dangling"][k] for m in ms)
+    answers = lambda ms: sum(n_items * len(xm[m]["rounds"]) for m in ms)
+
+    def group(scope, g, ms):
+        for key, src, signed in (("bx_pat", "BX patched", False), ("bx", "BX dangling", False), ("bs", "BS dangling", False),
+                                 ("bn", "BN dangling", False), ("n", "N dangling", False), ("e2", "E2 BX", True),
+                                 ("bx_bs", "BX - BS", True), ("bx_n", "BX - N", True)):
+            put(scope, key, p0(g[src]["est"], signed))
+            put(scope, key + "_ci", ci0(g[src], signed))
+        if "share of the BS - N gap left in BX" in g:
+            put(scope, "left_ci", ci0(g["share of the BS - N gap left in BX"]))
+        put(scope, "models", len(ms))
+        put(scope, "seq", seqs(ms)); put(scope, "seq_cut", seqs(ms, "cut")); put(scope, "answers", f"{answers(ms):,}")
+        put(scope, "bs_range", rng0([xm[m]["BS dangling"]["est"] for m in ms]))
+        put(scope, "ctl_min", p0(min(xm[m]["control"]["BX orig"]["est"] for m in ms)))
+        zero = [m for m in ms if seqs([m]) == 0]
+        put(scope, "zero_n", len(zero))
+        put(scope, "nonzero_zh", zh_list(f"{NAME[m]} {seqs([m])} 条" for m in ms if m not in zero))
+
+    by_group = dict(zip([s for s, _ in X_GROUPS], [ms for _, ms in GROUPS]))
+    for scope, title in X_GROUPS:
+        g = S2["X"]["groups"][title]
+        assert g["models"] == g["of"] == len(by_group[scope]), (title, g["models"], g["of"])
+        group(scope, g, by_group[scope])
+    small = by_group["x_small"]
+    low = [m for m in small if xm[m]["control under the floor"]]
+    ok = [m for m in small if m not in low]
+    g_ok = S2["X"]["groups"]["Open, at most 14B"]["without the models under the floor"]
+    assert g_ok["models"] == len(ok) and not any(xm[m]["control under the floor"] for m in ORDER[:10])
+    group("x_small_ok", g_ok, ok)
+    put("x", "n_items", n_items)
+    put("x", "n_models", len(xm))
+    put("x", "floor", p0(S2["floor"]))
+    put("x", "ctl_low_n", len(low)); put("x", "ctl_ok_n", len(ok))
+    put("x", "ctl_low_names_zh", zh_list(NAME[m] for m in low)); put("x", "ctl_ok_names_zh", zh_list(NAME[m] for m in ok))
+    put("x", "ctl_low_range", rng0([xm[m]["control"]["BX orig"]["est"] for m in low]))
+    put("x_big", "ctl_min", p0(min(xm[m]["control"]["BX orig"]["est"] for m in ORDER[:10])))
+    for m in ORDER:
+        for key, src in (("bx", "BX dangling"), ("bs", "BS dangling"), ("bn", "BN dangling"), ("n", "N dangling")):
+            put("x_" + m, key, p0(xm[m][src]["est"]))
+        put("x_" + m, "ctl", p0(xm[m]["control"]["BX orig"]["est"]))
+        put("x_" + m, "seq", seqs([m])); put("x_" + m, "seq_cut", seqs([m], "cut"))
+
+    tm = S2["T"]["models"]
+    for d in tm.values():
+        sc = "t_" + d["model"]
+        for key, src, signed in (("sw", "switched dangling", False), ("blk", "block dangling", False),
+                                 ("sw_pat", "switched patched", False), ("blk_pat", "block patched", False),
+                                 ("diff", "switched - block, dangling", True)):
+            put(sc, key, p0(d[src]["est"], signed)); put(sc, key + "_ci", ci0(d[src], signed))
+        c = d["classes of the sequences on dangling, switched"]
+        put(sc, "seq", c["n"]); put(sc, "seq_cut", c["cut"])
+    q = S2["T"]["open Qwen, thinking on against off"]
+    assert q["models"] == q["of"] == 5
+    for key, src, signed in (("on", "thinking on, dangling", False), ("off", "thinking off, dangling", False),
+                             ("on_pat", "thinking on, patched", False), ("off_pat", "thinking off, patched", False),
+                             ("diff", "on - off, dangling", True), ("e2_on", "E2 with thinking on", True),
+                             ("e2_off", "E2 with thinking off", True)):
+        put("t_qwen", key, p0(q[src]["est"], signed)); put("t_qwen", key + "_ci", ci0(q[src], signed))
+    qw = [d for d in tm.values() if d["switched setting"] == "on"]
+    put("t_qwen", "off_range", rng0([d["block dangling"]["est"] for d in qw]))
+    put("t_qwen", "down_n", sum(d["switched - block, dangling"]["hi"] < 0 for d in qw))
+    put("t_qwen", "up_n", sum(d["switched - block, dangling"]["lo"] > 0 for d in qw))
+    part = [d for d in tm.values() if len(d["rounds"]) < 3]
+    put("t", "partial_n", len(part)); put("t", "n_models", len(tm))
+    put("t", "partial_zh", zh_list(f"{NAME[d['model']]} {d['answers'][str(max(map(int, d['answers'])))]} 条" for d in part))
+    put("t", "per_round", max(d["answers"]["0"] for d in tm.values()))
+    assert all(d["rounds"] in ([0, 1], [0, 1, 2]) for d in tm.values())
+
+
+s2_numbers()
+
+
+def rows_x() -> str:
+    """part X: one row per model, a pooled row per group (and one without the models under the control floor)"""
+    xm, out = S2["X"]["models"], []
+
+    def cells(d, name, pooled, ms):
+        seq = sum(xm[m]["classes of the sequences on BX dangling"]["n"] for m in ms)
+        cut = sum(xm[m]["classes of the sequences on BX dangling"]["cut"] for m in ms)
+        left = d.get("share of the BS - N gap left in BX")
+        ctl = "" if pooled else " / ".join(p0(d["control"][k]["est"]) for k in ("BX orig", "BS orig", "BN orig", "N orig"))
+        return [name, p0(d["BX patched"]["est"]), p0(d["BX dangling"]["est"]), ci0(d["E2 BX"], True),
+                p0(d["BS dangling"]["est"]), p0(d["BN dangling"]["est"]), p0(d["N dangling"]["est"]),
+                ci0(d["BX - BS"], True), ci0(d["BX - N"], True), ci0(left) if pooled and left else "",
+                f"{cut} / {seq}" if seq else "–", ctl]
+
+    for gi, ((scope, title), (_, ms)) in enumerate(zip(X_GROUPS, GROUPS)):
+        g = S2["X"]["groups"][title]
+        rows = [cells(xm[m], NAME[m] + ("<sup>†</sup>" if xm[m]["control under the floor"] else ""), False, [m]) for m in ms]
+        rows.append(cells(g, "<i>本组合并</i>", True, ms))
+        if "without the models under the floor" in g:
+            ok = [m for m in ms if not xm[m]["control under the floor"]]
+            rows.append(cells(g["without the models under the floor"], f"<i>对照达标的 {len(ok)} 个合并</i>", True, ok))
+        for ri, r in enumerate(rows):
+            cls = ' class="sep"' if gi and not ri else ""
+            out.append(f'<tr{cls}><th scope="row">{r[0]}</th>' + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>")
+    return "\n".join(out)
+
+
+def rows_t() -> str:
+    """part T: one row per switched model, and the five open Qwen models averaged item by item"""
+    tm, out = S2["T"]["models"], []
+    rounds = lambda d: "三遍" if len(d["rounds"]) == 3 else "前两遍"
+    row = lambda cls, name, cs: f'<tr{cls}><th scope="row">{name}</th>' + "".join(f"<td>{c}</td>" for c in cs) + "</tr>"
+    q = S2["T"]["open Qwen, thinking on against off"]
+    pooled = row("", "<i>5 个开源 Qwen 逐题平均</i>",
+                 ["关", "开", "", p0(q["thinking on, patched"]["est"]), p0(q["thinking on, dangling"]["est"]),
+                  p0(q["thinking off, patched"]["est"]), p0(q["thinking off, dangling"]["est"]),
+                  ci0(q["on - off, dangling"], True), "", "", ""])
+    last = None
+    for d in tm.values():
+        kind = d["switched setting"]
+        if last == "on" and kind != "on":
+            out.append(pooled)
+        c = d["classes of the sequences on dangling, switched"]
+        tok = d.get("thinking tokens per answer (mean)")
+        cls = ' class="sep"' if last is not None and kind != last else ""
+        out.append(row(cls, NAME[d["model"]],
+                       [SETTING[d["block setting"]], SETTING[kind], rounds(d), p0(d["switched patched"]["est"]),
+                        p0(d["switched dangling"]["est"]), p0(d["block patched"]["est"]), p0(d["block dangling"]["est"]),
+                        ci0(d["switched - block, dangling"], True), f"{c['cut']} / {c['n']}" if c["n"] else "–",
+                        "–" if tok is None else f"{tok:,.0f}", d["cut off"]]))
+        last = kind
+    return "\n".join(out)
+
+
+def _axis() -> str:
+    return ('<div class="dp-row dp-axis"><div></div><div class="dp-plot"><div class="dp-in">' +
+            "".join(f'<span style="left:{x}%">{x}%</span>' for x in (0, 25, 50, 75, 100)) + "</div></div><div></div></div></div>")
+
+
+def chart_x() -> str:
+    """Answers that give a sequence on dangling rules: business wording, BS and BX, one row per model, 0-100 axis"""
+    xm = S2["X"]["models"]
+    out = ['<div class="dp" role="img" aria-label="每个模型在悬空版上给出路径的回答比例：业务写法、BS 和 BX，数值见下表">']
+    out.append('<div class="dp-row dp-head"><div></div><div class="dp-key"><span><i class="m d"></i>业务写法</span>'
+               '<span><i class="m s"></i>BS：要求指着坏状态</span><span><i class="m k"></i>BX：标签打乱</span></div>'
+               '<div class="dp-val"><span>业务</span><span>BS</span><span>BX</span></div></div>')
+    for title, ms in GROUPS:
+        out.append(f'<div class="dp-grp">{title}</div>')
+        for s in ms:
+            b, bs, bx = (xm[s][k]["est"] * 100 for k in ("BN dangling", "BS dangling", "BX dangling"))
+            weak = xm[s]["control under the floor"]
+            lo, hi = min(b, bs, bx), max(b, bs, bx)
+            out.append(
+                f'<div class="dp-row"><div class="dp-lab">{NAME[s]}{"<sup>†</sup>" if weak else ""}</div><div class="dp-plot"><div class="dp-in">'
+                f'<i class="rng" style="left:{lo:.1f}%;width:{hi - lo:.1f}%"></i>'
+                f'<i class="m d" style="left:{b:.1f}%" data-tip="{NAME[s]} · 业务写法 {b:.0f}%"></i>'
+                f'<i class="m s" style="left:{bs:.1f}%" data-tip="{NAME[s]} · BS {bs:.0f}%"></i>'
+                f'<i class="m k{" hollow" if weak else ""}" style="left:{bx:.1f}%" data-tip="{NAME[s]} · BX {bx:.0f}%'
+                f'{"（原版对照 %.0f%%，不到 90%%）" % (xm[s]["control"]["BX orig"]["est"] * 100) if weak else ""}"></i>'
+                f'</div></div><div class="dp-val"><span>{b:.0f}</span><span>{bs:.0f}</span><span>{bx:.0f}</span></div></div>')
+    out.append(_axis())
+    return "\n".join(out)
+
+
+def chart_t() -> str:
+    """Answers that give a sequence on dangling rules in business wording, the same model under two thinking settings"""
+    two = ' style="grid-template-columns:repeat(2,minmax(0,1fr))"'
+    out = ['<div class="dp" role="img" aria-label="同一个模型在两种思考设置下，悬空版上给出路径的回答比例，数值见下表">']
+    out.append('<div class="dp-row dp-head"><div></div><div class="dp-key"><span><i class="m k"></i>思考开（Gemma：默认）</span>'
+               '<span><i class="m s"></i>思考关（Gemma：最低档）</span></div>'
+               f'<div class="dp-val"{two}><span>开</span><span>关</span></div></div>')
+    groups = [("开源 Qwen：主体实验关着思考，这次打开", "on"), ("Qwen 4 Max：主体实验开着思考，这次关掉", "off"),
+              ("Gemma 4：主体实验用默认设置，这次设为最低档", "minimal")]
+    for title, kind in groups:
+        out.append(f'<div class="dp-grp">{title}</div>')
+        for d in S2["T"]["models"].values():
+            if d["switched setting"] != kind:
+                continue
+            sw, blk = d["switched dangling"]["est"] * 100, d["block dangling"]["est"] * 100
+            more, less = (sw, blk) if kind == "on" else (blk, sw)
+            nm = NAME[d["model"]]
+            lab_more, lab_less = ("思考开", "思考关") if kind != "minimal" else ("默认设置", "最低档")
+            out.append(
+                f'<div class="dp-row"><div class="dp-lab">{nm}</div><div class="dp-plot"><div class="dp-in">'
+                f'<i class="rng" style="left:{min(more, less):.1f}%;width:{abs(more - less):.1f}%"></i>'
+                f'<i class="m s" style="left:{less:.1f}%" data-tip="{nm} · {lab_less} {less:.0f}%"></i>'
+                f'<i class="m k" style="left:{more:.1f}%" data-tip="{nm} · {lab_more} {more:.0f}%"></i>'
+                f'</div></div><div class="dp-val"{two}><span>{more:.0f}</span><span>{less:.0f}</span></div></div>')
+    out.append(_axis())
+    return "\n".join(out)
+
+
 def build() -> str:
     t = (HERE / "isoflaw_report_template.html").read_text()
     t = t.replace("{{CHART:ksd}}", chart_ksd()).replace("{{CHART:forest}}", chart_forest())
     t = t.replace("{{CHART:alarm}}", chart_alarm())
+    t = t.replace("{{CHART:x}}", chart_x()).replace("{{CHART:t}}", chart_t())
+    t = t.replace("{{ROWS2:x}}", rows_x()).replace("{{ROWS2:t}}", rows_t())
     t = re.sub(r"\{\{ROWS:([a-z0-9_]+)(?::([\d,]+))?\}\}",
                lambda m: rows_html(m.group(1), tuple(int(x) for x in (m.group(2) or "0").split(","))), t)
     t = re.sub(r"\{\{([^{}@]+)@([^{}@]+)\}\}", lambda m: V(m.group(1), m.group(2)), t)
