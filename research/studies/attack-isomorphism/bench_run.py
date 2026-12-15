@@ -300,7 +300,9 @@ def main() -> int:
     if block == "essence":  # the essence block (bench_essence.py): its own cells, prompts file and results file
         import bench_essence as E
         # ISOFLAW_PART=s or s+: the supplement of 2026-12-07 instead (bench_essence.cells_s), into the same result files;
-        # t, x or x+: the second supplement of 2026-12-14 (cells_t, cells_x), into result files of its own (--out)
+        # t, x or x+: the second supplement of 2026-12-14 (cells_t, cells_x), into result files of its own (--out);
+        # c or cd: the third supplement of 2026-12-14 (cells_c, wording BC), into result files of its own (--out);
+        # b: the fresh draw of the BN baseline of 2026-12-15 (cells_b), into result files of its own (--out)
         cells, prompt = ((lambda: E.cells_part(part)) if part else E.cells), E.prompt
         OUT = HERE / "bench" / "essence" / "results.jsonl"
         OUT.parent.mkdir(parents=True, exist_ok=True)

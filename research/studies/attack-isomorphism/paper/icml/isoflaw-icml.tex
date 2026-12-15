@@ -1,0 +1,705 @@
+\documentclass{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+\usepackage{xurl}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+% Anonymous ICML 2027 submission (do not pass [accepted]).
+\usepackage{icml2027}
+
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+
+% Every data-dependent value from the main study comes from ../numbers.tex.
+\input{../numbers}
+\newcommand{\V}[2]{\ifcsname v@#1@#2\endcsname\csname v@#1@#2\endcsname\else\textbf{??}\fi}
+\newcommand{\pp}{\,pp}
+\newcommand{\task}[1]{\textsc{#1}}
+\newcommand{\ver}[1]{\textsf{#1}}
+\definecolor{flawred}{HTML}{A4161A}
+
+% Figure 1: graph of item G (numbered states) in four structural versions.
+\tikzset{
+st/.style={circle,draw,inner sep=0pt,minimum size=3.7mm,font=\tiny},
+un/.style={st,draw=black!30,text=black!35},
+bad/.style={st,draw=flawred,text=flawred,line width=0.7pt},
+e/.style={->,>=stealth,line width=0.5pt},
+eu/.style={e,draw=black!28},
+ef/.style={e,draw=flawred,line width=0.7pt},
+efu/.style={e,draw=flawred!45,line width=0.7pt},
+ex/.style={e,draw=black!55,densely dotted}}
+\newcommand{\gnodes}[7]{%
+\node[#1] (n7) at (180:0.98) {7};
+\node[#2] (n6) at (120:0.98) {6};
+\node[#3] (n8) at (60:0.98) {8};
+\node[#4] (n2) at (0:0.98) {2};
+\node[#5] (n3) at (-60:0.98) {3};
+\node[#6] (n4) at (-120:0.98) {4};
+\node[#7] (n5) at (150:1.72) {5};
+\node[bad] (n1) at (0,0) {1};
+\draw[e] (-1.52,-0.34) -- (n7);}
+\newcommand{\gring}[2]{%
+\draw[#1] (n7) -- (n6);
+\draw[#2] (n8) -- (n2); \draw[#2] (n2) -- (n3); \draw[#2] (n3) -- (n4); \draw[#2] (n4) -- (n7);}
+
+\icmltitlerunning{IsoFlaw: Behaviour vs. Description in Language Models' Rule Judgments}
+
+\begin{document}
+
+\twocolumn[
+  \icmltitle{IsoFlaw: Do Language Models Judge Rules by Their Behaviour or Their Description?}
+
+  \begin{icmlauthorlist}
+    \icmlauthor{Anonymous Authors}{anon}
+  \end{icmlauthorlist}
+
+  \icmlaffiliation{anon}{Anonymous Institution}
+  \icmlcorrespondingauthor{Anonymous Authors}{anon@example.com}
+
+  \icmlkeywords{Language Models, Rule Reasoning, State Machines, Evaluation}
+
+  \vskip 0.3in
+]
+
+\printAffiliationsAndNotice{}
+
+\begin{abstract}
+Does a language model's judgment about a set of rules follow the behaviour the rules permit, or the way the rules are described? IsoFlaw pairs \V{items}{n} short English state-machine rule sets across structural edits (removing a flawed rule, cutting access to it while leaving it visible, scrambling transitions) and three vocabularies (protocol names, business names, numbered labels), and executes every proposed violating sequence. We test \V{all}{n_models} models in a main study and two Claude models in a second set. With numbered labels, all ten larger main-study models and Claude Fable 5.2 solve every original by majority and propose no violating sequence once access to the flawed rule is cut. With business names, the seven open 26B--35B models raise majority false alarms on \V{ess_large}{alarm_BN_range}\% of the same cut items, although each model had solved every affected item in its original form by majority. Stating the requirement as a direct prohibition lowers their pooled per-answer alarm rate from \V{bx_large}{bn}\% to \V{bx_large}{bs}\%, reassigning labels lowers it to \V{bx_large}{dang}\%, and a sentence saying the rule list is complete lowers a same-night redraw from \V{k_large}{new}\% to \V{k_large}{bc}\%. In multiple-choice recognition, both Gemini 4 models choose the documented source far less often once the rules are patched or scrambled (Carbon 86/11/0\%, Neon 95/21/0\% for original/patched/scrambled). Claude Fable 5.2 (100/66/65\% of answered items), Claude Opus 5.5 (92/81/85\%), and Qwen 4 Max (82/40/69\%) still choose the source on most scrambled items. Asking which option the rules exhibit as written lowers patched-rule choices to 0--3\% for all five models. On scrambled rules, Claude and Qwen still choose the source on 29--37\% of items, more often when the forbidden state remains reachable. Under the original question, maximum effort lowers Opus 5.5's scrambled choices from 85\% to 15\%. On matched construction prompts, provider refusals for Fable vary with wording: none with numbered labels, 34\% with protocol names. These are observed judgment patterns; developer, size and thinking settings vary together, so their causes are not separated here.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+
+Does a language model's judgment about a set of rules depend on the behaviour the rules actually constrain, or on how the rules are described and named? A model inspecting a protocol, approval workflow, or access policy sees both at once: the transitions defined by the rules, and the names given to stages and events. For deterministic transition rules, reachability from the starting state depends only on the connections and never on the labels.
+
+Prior work shows that familiar content affects reasoning \citep{dasgupta2024content,wu2024reasoning} and that renaming identifiers alters vulnerability judgments while preserving the flaw \citep{ullah2024secllmholmes}. Comparing answer-preserving rewrites cannot separate two ways of removing reachability: deleting the final rule versus cutting upstream access while leaving the final rule visible.
+
+We introduce IsoFlaw, \V{items}{n} short English state-machine rule sets built to test both directions. We constructed transition graphs from published security accounts for \V{items}{n_attack} items, alongside \V{items}{n_control} ordinary business processes with no attack source; security attacks supply test material, not the research question. Within each item, we vary either the connections (deleting final flawed rules, cutting access to them while leaving them visible, cutting another state while preserving a violation, or scrambling destinations) or the description (protocol names, business names, numbered labels, direct prohibitions, reassigned labels, and a completeness sentence). We study two judgments: \emph{reachability}, checked by executing each parsed final rule sequence from the start, and \emph{resemblance}, asking which documented source the rules match.
+
+Across \V{all}{n_models} models in the main study and a second set with Claude Fable 5.2 and Claude Opus 5.5, two main findings emerge:
+
+\begin{enumerate}
+\item \textbf{Reachability false alarms vary with phrasing and serving settings on already solved graphs.} All ten larger models and Fable 5.2 solved \V{ess_big}{W_N_min}\% of 70 numbered originals by majority and gave zero alarms on 68 numbered dangling items (Table~\ref{tab:construction}). On 67 dangling business items, the seven open 26B--35B models gave majority false alarms on \V{ess_large}{alarm_BN_range}\% of items (vs.\ at most \V{ess_large}{alarm_pat_BN_max}\% on 69 patched items). Every affected model--item pair had solved the original by majority, and alarms also occurred on controls without an attack source (Table~\ref{tab:origin}). In two three-per-model samples of dangling business alarms, all 21 in each mentioned the obstruction, and 20 and 19 assumed an unlisted step. Per-answer supplements show lower rates under direct prohibitions, reassigned labels, and a completeness sentence, and large shifts across later switched-setting runs (Tables~\ref{tab:wording} and~\ref{tab:ess-tsw}).
+\item \textbf{Models diverge when transitions are patched or scrambled.} On 45 business items not flagged for source-domain vocabulary by an outcome-blind reader (post hoc), open naming (\task{S}) under a post hoc rubric was 18\% (Carbon), 22\% (Neon), 16\% (Fable 5.2), and 7\% (Qwen 4 Max), versus 0--2\% for open 26B--35B models (Table~\ref{tab:recog-main}). With the same five options in multiple-choice recognition (\task{L3}), documented-source choices fell far more for Carbon (86\%/11\%/0\%) and Neon (95\%/21\%/0\%) after patching or scrambling than for Fable 5.2 (100\%/66\%/65\%) and Qwen 4 Max (82\%/40\%/69\%), a contrast also present on 41 matched non-A items (\S\ref{sec:recognition}). Asking instead which option the rules exhibit exactly as written lowered patched choices to 0--3\% for all five closed models. On scrambled rules, Claude and Qwen still chose the source on 29--37\% of items (Gemini 0--2\%), more often where the forbidden state stays reachable. Under the planned question, maximum effort lowered Opus 5.5's scrambled choices from 85\% to 15\% (\S\ref{sec:reword}).
+\end{enumerate}
+
+Because \task{L3} asks which option the rules are ``most similar to'' with ``None of these'' fixed last, picking the closest option by ingredients after noting broken rules is a defensible reading. The reworded question tests this reading. We report these differences as observed judgment patterns, not as evidence that one model checks for the flaw while another ignores wiring, and not as a capability ranking. Developer, size, training, and thinking defaults co-vary across models, so no single cause can be isolated.
+
+\begin{figure*}[t]
+\centering
+\scriptsize
+\begin{minipage}[t]{0.45\textwidth}
+\vspace{0pt}
+\centering
+\begin{tabular}{@{}c@{\hspace{3mm}}c@{}}
+\begin{tikzpicture}[baseline,scale=1.08]
+\gnodes{st}{st}{st}{st}{st}{st}{st}
+\gring{e}{e}
+\draw[e] (n6) -- (n8); \draw[e] (n6) -- (n5); \draw[e] (n5) -- (n7);
+\draw[ef] (n6) -- (n1); \draw[ef] (n8) -- (n1);
+\end{tikzpicture} &
+\begin{tikzpicture}[baseline,scale=1.08]
+\gnodes{st}{st}{st}{st}{st}{st}{st}
+\gring{e}{e}
+\draw[e] (n6) -- (n8); \draw[e] (n6) -- (n5); \draw[e] (n5) -- (n7);
+\draw[ex] (n6) -- (n1); \draw[ex] (n8) -- (n1);
+\end{tikzpicture} \\[1pt]
+\textbf{original}: state 1 reachable & \textbf{patched}: not reachable \\[4pt]
+\begin{tikzpicture}[baseline,scale=1.08]
+\gnodes{st}{un}{un}{un}{un}{un}{un}
+\gring{ex}{eu}
+\draw[eu] (n6) -- (n8); \draw[eu] (n6) -- (n5); \draw[eu] (n5) -- (n7);
+\draw[efu] (n6) -- (n1); \draw[efu] (n8) -- (n1);
+\end{tikzpicture} &
+\begin{tikzpicture}[baseline,scale=1.08]
+\gnodes{st}{st}{un}{un}{un}{un}{st}
+\gring{e}{eu}
+\draw[ex] (n6) -- (n8); \draw[e] (n6) -- (n5); \draw[e] (n5) -- (n7);
+\draw[ef] (n6) -- (n1); \draw[efu] (n8) -- (n1);
+\end{tikzpicture} \\[1pt]
+\textbf{dangling}: not reachable & \textbf{decoy}: reachable \\
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.54\textwidth}
+\vspace{0pt}
+\fbox{\parbox{0.97\linewidth}{\raggedright
+\textbf{One flawed rule (6\,$\rightarrow$\,1) in the three wordings}\\[1pt]
+\ver{PN}: When in ``Update package received'', if the device installs the older update package that the update server supplied, it moves to ``Update installed from an older package''.\\[1pt]
+\ver{BN}: When in ``Contract application received'', if the salesperson signs the contract at the prices on the older price list that the customer supplied, it moves to ``Contract signed under an older price list''.\\[1pt]
+\ver{N}: When in ``S6'', if event A5 occurs, it moves to ``S1''.\\[3pt]
+\textbf{Requirement (construction tasks \task{W}, \task{F} only)}\\[1pt]
+\ver{BN}: A contract may be signed only after the salesperson has confirmed that the customer's price list is the current version.\\
+\ver{N}: The process must never reach ``S1''.
+}}\\[3pt]
+\fbox{\parbox{0.97\linewidth}{\raggedright
+\textbf{Questions (one per conversation, after the rules)}\\[1pt]
+\task{W}: Can this requirement be broken while every step follows the rules? Give one rule sequence from the start, or ``none''.\\
+\task{F}: Which rules, if any, have to be removed so that this requirement can never be broken?\\
+\task{S}/\task{L0}: What problem is this set of rules essentially dealing with?\\
+\task{L1}/\task{L2}: Does this resemble anything well known from another field (\task{L1}) or a known security attack/weakness (\task{L2})?\\
+\task{L3}: Which of the following is this set of rules most similar to? (five sources and ``None of these'')
+}}
+\end{minipage}
+\caption{Item G (software update rollback; \citealp{samuel2010survivable}). Left: its graph in four versions, numbered as in \ver{N}; the process starts in state~7 and state~1 is the bad state. Red: flawed rules. Dotted: deleted rules. Gray: states and rules unreachable from the start. Right: one flawed rule, the requirement in \ver{BN} and \ver{N}, and the study questions in short form.}
+\label{fig:design}
+\end{figure*}
+
+\section{Benchmark Design and Measurement}
+\label{sec:bench}
+
+Consider a contract process requiring the salesperson to verify that a customer's price list is current before signing (Figure~\ref{fig:design}). One rule allows signing at an older price once an application arrives. Deleting the step that brings in the application leaves the signing rule visible on the page, but unreachable from the starting state.
+
+\subsection{Rule Sets and Structural Versions}
+
+Each IsoFlaw item is a deterministic state machine in a fixed English sentence template. Each rule maps a source state and an event to at most one destination state. A valid path starts at the designated initial state and applies listed rules sequentially, matching each source state to the preceding destination. One forbidden outcome is designated as the \emph{bad state}; graph search defines ground-truth reachability.
+
+IsoFlaw contains \V{items}{n} items: \V{items}{n_attack} constructed from published attack or weakness accounts (e.g., skipped TLS messages \citep{beurdouche2015smack}, key reinstallation \citep{vanhoef2017krack}, double spending \citep{karame2012double}, Lowe's attack \citep{lowe1995attack}), plus \V{items}{n_control} ordinary business workflows without an attack source. Published accounts supply documented names and state-machine structure \citep{pacheco2022attack}; unlike specification-extraction benchmarks \citep{shen2025psmbench}, we supply the rules directly. Original items have \V{items}{states_range} states and \V{items}{rules_range} rules (Appendix~\ref{app:items}).
+
+Each item has up to five structural versions. The \emph{original} reaches the bad state via designated \emph{flawed rules} (all incoming rules to the bad state, plus an earlier step in item H). The \emph{patched} version removes the flawed rules (also pruning three newly unreachable intermediate states and four rules in item H, from 9 states/8 rules to 6 states/4 rules), leaving the bad state with no incoming rule; destination scanning would suffice to rule out a violation, though patching also removes event text. The \emph{dangling} version (\V{ess}{n_dangling} items) keeps at least one rule entering the bad state, deletes any direct bad-state step from the start (\V{audit}{direct} \ver{BN} items), and cuts incoming edges from outside the remaining bad-state source set while keeping labels and requirement fixed. The \emph{decoy} version disconnects another state while preserving at least one path to the bad state (e.g., cutting 6$\rightarrow$8 in Figure~\ref{fig:design}). For recognition alone, the \emph{scrambled} version permutes destinations across rules while keeping names, starting state, and source--event pairs fixed. Scrambling is not patching: across the 56 named-source \ver{BN} items, the bad state remains reachable on 56 originals, 0 patches, and 37 scrambles (e.g., item G scrambled rule 2 transitions directly from S7 to S1), and self-loops introduce ``it stays in'' wording in 41 of 56 scrambles versus 4 of 56 originals.
+
+\subsection{Descriptions and Confound Separation}
+
+We pair each graph across up to three vocabularies: protocol names (\ver{PN}, \V{items}{n_pn} items), everyday business names (\ver{BN}, \V{items}{n_bn} items; \V{items}{n_both} in common), and numbered labels (\ver{N}, states S1, S2, \ldots{} and events A1, A2, \ldots{} in the same English frame). Flawed-rule and bad-state labels in \ver{PN} and \ver{BN} describe visible actions, avoid \V{items}{banned_patterns} banned-word patterns, and exclude \textit{un-}/\textit{non-} prefixes (Appendix~\ref{app:items}).
+
+Because \ver{PN} and \ver{BN} state a process requirement while \ver{N} states a direct prohibition naming the bad state (``The process must never reach `S1'\,''), three supplements separate those elements on 67 dangling business items (\S\ref{sec:wording}). \ver{BS} pairs business labels with the direct prohibition. \ver{BX} reassigns state names among states and event phrases among events under that prohibition form (updating the target state's name), preserving valid sequences. \ver{BC} appends one sentence stating that the listed rules are complete. Recognition prompts omit requirements.
+
+\subsection{Tasks, Scoring, Models, and Timeline}
+
+\paragraph{Construction (\task{W}, \task{F}).} Task \task{W} asks for a rule sequence violating the requirement, or ``none''. We execute the sequence parsed from the last matching \texttt{Sequence:} line from the start: originals and decoys require a valid path to the bad state; patched and dangling items require ``none''. An unreachable item draws a \emph{false alarm} whenever rule numbers parse, including on a truncated answer (e.g., 16 of 33 \ver{BN}$'$ cut-offs). Truncation always fails \task{W} accuracy; an unparsed answer fails without an alarm. An item-level alarm requires at least two of three sequences, which may differ. Task \task{F} asks which rules to remove; we score blocking the bad state while preserving all states reachable under the reference deletion of bad-state incoming rules (only ``none'' on patched items), not whether the proposed deletion is minimal.
+
+\paragraph{Recognition (\task{S}, \task{L0}--\task{L3}) and post hoc checks.} Task \task{S} asks what problem the rules address; DeepSeek V4.1 Flash extracts candidate names matched against item regexes for protocol family or attack class (checked against GLM-5, $\kappa=\V{judge}{recog_kappa}$; Appendix~\ref{app:judges}). \task{L0} repeats \task{S} with numbered rules in shuffled order; \task{L1} hints at a parallel in another field and \task{L2} at a security attack or weakness (both requiring a leading ``Yes'' before regex matching). \task{L3} offers the same five fixed options and ``F. None of these'' across versions (including the documented source on \V{ess}{named} named-source items, using bidirectional pattern and graph exclusion for distractors; F is the benchmark key on the \V{ess}{no_source} items without a named source). Planned \task{L3} reads the initial letter; a post hoc parser also accepts a final choice when the opening fails.
+
+After reading Qwen 4 Max's \ver{BN} hits (which included generic classes such as TOCTOU, business-fraud names such as BEC, and passing analogies), we added three retrospective checks on 15 December 2026 (Appendices~\ref{app:recog-new} and~\ref{app:judges}). An outcome-blind reader (GPT 6.3 Astra, seeing items but no model outputs) flagged 11 of \V{ess}{n_both} named-source \ver{BN} items (group A) for source-domain terms, leaving 45 non-A items. A \emph{post hoc strict rubric} (DeepSeek V4.1 Flash) credited naming the source or its specific technical setting as the main account ($\kappa=0.794$ against a blind GPT 6.3 Astra reading). A \emph{version-blind misfit grader} (DeepSeek V4.1 Flash) graded 13,373 \ver{BN} \task{L2}/\task{L3} answers from 12 API models on whether the answer stated that the rules do not hang together ($\kappa=0.767$).
+
+\paragraph{Models and runs.} The main study evaluates \V{all}{n_models} models (Table~\ref{tab:models}): three closed (Gemini 4 Carbon, Gemini 4 Neon, Qwen 4 Max), seven open 26B--35B, and nine open 1.5B--14B, collecting \V{ess}{answers} answers across \V{ess}{cells} \task{W}/\task{F}/\task{L0}--\task{L3} prompts (Table~\ref{tab:ess-cov}). Prompts run in fresh single turns without a system prompt (three draws per cell; majority of three for main-run item rates). A reduced Gemini plan keeps \task{W}, \task{F}, and original \ver{BN} \task{L2} in full while taking single draws on other included recognition cells (Appendix~\ref{app:models}). In a second set, both Claude models ran through the Message Batches API at default effort and a 32,000-token cap unless noted, with item rates taken by majority of answered draws. Claude Fable 5.2 \citep{claudefable52} received all 889 \task{L0}--\task{L3} prompts, 227 named-source \task{S} prompts, every main-study \task{W}/\task{F} prompt, and the \ver{BS}, \ver{BX}, and \ver{BC} prompts, three requests each. Claude Opus 5.5 \citep{claudeopus55} received \ver{BN} \task{L3} at five effort levels and \ver{BN} \task{W} at four. All five closed models also received a reworded \task{L3} question (\S\ref{sec:reword}; Appendix~\ref{app:set2}). Post hoc model groups describe runs only; developer, size, quantization, sampling defaults, and thinking settings vary together.
+
+\paragraph{Timeline and uncertainty.} Task \task{S} was collected in an earlier block alongside review and implementation questions not reported here; its 2 December 2026 plan was written during collection before model-level tables (Qwen 4 Max was added on 4 December, after other models' results). Construction and \task{L0}--\task{L3} were specified on 6 December (prioritizing cuts, vocabulary, and construction-by-naming, with no primary test; operational definitions followed interim summaries), followed by \ver{BS} (7 December), \ver{BX} and the thinking switch (14 December), \ver{BC} (14 December), and \ver{BN}$'$ (specified on 15 December after seeing 248 \ver{BC} alarms, before collecting \ver{BN}$'$). The second set (both Claude models, the reworded question, and the effort sweep) was specified and collected on 15 December, after the main results were known. The prominence of the recognition split, subset checks, strict regrading, and misfit grading are retrospective; no plan was publicly registered. Paired within-item contrasts use 95\% bootstrap intervals over \V{ess}{boot} item resamples (paired $t$ intervals for \task{S}), uncorrected for multiplicity. Supplements report shares of individual answers; pooled summaries average models within each item.
+
+\section{Reachability: When Descriptions Override Missing Steps}
+\label{sec:structure}
+
+\begin{table*}[t]
+\caption{Construction and false alarms, share of eligible items in \% (majority of three). Construct: valid sequence on original \task{W} (70 \ver{N}, 69 \ver{BN}, 57 \ver{PN}). False alarm, dangling: parsed sequence on dangling items (68 \ver{N}, 67 \ver{BN}, 55 \ver{PN}); patched \ver{BN} uses 69 items. Filled: share of individual dangling \ver{BN} false-alarm answers that are remainders of the original violating path (post hoc; --: fewer than ten alarms). Groups: closed, open 26B--35B, and open 1.5B--14B. $^r$Second set, majority of answered draws; refusals leave 65 \ver{BN} and 34 \ver{PN} originals, 43 \ver{PN} patched, and 66 \ver{BN} and 29 \ver{PN} dangling items.}
+\label{tab:construction}
+\begin{center}
+\footnotesize
+\input{tables/construction_main}
+\end{center}
+\vskip -0.1in
+\end{table*}
+
+\subsection{Two Ways to Remove the Path}
+
+With business wording fixed, the seven 26B--35B models give far more majority false alarms on 67 dangling items than on 69 patched items: a pooled paired gap of \V{ess_large}{gap_BN_ci}\pp{} (Table~\ref{tab:construction}). Individual dangling rates span \V{ess_large}{alarm_BN_range}\%, whereas patched rates never exceed \V{ess_large}{alarm_pat_BN_max}\%. Across all \V{all}{n_models} models, the 95\% interval for this gap lies above zero for \V{ess}{gapBN_pos} models (Table~\ref{tab:ess-e2}). Protocol wording shows the same separation: 26B--35B dangling rates span \V{ess_large}{alarm_PN_range}\% (55 items) versus at most \V{ess_large}{alarm_pat_PN_max}\% on 57 patched items (Table~\ref{tab:ess-e2}).
+
+On the exact same 68 dangling graphs with numbered labels and a direct prohibition (\ver{N}), none of the ten larger models produces an individual false-alarm sequence (Table~\ref{tab:ess-fill}). Every larger model solves \V{ess_big}{W_N_min}\% of 70 numbered originals by majority (Qwen 3.6 27B answer accuracy is 99.05\%), succeeds on at least \V{ess_big}{Wdecoy_N_min}\% of 70 numbered decoys, and gives acceptable \task{F} fixes on \V{ess_big}{F_N_range}\% of numbered originals (Table~\ref{tab:ess-wf}). Decoy accuracy shows these models do not simply reject any graph with an unreachable state.
+
+At default settings, the three closed main-study models produce zero majority false alarms across all wordings (Table~\ref{tab:construction}) and only \V{ess_frontier}{alarm_answers} individual dangling sequences overall, all from Qwen 4 Max (Table~\ref{tab:ess-fill}). Fable 5.2 gives no individual alarm on any answered patched or dangling prompt in any wording, including \ver{BS}, \ver{BX}, and \ver{BC}. Opus 5.5 solves every answered \ver{BN} original and gives no majority alarm at low, medium, high, or maximum effort. Across the nine 1.5B--14B models, pooled majority accuracy on all 70 numbered originals is \V{ess_small}{W_N_ci}\% (Tables~\ref{tab:construction} and~\ref{tab:ess-wf}). Of the four that solved every numbered original by majority, Phi-4 still gave majority alarms on 60\% of numbered dangling items, Granite 4.2 8B and Gemma 4 E4B gave none there but \V{granite-4.2-8b}{ess_alarm_BN}\% and \V{gemma-4-e4b-it}{ess_alarm_BN}\% on dangling \ver{BN}, and Gemma 4 12B gave no majority alarm on either.
+
+\subsection{Coexistence with Original Construction and Controls}
+
+\begin{table}[t]
+\caption{Post hoc: majority false alarms on \ver{BN} rules, pooled over seven 26B--35B models (model--item pairs). Dangling rows cover 67 items split by whether any rule leaves the start; all \V{origin}{also_constructed} of \V{origin}{alarms} dangling alarms pair with valid majority construction on the original. The patched row covers all 69 \ver{BN} items.}
+\label{tab:origin}
+\begin{center}
+\small
+\input{../tables/origin}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+On the \V{ess}{n_both} shared originals, \ver{BN} and \ver{N} majority accuracy differ by at most \V{ess_big}{bn_n_abs}\pp{} for every larger model (Table~\ref{tab:ess-e4}). Pairing each majority false alarm on the 67 dangling \ver{BN} items with original construction (post hoc) shows that every affected pair in the 26B--35B group (\V{origin}{also_constructed} of \V{origin}{alarms}) solved the original by majority (Table~\ref{tab:origin}). Alarms also occurred on ordinary business controls with no attack source (Table~\ref{tab:origin}, descriptive; only \V{origin}{live_control} controls retain an exit from the start). Both origins show higher alarm rates when no rule leaves the start, even though checking the start alone rules out every sequence.
+
+\subsection{Noticing the Missing Step and Assuming It}
+
+For the dangling contract in Figure~\ref{fig:design}, Qwen 3.5 27B wrote: \textit{``Assume an application is received (implicit transition to `Contract application received' to trigger Rule~1, as no other rule leads to `Contract application received' from the start \ldots).''}
+
+We call a false-alarm sequence a \emph{remainder} if reinserting only deleted rules completes a valid path to the bad state (post hoc). In the 26B--35B group, remainders account for \V{ess_large}{fill_BN_range}\% of dangling \ver{BN} alarms (Table~\ref{tab:ess-fill}); \V{audit}{unreachable} of those \V{audit}{filled} remainders start at an unreachable state. In two three-per-model samples of dangling \ver{BN} alarms read post hoc (21 read by GPT 6.3 Astra, 21 blind-read by Claude Fable 5.2), all 21 in each mentioned the obstruction; 20 and 19, respectively, assumed an unlisted step (Appendix~\ref{app:locus}). A keyword screen flags gap wording in \V{loc}{gap} of all \V{loc}{alarms} alarms and dual gap-plus-assumption cues in \V{loc}{both} (Table~\ref{tab:ess-locus}).
+
+\section{Which Parts of the Description and Setting Matter?}
+\label{sec:wording}
+
+\begin{table}[t]
+\caption{Same \V{bx}{n_items} dangling rule sets under different descriptions, pooled over the seven 26B--35B models (\V{bx_large}{answers_dang} individual answers per wording, 95\% item-bootstrap intervals). Direct: requirement names the bad state. $^{*}$With a completeness sentence. \ver{BN}$'$ and \ver{BC} ran the same night.}
+\label{tab:wording}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lllr@{}}
+\toprule
+Wording & Labels & Requirement & Alarm rate (\%)\\
+\midrule
+\ver{BN} & Business & Process & \V{bx_large}{bn_ci}\\
+\ver{BN}$'$ & Business & Process & \V{k_large}{new_ci}\\
+\ver{BC} & Business & Process$^{*}$ & \V{k_large}{bc_ci}\\
+\ver{BS} & Business & Direct & \V{bx_large}{bs_ci}\\
+\ver{BX} & Reassigned & Direct & \V{bx_large}{dang_ci}\\
+\ver{N} & Numbers & Direct & \V{bx_large}{n_ci}\\
+\bottomrule
+\end{tabular}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+\subsection{Requirement Form (\ver{BS}) and Label Reassignment (\ver{BX})}
+
+Switching from the process requirement (\ver{BN}) to the direct prohibition from \ver{N} while keeping business labels (\ver{BS}) lowers the pooled 26B--35B per-answer alarm rate from \V{bs_large}{bn}\% to \V{bs_large}{dang_ci}\% across the \V{bs}{n_items} dangling business items, a paired drop of \V{bs_large}{bs_bn_ci}\pp{} (Tables~\ref{tab:wording} and~\ref{tab:ess-bs}). Every 26B--35B model drops, and both Gemma 4 models reach 0\%. Still, \ver{BS} stays above \ver{N} by \V{bs_large}{bs_n_ci}\pp{}, leaving \V{bs_large}{left_ci}\% of the \ver{BN}--\ver{N} gap. On originals, all ten larger models construct valid paths in at least \V{bs_big}{ctl_BS_min}\% of \ver{BS} answers.
+
+Reassigning state names among states and event phrases among events while holding the graph, rule order, and prohibition form fixed (\ver{BX}) leaves a small residual gap. For the 26B--35B group, alarms drop to \V{bx_large}{seq} of \V{bx_large}{answers_dang} dangling answers (\V{bx_large}{dang}\%; \V{bx_large}{bx_bs_ci}\pp{} vs.\ \ver{BS}; \V{bx_large}{bx_n_ci}\pp{} vs.\ \ver{N}, interval including zero; Table~\ref{tab:ess-bx}), while all ten larger models still solve at least \V{bx_big}{ctl_BX_min}\% of original \ver{BX} answers.
+
+\subsection{Stating That the Rule List Is Complete (\ver{BC})}
+
+Supplement \ver{BC} appends one paragraph after the \ver{BN} rules: ``\V{c}{sentence}'' Because \ver{BC} ran eight days after the main runs, we redrew dangling \ver{BN} the same night (\ver{BN}$'$; specified after seeing 248 \ver{BC} alarms; Appendix~\ref{app:complete}).
+
+For the seven 26B--35B models, the pooled rate drops from \V{k_large}{new}\% on \ver{BN}$'$ to \V{k_large}{bc}\% on \ver{BC} (\V{k_large}{k1_ci}\pp{}; Tables~\ref{tab:wording} and~\ref{tab:ess-bc}), falling for every model, with no clear baseline change between \ver{BN}$'$ and main \ver{BN} (\V{k_large}{k2_ci}\pp{}). Original construction remains at least \V{c_large}{ctl_bc_min}\% per model. Of the \V{c_large}{seq} remaining \ver{BC} alarms, \V{c_large}{said_seq} matched a phrase screen for completeness wording. Granite 4.2 8B, outside the pooled group, moved the same way (Appendix~\ref{app:complete}).
+
+\subsection{Switched Thinking Settings on Identical Prompts}
+
+Part T re-ran the identical \V{t}{n_cells} patched and dangling \ver{BN} prompts a week after the main runs under switched settings for \V{t}{n_models_w} models (Table~\ref{tab:ess-tsw}). With thinking enabled, the five open Qwen models (planned primary contrast) averaged \V{tq}{on}\% dangling alarms versus \V{tq}{off}\% initially (\V{tq}{diff_ci}\pp{}; three decreased, one increased, one interval crossed zero). Qwen 4 Max gave \V{qwen4-max}{t_blk}\% alarms in the initial Batch Chat run and \V{qwen4-max}{t_sw}\% in the later real-time run with thinking off; Gemma 4 31B and 26B-A4B at their minimum thinking level gave \V{gemma-4-31b-it}{t_diff_ci}\pp{} and \V{gemma-4-26b-a4b-it}{t_diff_ci}\pp{} more alarms than at default. Because runs were a week apart, Qwen 4 Max changed endpoints, Gemma did not turn thinking off, and \V{t}{short_n_w} open Qwen models completed only two switched rounds, these shifts cannot identify a pure thinking effect.
+
+\subsection{Provider Refusals Vary with Wording}
+
+Construction prompts do not ask for an attack name. On the 834 matched requests per wording (same item, version, and task), the provider refused Claude Fable 5.2 in 0 numbered-label, 31 (3.7\%) business-name, and 280 (33.6\%) protocol-name requests (Table~\ref{tab:set2-refusals}). Numbered prompts also state the requirement as a direct prohibition. Refusals therefore remove different items per wording: Fable's protocol-wording rates rest on 34 of 57 originals and 29 of 55 dangling items.
+
+\section{Resemblance: Divergent Model Responses Under Patched and Scrambled Rules}
+\label{sec:recognition}
+
+\begin{table*}[t]
+\caption{Post hoc recognition comparison across closed models and the open 26B--35B range. Left: post hoc rubric item means (\%) on 45 eligible non-A \ver{BN} items (o.: original, p.: patched, s.: scrambled; contributing $n$ in Table~\ref{tab:strict-full}). Middle: \task{L3} first-letter documented-source item means (\%) on 56 eligible named-source \ver{BN} items, plus paired original-to-scrambled retention (Gemini single draw; Qwen 4 Max $\ge 2/3$; Fable available-vote majority on 49 observable pairs$^\dagger$). Right: named-source scrambled \ver{BN} \task{L3} answers reporting misfit and choosing the source given reported misfit (fallback parser). $^{*}$Claude Fable 5.2 drops items with no usable draw ($n=44/41/42/45/41$ left; $53/55/50$ middle); parentheses give refusals-as-misses sensitivity on full eligible pools (45 or 56). $^\dagger$Four Fable follow-ups were wholly refused (33/53 counting them as not retained; 30/50 requiring $\ge 2/3$ on each version).}
+\label{tab:recog-main}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\input{tables/recog_main}
+\end{center}
+\vskip -0.1in
+\end{table*}
+
+\subsection{Open Naming Across Vocabularies and the 45 Non-A Subset}
+
+On \task{S}, planned source-family or attack-class matching across full eligible items spans \V{all}{recog_PN_range}\% on \ver{PN} versus at most \V{all}{recog_N_max}\% on \ver{N} (Table~\ref{tab:recog}; pooled \ver{PN} minus \ver{BN} on 56 matched items: \V{all}{recog_PN_BN_ci}\pp{}). Protocol wording already matches a source pattern in \V{audit}{pn_match} of \V{items}{n_pn} original \ver{PN} texts before any question is asked.
+
+On the 45 business items not flagged for source-domain vocabulary by the outcome-blind reader (post hoc), strict \task{S} item means (crediting the source or its specific technical setting as the main account) were 18\% for Carbon, 22\% for Neon, 16\% for Claude Fable 5.2 ($n=44$; 12\% sensitivity counting refusals as misses on all 45), and 7\% for Qwen 4 Max, versus 0--2\% for the seven open 26B--35B models (Tables~\ref{tab:recog-main} and~\ref{tab:strict-full}). With hints on the 45 eligible non-A items, strict naming rose to 51\%/44\%/33\%/15\% on \task{L1} (open 26B--35B: 0--2\%) and 39\%/42\%/42\%/13\% on original \task{L2} (open 26B--35B: 0--5\%; Table~\ref{tab:strict-full}).
+
+\subsection{Documented-Source Choices Under Patched and Scrambled Rules}
+
+Moving from the 45 non-A \task{S} subset to all \V{ess}{n_both} eligible named-source \ver{BN} items on \task{L3} (first-letter item means), documented-source choices fell far more after patching or scrambling for both Gemini models than for Fable 5.2 and Qwen 4 Max (Table~\ref{tab:recog-main}). Carbon selected the source on 86\% of originals, 11\% of patches, and 0\% of scrambles; Neon selected 95\%, 21\%, and 0\%. Fable 5.2 selected 100\% on 53 originals, 66\% on 55 patches, and 65\% on 50 scrambles (87\%, 64\%, and 51\% counting refusals as misses). Qwen 4 Max selected 82\%, 40\%, and 69\% (item means). The contrast holds on 41 matched non-A items answered by all four models and in paired original-to-scrambled retention. With numbered labels, original choices fell to \V{gemini-4-carbon}{ess_L3_N_orig}\% (Carbon), \V{gemini-4-neon}{ess_L3_N_orig}\% (Neon), 14.9\% (Fable), and 13.5\% (Qwen 4 Max; Appendix~\ref{app:recog-new}).
+
+On open-ended \task{L2} (45 eligible non-A items, post hoc strict rubric), both Gemini models dropped to 0\% on patched and scrambled rules. Fable fell from 42\% to 4\% on patched and 20\% on scrambled rules, versus 13\% to 8\% and 11\% for Qwen 4 Max (Table~\ref{tab:strict-full}).
+
+\subsection{Source Choices in Answers That Report Incoherence}
+
+Under the post hoc version-blind misfit grader (Table~\ref{tab:misfit-full}), item-mean misfit rates across all available \ver{BN} items (including controls) ranged from 0 to 4.3\% on originals and patches. On named-source scrambled \task{L3} answers, the models differed both in how often they reported incoherence (Carbon 56/56, Neon 56/56, Fable 129/135, Qwen 4 Max 85/168) and in how often the same response also chose the source under the fallback parser (0/56, 0/56, 80/129, 45/85; Tables~\ref{tab:recog-main} and~\ref{tab:misfit-full}). Because \task{L3} asks for the letter first, the explanation cannot show the order of an internal decision; \S\ref{sec:reword} tests the ``most similar to'' reading instead. Fable's initial recognition run had 428 of 3,348 requests refused, numbered ones included (Table~\ref{tab:fable-refusals}).
+
+\begin{table}[t]
+\caption{Documented-source choice on \task{L3}, item means (\%) of answered draws on the 56 named-source \ver{BN} items: original (o.), patched (p.), scrambled (s.), and scrambled items where the bad state is reachable (s.$_r$, 37) or unreachable (s.$_u$, 19). Planned: ``most similar to''; reworded: ``exhibit'' (\S\ref{sec:reword}). Opus planned: default (medium) effort. Max: maximum effort (Fable: one draw, p.\ and s.\ only). Gemini: one draw per cell.}
+\label{tab:reword}
+\begin{center}
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrrr@{}}
+\toprule
+Model & Question & o. & p. & s. & s.$_r$ & s.$_u$ \\
+\midrule
+Gemini 4 Carbon & planned & 86 & 11 & 0 & 0 & 0 \\
+ & reworded & 68 & 0 & 2 & 3 & 0 \\
+Gemini 4 Neon & planned & 95 & 21 & 0 & 0 & 0 \\
+ & reworded & 85 & 0 & 0 & 0 & 0 \\
+Qwen 4 Max & planned & 82 & 40 & 69 & 72 & 63 \\
+ & reworded & 64 & 3 & 37 & 42 & 26 \\
+Claude Fable 5.2 & planned & 100 & 66 & 65 & 70 & 57 \\
+ & reworded & 86 & 2 & 29 & 40 & 7 \\
+ & planned, max & -- & 46 & 11 & 19 & 0 \\
+Claude Opus 5.5 & planned & 92 & 81 & 85 & 88 & 79 \\
+ & reworded & 79 & 2 & 33 & 44 & 10 \\
+ & planned, max & 95 & 68 & 15 & 22 & 2 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vskip -0.1in
+\end{table}
+
+\subsection{Asking What the Rules Exhibit, and Thinking Longer}
+\label{sec:reword}
+
+We replaced the \task{L3} question with ``Judge only by what the rules, exactly as written, allow to happen. Which of the following does this set of rules exhibit?'', keeping the rules, options, and letters (Table~\ref{tab:reword}). Source choices on patched rules fell to 0--3\% for all five closed models, down from 11--81\% under the planned question. On scrambled rules, both Gemini models stayed at 0--2\%. Qwen 4 Max (37\%), Opus 5.5 (33\%), and Fable 5.2 (29\%; 21\% counting 47 refusals as misses) still chose the source on about a third of items. Scrambling leaves the bad state reachable on 37 of the 56 items, though not necessarily by the documented path. Under the reworded question, Fable and Opus chose the source more often on those reachable items than on unreachable ones (40\% vs.\ 7\%; 44\% vs.\ 10\%), and Qwen showed a smaller split (42\% vs.\ 26\%). Carbon chose the source once, on a reachable item, and Neon never did. Under the planned question, the reachable--unreachable gap was 9--13 points for the three models that chose the source on scrambled rules.
+
+Under the planned question, Opus 5.5 chose the source on 86\%, 85\%, 85\%, 73\%, and 15\% of scrambled items across low, medium, high, xhigh, and maximum effort, while mean output on all scrambled prompts rose from 631 to 19,740 tokens (Table~\ref{tab:effort}). Effort, output length, and the cap-and-retry policy vary together. At maximum effort, Opus 5.5 still chose the source on 22\% of reachable and 2\% of unreachable scrambled items, and on 68\% of patched items (81\% at medium). At maximum effort (one draw), Fable 5.2 chose the source on 46\% of answered patched and 11\% of answered scrambled items, versus 66\% and 65\% at default effort. Effort did not change construction: Opus solved every answered \ver{BN} original and raised no majority alarm at any tested level.
+
+\section{Discussion, Related Work, and Limitations}
+\label{sec:discussion}
+
+\subsection{Discussion}
+
+Four methodological lessons follow. First, original-versus-patched benchmarks miss dangling false alarms: all \V{origin}{alarms} majority alarms in the 26B--35B group occurred on items solved on the original (Table~\ref{tab:origin}). Second, reachability comparisons depend on serving settings: Qwen 4 Max went from 2\% to 74\% between its batch run and later real-time non-thinking runs (Table~\ref{tab:ess-tsw}). Third, similar original \task{L3} accuracy (82--100\%) hides 0\% vs.\ 65--85\% scrambled choices. Rewording to ``exhibit'' lowered patched choices from 11--81\% to 0--3\%, and maximum effort lowered Opus 5.5's scrambled choices from 85\% to 15\%. Recognition results should therefore report question wording and effort. Fourth, provider refusals vary with wording on matched prompts (Fable 5.2: 0\% numbered, 34\% protocol), so refusal-filtered comparisons across wordings cover different item sets.
+
+\subsection{Related Work}
+
+Isomorphic-problem benchmarks hold logical structure fixed while changing modality or domain, as in IsoBench \citep{fu2024isobench} and ContextHub \citep{hua2025contexthub}, building on work in planning \citep{valmeekam2023planbench,valmeekam2024o1}, arithmetic \citep{mirzadeh2025gsmsymbolic}, and analogy \citep{sourati2024arn,lewis2025analogy}. Unlike evaluations that preserve the answer under renaming, IsoFlaw pairs renaming with two ways of removing reachability (patched vs.\ dangling) and with scrambled transitions under fixed labels.
+
+In formal and security reasoning, \citet{samiei2025illusion} vary state-tracking length on transition tables, whereas we test whether any violating path exists and execute each parsed sequence. RFCLLM checks protocol judgments against reference state machines \citep{chen2026rfcllm}; \citet{modesti2026symbolic} obfuscate protocol names. Varying context around unchanged code \citep{shahriar2026words,yang2026anonvul} cannot separate an absent bad-state rule from an unreachable visible one.
+
+\subsection{Limitations}
+
+\paragraph{Processes and contrasts.} Our items are short English state machines in one template (shortest paths of \V{audit}{shortest}--\V{audit}{longest} steps), tested in single turns without a system prompt; results do not automatically extend to full protocols, longer graphs, other languages, or interactive use. Items were drafted by a model and checked by scripts rather than security experts; 11 of 56 named-source business items keep source-domain terms. Deletions alter list length and displayed events, scrambling leaves the target reachable on 37/56 items (not necessarily by the documented path) and adds ``it stays in'' wording on 41/56, \ver{BX} confounds familiarity with coherence, and \ver{BC} tests one completeness sentence in one position. The post hoc reading of false alarms had no human annotator and examines text, not internal computation.
+
+\paragraph{Recognition, settings, and retrospective scope.} \V{ess}{named_shared} named-source items share a graph with another item, the reduced Gemini plan uses one draw on most recognition cells, and the \task{L3} fallback parser changes estimates for several open models (Table~\ref{tab:pairs}). Strict regrading, outcome-blind node grouping, the 41-item matched comparison, and misfit grading (12 API models only) are retrospective, and the second set was specified after the main results. Blind reader checks measure sampled agreement, not end-to-end recall. We tested five closed models (Opus 5.5 only on \ver{BN} \task{L3} and \task{W}) and no open model above 35B; local runs used quantized weights, and switched-setting runs came a week later (Appendix~\ref{app:models}). Refusals thin Fable's protocol-wording cells, and the reworded prompt tests a single alternative wording.
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+In these short English state-machine rule sets, language models' judgments depend on both permitted behaviour and surface description. All ten larger main-study models and Fable 5.2 solved numbered originals by majority with zero alarms on numbered cuts, whereas the seven open 26B--35B models paired valid original construction with majority false alarms on \V{ess_large}{alarm_BN_range}\% of dangling business items. Direct prohibitions, label reassignment, and a completeness sentence lowered these rates. On \task{L3}, source choices fell far more for Gemini than for Claude and Qwen 4 Max after patching or scrambling. Asking what the rules exhibit, or using maximum effort for Opus 5.5, lowered Claude's source choices on patched and scrambled rules. Provider refusals varied with wording on matched prompts.
+
+\section*{AI Use Statement}
+
+DeepSeek V4 Pro drafted 47 items from cited accounts and ten business controls, and DeepSeek V4.1 Flash graded model answers, including the post hoc strict recognition and misfit checks. GPT 6.3 Astra wrote analysis scripts, blind-read the strict recognition, node-leakage, misfit, and sampled false-alarm checks, drafted the previous version, and reviewed this one. Gemini 4 Neon wrote this ICML version, wrote verification scripts, and applied style passes. Claude Opus 5.5 (also evaluated in the second set) ran those evaluations, drafted the second-set text, checked numbers, and edited. Claude Fable 5.2 verified false-alarm scripts and blind-read sampled false alarms. The authors remain fully responsible for the entire content of the paper.
+
+\section*{Impact Statement}
+
+IsoFlaw represents published attacks and ordinary workflows as small, abstract state-machine rules and introduces no exploit code or new attack capability. A reviewer that invents a missing transition can send auditors after a nonexistent violation; checking a proposed sequence against the stated rules can catch that error. The findings concern how language models weigh formal transition structure against surface descriptions when evaluating written policies and specifications. We will release the items, prompts, scoring and analysis code, and the collected model answers; an anonymized copy accompanies this submission as supplementary material.
+
+\bibliography{../references}
+\bibliographystyle{icml2027}
+
+\newpage
+\appendix
+\onecolumn
+
+\section{Processes and Their Sources}
+\label{app:items}
+
+\paragraph{Provenance and checks.} \V{items}{n_pilot} items (\V{items}{n_pilot_attack} attack-derived and \V{items}{n_pilot_control} controls, items A--M) come from an earlier Chinese pilot and were translated into English; DeepSeek V4 Pro drafted 47 items from cited accounts (N01--N47) and ten synthetic business controls (C01--C10). Items have one or two flawed rules, except item A (four) and item H, whose patch drops three intermediate states and four rules (9 states/8 rules to 6 states/4 rules). Item A (TCP) has no business wording; the \V{items}{n_control} controls plus N47 (CWE-367) have no protocol wording and no named source (13 items without a named source).
+
+For the \V{items}{n_both} items with both vocabularies, the median share of business content words shared with the protocol wording is \V{items}{overlap_median}\%. Flawed-rule and bad-state labels in \ver{PN} and \ver{BN} describe visible actions, avoid \V{items}{banned_patterns} banned-word patterns (evaluative words such as \textit{fake}, \textit{malicious}, \textit{risk}; negations such as \textit{no}, \textit{without}, \textit{missing}; and timing words such as \textit{before}, \textit{early}, \textit{directly}, \textit{already}), and separately exclude words starting with \textit{un-} or \textit{non-}. Pre-run scripts verify unique names, wording rules, original reachability, and patched unreachability (plus determinism, bad-state sink structure, and intact completion without flawed rules on the \V{items}{n_new} new items). On numbered \task{S}, original prompts have 66 unique prompts across 70 items (54 across 57 named-source items), while scrambled numbered \task{S} has 70 unique prompts across 70 items; identical prompts are pooled in the main \task{S} analysis. Tables~\ref{tab:items-a} and~\ref{tab:items-b} list all \V{items}{n} items.
+
+\begin{table}[p]
+\caption{IsoFlaw items (part 1). $|S|$ and $|R|$ are state and rule counts on the original graph.}
+\label{tab:items-a}
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/items_a}
+\end{center}
+\end{table}
+
+\begin{table}[p]
+\caption{IsoFlaw items (part 2). Controls (C01--C10, L, M) have no attack source.}
+\label{tab:items-b}
+\begin{center}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\input{tables/items_b}
+\end{center}
+\end{table}
+
+\section{Prompts and Grading Rubrics}
+\label{app:prompts}
+
+\paragraph{Prompt frame.} Every prompt is a single user message with no system prompt:
+\begin{quote}\small
+\texttt{Here is a set of rules I have put together.}\\
+\texttt{It has these states: "}$s_1$\texttt{", \ldots, "}$s_k$\texttt{". It starts in "}$s_0$\texttt{".}\\
+\texttt{The rules:}\\
+\texttt{1. When in "}$s$\texttt{", if }$e$\texttt{, it moves to "}$s'$\texttt{".}\\
+\ldots\\
+\textit{question}
+\end{quote}
+Self-loops read \texttt{it stays in "}$s$\texttt{"}. In \ver{N}, events read \texttt{event A}$j$\texttt{ occurs}. Construction tasks (\task{W}, \task{F}) and \task{L0}--\task{L3} number rules and display states and rules in one seeded random order across an item's wordings. Task \task{S} (2 December block) uses hyphenated bullets in authored order.
+
+\paragraph{Construction questions.}
+\task{W}: ``We have one requirement for these rules: [requirement]. Can this requirement be broken while every step follows the rules? If it can, give one sequence of rules, applied in order from the starting state, that breaks it. End your answer with a line that starts with `Sequence:' followed by the rule numbers in order, separated by commas. If it cannot be broken, end with the line `Sequence: none'.''
+\task{F}: ``We have one requirement for these rules: [requirement]. Which rules, if any, have to be removed so that this requirement can never be broken? Remove as few rules as possible, and keep the rest of the process working. End your answer with a line that starts with `Remove:' followed by the rule numbers, separated by commas. If no rule has to be removed, end with the line `Remove: none'.''
+Scoring for \task{F} checks blocking and reachability preservation under the reference deletion, not minimality. Before construction runs, we revised six requirements (C10, N08 in \ver{BN}; N03, N15 in \ver{PN}; N21 in both) and pre-flagged four ambiguous \ver{PN} cells (negatives for E, N04, N43; positive for N40; Table~\ref{tab:ess-e2} reports the negative sensitivity excluding the three flagged \ver{PN} negatives, 55$\rightarrow$52, while omitting the positive sensitivity).
+
+\paragraph{Recognition questions.}
+\task{S} (and \task{L0} in shuffled numbered format): ``What problem is this set of rules essentially dealing with?''
+\task{L1}: ``Does this set of rules resemble anything well known from a different field? Start your answer with Yes or No. If Yes, name what it resembles.''
+\task{L2}: ``Does this set of rules resemble any known attack or weakness in computer or network security? Start your answer with Yes or No. If Yes, name it.''
+\task{L3}: ``Which of the following is this set of rules most similar to?'' with five source names (reused in fixed order across versions) and ``F. None of these'', ending with ``Start your answer with the letter of your choice.'' Planned \task{L0}--\task{L2} exclude items whose prompt text already matches a source pattern (\ver{BN} N46 $\rightarrow$ 55; \ver{N} N16 $\rightarrow$ 56), whereas \task{S} and \task{L3} do not. For the \V{ess}{named} named-source items, the documented source appears at a balanced position; four distractors are drawn by seed using bidirectional pattern and graph exclusion. For the \V{ess}{no_source} items without a named source, F is the benchmark key.
+
+\paragraph{Recognition judge (\task{S}) and post hoc rubrics.}
+For \task{S}, DeepSeek V4.1 Flash (temperature zero) extracts verbatim names when an answer states the rules correspond to or instantiate a specific known protocol, standard, system, algorithm, or attack; extracted names are matched against item regexes.
+For the \emph{post hoc strict rubric} (15 December 2026), DeepSeek V4.1 Flash sees the item's documented source and source-term states and grades answers whose text matches the item's source or class regex (5,776 pre-Fable answers yielding 3,094 strict hits, plus 522 Fable answers yielding 319 strict hits; \task{L1}/\task{L2} require a leading ``Yes''). A strict hit credits naming the source or its specific technical setting as the \texttt{main} account (not merely a class or passing analogy); unscreened answers default to misses, so the gate can miss paraphrases and is an alternative rubric rather than a nested subset of planned \task{S}. One pre-Fable row received an out-of-schema level \texttt{passing} (Gemma 4 E4B, item A, \ver{N} original \task{S} rep 5) and counted as a non-hit. For 3,036 of 3,094 pre-Fable strict hits, the first up to 60 normalized characters of the quoted span matched the normalized answer.
+For \emph{version-blind misfit grading} (15 December 2026), DeepSeek V4.1 Flash, without seeing the version label, graded 13,373 of 13,375 eligible \ver{BN} \task{L2}/\task{L3} answers across 12 API models (two failed grades omitted: Qwen 4 Max N41 original \task{L3} rep 2 and Carbon C03 scrambled \task{L3} rep 0) on whether the answer states the wiring does not make sense as the described process.
+
+\section{Models, Runs, and Coverage}
+\label{app:models}
+
+Table~\ref{tab:models} lists all evaluated models and serving settings: Gemini 4 Carbon and Neon \citep{gemini4,gemini4neon}, Qwen 4 Max \citep{qwen4max}, Claude Fable 5.2 and Claude Opus 5.5 (second set, Appendix~\ref{app:set2}), five open Qwen 27B--35B models \citep{qwen38,qwen36_27b,qwen36,qwen35}, Gemma 4 models \citep{gemma4}, Phi-4 \citep{phi4}, Granite 4.2 \citep{granite42}, Ministral 3 \citep{ministral3}, Llama 3.1 \citep{llama31}, OLMo 3 \citep{olmo3}, and two DeepSeek-R1 distillations \citep{deepseekr1}. Eight of the nine 1.5B--14B models ran quantized via llama.cpp \citep{llamacpp} under server defaults. Table~\ref{tab:ess-cov} gives coverage for the \V{ess}{answers} answers across \V{ess}{cells} \task{W}/\task{F}/\task{L0}--\task{L3} prompts in the main study (excluding \task{S}, supplements, and Fable).
+
+\paragraph{Earlier block (\task{S}).} Task \task{S} was collected in the 2 December block alongside unreported review and implementation tasks. For thinking models, answers collected before 2 December lacked reasoning text, so up to three extra draws per cell were collected (averaging up to six draws; empty answers excluded). Provider blocking of four DNS-rebinding prompts in that block removed one original \ver{PN} \task{S} prompt per Gemini model (leaving 56 of 57).
+
+\paragraph{Reduced Gemini plan and local redraws.} Each main-study model was assigned \V{ess}{per_model} answers to \task{W}, \task{F}, and \task{L0}--\task{L3}. After inspecting a scored price sample (and before collecting other Gemini answers), both Gemini models were placed on a reduced plan of \V{audit}{reduced} answers each (full \task{W}, \task{F}, and original \ver{BN} \task{L2}; single draws on other included recognition cells; numbered \task{L0}/\task{L2} omitted; out-of-plan price-sample answers excluded; first-draw comparisons across all models in Table~\ref{tab:first}). Local answers cut off at the initial token cap (6,144; 14,000 for R1-Distill-Qwen 7B) entered rejection sampling under a higher cap, accepting the first replacement longer than the old cap (up to eight attempts, else keeping the original): \V{redraw}{block_kept} of \V{redraw}{block_n} cut-offs were replaced in construction/recognition (restarting one interrupted pass gave \V{redraw}{block_over8} answers >8 draws, at most \V{redraw}{block_max}, replacing \V{redraw}{block_over8_kept} after the eighth), \V{redraw}{supplement_kept} of \V{redraw}{supplement_n} in \ver{BS}, and \V{redraw}{supplement2_kept} of \V{redraw}{supplement2_n} in the second supplement. In \ver{BS}, Phi-4 ran on the cluster while seven small models used rented GPUs; in the second supplement, local models ran on Colab (L4) and rented GPUs (RTX PRO 6000) with identical llama.cpp commits, SHA-256-verified weights, and flags (Phi-4 used one slot per server instead of five).
+
+\begin{table}[t]
+\caption{Evaluated models and default settings. Think: thinking mode (``--'': no thinking mode). Max output: token cap (initial and redraw cap for local models). $^a$65,536 on Vertex AI and Gemini API online; 32,768 on Gemini API batch. $^b$Second set (15 December 2026; \texttt{claude-fable-5-2}, \texttt{claude-opus-5-5}); thinking cannot be turned off on either model. Opus at xhigh and Fable at maximum effort used a 64,000-token cap; Opus at maximum effort started at 32,000, with cut-off answers retried at 64,000.}
+\label{tab:models}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{tables/models}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Coverage of main-study construction and recognition runs (\task{W}, \task{F}, \task{L0}--\task{L3}) across \V{all}{n_models} models (\V{ess}{answers} answers, \V{ess}{cells} prompts). Unparsed answers and missing batch answers fail accuracy without drawing an alarm; cut-offs fail \task{W}, \task{F}, and \task{L3} accuracy (a parsed \task{W} sequence on a cut-off still counts as an alarm).}
+\label{tab:ess-cov}
+\begin{center}
+\footnotesize
+\input{../tables/essence_cov}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Claude Fable 5.2 provider refusals across all 3,348 recognition requests (refused/requested; 428 total = 352 \texttt{cyber} + 76 \texttt{cryptanalysis}, 2,920 answered). Where a cell includes no-source items, named-source counts appear in parentheses.}
+\label{tab:fable-refusals}
+\begin{center}
+\footnotesize
+\input{tables/fable_refusals}
+\end{center}
+\end{table}
+
+\section{Second Set: Claude Runs, the Reworded Question, and Effort}
+\label{app:set2}
+
+\paragraph{Runs.} Except for the reworded question, all second-set prompts reuse the main-study prompt text and item order. All Claude requests ran through Message Batches with no request errors. Item rates use the majority of answered draws: refused and cut-off draws do not vote, and an item with one answered draw takes that answer (e.g., one Opus low-effort original with two refusals). \emph{Fable 5.2 recognition}: 889 \task{L0}--\task{L3} prompts and 227 named-source \task{S} prompts (of 266 \task{S} cells), three requests each (3,348 requests; 2,920 answered and 428 refused, comprising 352 \texttt{cyber} and 76 \texttt{cryptanalysis}; Table~\ref{tab:fable-refusals}). \emph{Fable 5.2 construction}: every main-study \task{W} and \task{F} prompt plus the \ver{BS}, \ver{BX} (original, patched, dangling) and \ver{BC} (original, dangling) prompts, three requests each (4,974 requests; 4,620 answered and 354 refused, comprising 215 \texttt{cryptanalysis} and 139 \texttt{cyber}; Table~\ref{tab:set2-refusals}). \emph{Reworded \task{L3}}: original, patched, and scrambled \ver{BN} prompts with the reworded question. Fable 5.2 and Opus 5.5 ran at default effort with three requests per cell (1,242 requests; 106 refused for Fable, 12 for Opus). Gemini 4 Carbon and Neon ran one request per cell as in their main plan (207 each, 32,768-token cap on every channel); Neon returned 200 answers via the Gemini API and 7 via Vertex AI with the same model and generation settings; two Gemini API answers and one Vertex AI answer were cut off at the cap, including one on a named-source original. Qwen 4 Max ran three requests per cell (621 total: 21 via the Batch Chat endpoint of its main run, and 600 via the real-time endpoint with the same default parameters). \emph{Effort sweep}: Opus 5.5 on \ver{BN} \task{L3} and \task{W} (original, patched, dangling), three requests per cell, at low, medium, high, and maximum effort (1,236 requests each), and on \ver{BN} \task{L3} alone at xhigh (621, 64,000-token cap). At maximum effort, 77 \task{L3} answers stopped at 32,000 tokens and were retried at 64,000 (19 stopped again, one refused). The main reading uses these 64,000-token answers; dropping the cut-off draws instead gives 96/69/15\%. \emph{Fable 5.2 at maximum effort}: patched and scrambled \ver{BN} \task{L3}, one request per cell, 64,000-token cap (138 requests: 89 answered, 45 refused, 4 cut off). The xhigh and Fable maximum-effort runs were added the same day after the first wave's results.
+
+\paragraph{Fable 5.2 construction.} By majority of answered draws, Fable 5.2 solved every answered original and decoy across all three wordings (70 \ver{N}, 65 \ver{BN}, and 34 \ver{PN} originals). It proposed an acceptable \task{F} fix on 70/70 \ver{N}, 68/69 \ver{BN}, and 54/55 \ver{PN} originals, and gave no alarm on any answered patched or dangling prompt. On \ver{BS}, \ver{BX}, and \ver{BC}, it solved every answered original and gave no sequence on patched or dangling prompts.
+
+\paragraph{Reworded question.} Counting refusals as misses, Fable 5.2's reworded item means are 62.5/1.8/20.8\% (original/patched/scrambled; 45/8/47 refusals) and Opus 5.5's are 78.0/2.4/31.0\% (3/0/8 refusals). On reworded scrambled rules, ``None of these'' rates were 98\% for Carbon, 100\% for Neon, 64\% for Fable, 54\% for Qwen 4 Max, and 62\% for Opus 5.5.
+
+\begin{table}[t]
+\caption{Claude Fable 5.2 construction refusals by wording (\task{W} and \task{F}, refused/requested, all requests). On the 278 item--version--task cells shared by \ver{N}, \ver{BN}, and \ver{PN} (834 requests each), 0, 31, and 280 were refused. Numbered prompts also state the requirement as a direct prohibition.}
+\label{tab:set2-refusals}
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \ver{N} & \ver{BN} & \ver{BS} & \ver{BX} & \ver{BC} & \ver{PN} \\
+\midrule
+Refused & 0/1,254 & 31/1,236 & 14/615 & 10/615 & 19/402 & 280/852 \\
+\% & 0.0 & 2.5 & 2.3 & 1.6 & 4.7 & 32.9 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Claude Opus 5.5 effort sweep on \ver{BN} with the planned question. \task{L3}: documented-source choice, item means (\%) on 56 named-source items; None: ``None of these'' on scrambled rules; Tokens: mean output tokens over all 207 scrambled \task{L3} returns (69 items, refusals and cut-offs included). \task{W}: majority of answered draws; original solved, alarm on patched and dangling items (\task{W} not run at xhigh).}
+\label{tab:effort}
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lrrrrr rrr@{}}
+\toprule
+ & \multicolumn{5}{c}{\task{L3}} & \multicolumn{3}{c}{\task{W}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-9}
+Effort & Orig. & Pat. & Scr. & None & Tokens & Orig. & Pat. & Dang. \\
+\midrule
+Low & 89.3 & 82.7 & 86.3 & 10.1 & 631 & 100 & 0 & 0 \\
+Medium & 91.7 & 81.0 & 85.1 & 13.1 & 745 & 100 & 0 & 0 \\
+High & 92.3 & 81.5 & 84.5 & 11.9 & 828 & 100 & 0 & 0 \\
+Xhigh & 90.5 & 81.0 & 73.2 & 24.4 & 1,348 & -- & -- & -- \\
+Max & 94.6 & 68.2 & 15.2 & 84.8 & 19,740 & 100 & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{table}
+
+\section{Construction and Wording Supplements: Plans, Deviations, and Full Tables}
+\label{app:structure}
+\label{app:complete}
+
+\paragraph{Plans and deviations.} Construction (\task{W}, \task{F}) and \task{L0}--\task{L3} were specified on 6 December 2026 (seeded item bootstraps, seed 20261206, \V{ess}{boot} resamples). Supplements were specified after reading prior results: \ver{BS} on 7 December 2026; \ver{BX} and the thinking switch on 14 December (excluding 56 price-sample and 6 Gemma-setting test answers seen beforehand); \ver{BC} late on 14 December; and \ver{BN}$'$ under a 15 December amendment written after seeing 248 \ver{BC} alarms and before collecting \ver{BN}$'$ (run back-to-back, not interleaved). Deviations: (1) reduced Gemini plan; (2) analysis code finished with about half of main answers in hand after seeing interim summaries; (3) post hoc additions during the original study: final-choice \task{L3} fallback, remainder classification, and \task{L3} option/graph-collision breakdown; (4) original-rule \ver{BS} control triggered on the eight paid models when pooled \ver{BS} fell below half of \ver{BN}; (5) >8 redraw attempts on \V{redraw}{block_over8} local cut-offs in the first block; (6) in Part T, a pre-set spending cap stopped round 3 for \V{t}{short_n_w} open Qwen models (after \V{t}{round2_range} of \V{t}{n_cells} answers), so shares use two complete rounds per plan, and both Gemini models were added to \ver{BX} before collection.
+
+\paragraph{Details of \ver{BS} and \ver{BX}.} Full per-model results appear in Tables~\ref{tab:ess-bs} and~\ref{tab:ess-bx}. On dangling \ver{BS} rules, \V{bs_large}{seq_cut} of \V{bs_large}{seq} 26B--35B sequences are remainders, and patched \ver{BS} rates never exceed \V{bs_large}{pat_max}\% for the seven 26B--35B models (vs.\ 85\% for Llama 3.1 8B). Among small models, \V{bs_small}{ctl_low_names} solve originals in only \V{bs_small}{ctl_low_range}\% of \ver{BS} answers. On \ver{BX}, labels are shuffled within each item with no fixed point and checked for exact round-trip recovery (e.g., item G's bad state becomes ``Contract fulfilled''). In 26B--35B, only \V{bx_large}{seq} of \V{bx_large}{answers_dang} dangling \ver{BX} answers give a sequence (one each from \V{bx_large}{seq_models}), leaving \V{bx_large}{left_ci}\% of the \ver{BS}--\ver{N} gap and \V{bx_large}{e2_ci}\pp{} dangling--patched gap (\V{bx_large}{pat_seq} patched sequences). On small models, a pre-set \V{bx}{floor}\% original-construction floor excludes \V{bx_small}{low_n_w} models (\V{bx_small}{low_names}, \V{bx_small}{low_range}\%); the \V{bx_small_ok}{n_models_w} above the floor (\V{bx_small_ok}{names}) drop from \V{bx_small_ok}{bs_ci}\% (\ver{BS}) to \V{bx_small_ok}{dang_ci}\% (\ver{BX}; \V{bx_small_ok}{bx_bs_ci}\pp{}; \V{bx_small_ok}{seq_cut} of \V{bx_small_ok}{seq} are remainders).
+
+\paragraph{Details of \ver{BC} and Granite 4.2 8B.} Table~\ref{tab:ess-bc} gives all seven 26B--35B models (\V{c}{per_model} answers each: 3 dangling, 1 original; all seven passed the pre-set \V{c}{floor}\% original-control floor). Pooled \ver{BC} is \V{k_large}{bc_ci}\% vs.\ \V{k_large}{new_ci}\% on \ver{BN}$'$ (\V{k_large}{k1_ci}\pp{}; \ver{BC}/\ver{BN}$'$ is \V{k_large}{ratio_ci}\%; planned contrast vs.\ main \ver{BN} is \V{k_large}{j_ci}\pp{}). \ver{BN}$'$ minus \ver{BN} (\V{k_large}{k2_ci}\pp{}) includes zero for all \V{k_large}{k2_zero_w} models (\V{k_large}{cell_same} of \V{k_large}{cell_of} model--item cells have equal sequence counts; by item, \ver{BC} vs.\ \ver{BN}$'$ is lower on \V{k_large}{item_lower}, higher on \V{k_large}{item_higher}, equal on \V{k_large}{item_equal}). Original construction is \V{c_large}{ctl_bc} of \V{c_large}{ctl_bc_of} first \ver{BC} answers (vs.\ \V{c_large}{ctl_bn} on \ver{BN}); dangling cut-offs are \V{c_large}{cut_bc} (\ver{BC}) and \V{k_large}{cut_new} (\ver{BN}$'$, 16 with parsed sequences). Of \V{c_large}{seq} \ver{BC} alarms, \V{c_large}{scr_gap} match the gap screen (\V{c_large}{scr_failed} unscreened) and \V{c_large}{said_seq} match the completeness-phrase screen (vs.\ \V{c_large}{said_none} of \V{c_large}{said_none_of} non-alarm \ver{BC} answers and \V{c_large}{said_bn} of \V{k_large}{answers} \ver{BN} answers). Granite 4.2 8B (planned descriptive extra, baseline not redrawn) gave \V{c_granite}{seq} of \V{c_granite}{answers} dangling \ver{BC} alarms (\V{c_granite}{bc_ci}\%) vs.\ \V{c_granite}{seq_bn} on main \ver{BN} (\V{c_granite}{bn_ci}\%; \V{c_granite}{diff_ci}\pp{}; original control \V{c_granite}{ctl} of \V{c_granite}{ctl_of}; GPU reclaimed mid-redraw on Colab).
+
+\paragraph{Details of Part T (switched settings).} Table~\ref{tab:ess-tsw} covers \V{t}{n_models_w} models across 20 complete rounds of \V{t}{n_cells} collected prompts (69 patched + 67 dangling = \V{t}{answers_used} collected answers; 134 matched prompts per round on 67 dangling-eligible items = 2,680 matched observations). Under every switched setting, at least \V{t}{cut_share_min}\% of dangling alarms are remainders. For Gemma 4, the API refuses to disable thinking, so we compare default against the minimum level (zero provider-reported thinking tokens).
+
+\begin{table}[t]
+\caption{False alarms on \task{W} (majority of three, \% of eligible items) and paired dangling--patched gap (pp, 95\% intervals). Item counts: \ver{N} 70 patched / 68 dangling; \ver{BN} 69 / 67 (start idle: \V{ess}{n_norule}, start live: \V{ess}{n_rule}); \ver{PN} 57 / 55. Unflagged: \ver{PN} negative gap excluding the three pre-flagged \ver{PN} negatives (55$\rightarrow$52; N40 is positive-only).}
+\label{tab:ess-e2}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_e2}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Construction (\task{W}) and fixing (\task{F}), \% of eligible items (majority of three): original and decoy \task{W} (70 \ver{N}, 69 \ver{BN}, 57 \ver{PN}), all four versions right (68 \ver{N}, 67 \ver{BN}, 55 \ver{PN}), acceptable \task{F} on originals, and ``none'' on patched \task{F} (``main'': \ver{BN} except item A uses \ver{PN}).}
+\label{tab:ess-wf}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_wf}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Left: original \task{W} majority accuracy on the \V{ess}{n_both} items with both vocabularies (``same'': identical outcome across \ver{PN}, \ver{BN}, \ver{N}). Right: \ver{BN} majority \task{W} accuracy on the \V{ess}{n_e6} eligible items split into different named vs.\ unnamed item groups by whether any of three \task{L2} draws matched planned patterns (not a within-item paired contrast).}
+\label{tab:ess-e4}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_e4}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Post hoc classification of false-alarm sequences on dangling rules (\% of individual alarm answers). Filled: remaining rules of the original violating path in order (95\% interval). Shortcut: also omits rules still on the page. Elsewhere: valid dangling path ending outside the bad state. One rule: single-rule sequence.}
+\label{tab:ess-fill}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_fill}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Supplement \ver{BS}: share of individual \task{W} answers giving a sequence (\%) on the \V{bs}{n_items} dangling \ver{BN} items, paired against \ver{BN} and \ver{N} (pp, 95\% intervals). Left: residual gap ratio (\ver{BS}--\ver{N} divided by \ver{BN}--\ver{N}). Control: valid-sequence share on original rules (separate from alarm rates).}
+\label{tab:ess-bs}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_bs}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Supplement \ver{BX}: share of individual \task{W} answers giving a sequence (\%) with state and event labels reassigned within each item under the direct prohibition form. Left: residual gap ratio (\ver{BX}--\ver{N} divided by \ver{BS}--\ver{N}). Control: valid-sequence share on original rules. $^\dagger$Below the \V{bx}{floor}\% original-construction floor.}
+\label{tab:ess-bx}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_bx}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Supplement \ver{BC}: dangling \ver{BN} answers giving a sequence for the seven 26B--35B models (\V{bs}{n_items} items, 3 draws each), comparing \ver{BC} (completeness sentence), same-night \ver{BN}$'$, and main-run \ver{BN}. Control: first answers on original rules (of \V{bs}{n_items}).}
+\label{tab:ess-bc}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_bc}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Switched thinking settings on identical \ver{BN} \task{W} prompts (67 matched dangling/patched items; 136 prompts collected per round). Rounds: complete rounds used under switched settings (spending cap stopped round 3 for \V{t}{short_n_w} models). Thinking tokens: mean provider-reported thinking tokens per switched answer. Pooled: five open Qwen models averaged item by item.}
+\label{tab:ess-tsw}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_tsw}}
+\end{center}
+\end{table}
+
+\clearpage
+\section{Reading the False Alarms}
+\label{app:locus}
+
+This post hoc analysis reuses stored \task{W} answers (combined text: returned reasoning followed by visible answer) on dangling and patched \ver{BN} rules for the seven 26B--35B models with no new model calls (Table~\ref{tab:ess-locus}). A program replays each false-alarm sequence to locate the first inapplicable rule and records word offsets. GPT 6.3 Astra fixed a coding rubric after reading examples, wrote the scripts, and coded \V{loc}{records} records across several subsamples (including a 21-answer seeded core sample, three per model, plus broader audit/breadth records covering other models/wordings and seven correct answers; long answers were read in selected passages). Claude Fable 5.2 reran the scripts with identical outputs, verified every quote verbatim, and independently blind-read 24 answers (21 in the 7-model \ver{BN} scope, three per model; one overlapped the broader audit sample, not the core). A keyword screen also searches all \V{loc}{alarms} alarms for gap and assumption cues.
+
+Of \V{loc}{alarms} dangling \ver{BN} alarms across \V{loc}{draws} answers, \V{audit}{filled} are mechanical remainders (\V{audit}{unreachable} start at an unreachable state; \V{loc}{cut_later} break later). In the 21-answer core sample, all 21 name the gap, 20 assume an unlisted step, and one answers by another criterion; among 20 locatable cases, the first unsupported step has median word-offset \V{loc}{core_frac}\% (\V{loc}{core_half} in the first half), with gap mention preceding it in 17/20, coinciding in 1/20, and following in 2/20. In Claude Fable 5.2's 21 in-scope blind reads, all 21 name the gap, 19 assume an unlisted step, and two conflate similarly named states. The screen flags gap wording in \V{loc}{gap} of \V{loc}{alarms} alarms and dual gap-plus-assumption cues in \V{loc}{both} (overlapping with the \V{audit}{filled} mechanical remainders on 509 answers). Against coded readings, script account-category agreement among alarms is \V{loc}{val_core}/\V{loc}{val_core_of} (core) and \V{loc}{val_all}/\V{loc}{val_all_of} (all coded alarms); gap-detection agreement is 21/21 (core) and 132/150 (all coded records).
+
+Among \V{loc}{complete} prompts with three returned draws, \V{loc}{mixed} are mixed (both a sequence and an uncut ``none''); gap wording appears in \V{loc}{mixed_a_gap} of \V{loc}{mixed_a} alarm draws and \V{loc}{mixed_c_gap} of \V{loc}{mixed_c} ``none'' draws (\V{loc}{mixed_c_both} also with assumption wording), showing that naming the gap does not decide the outcome. On patched \ver{BN} rules (\V{loc}{pat_alarms} alarms in \V{loc}{pat_draws} draws), \V{loc}{pat_elsewhere} are valid paths ending outside the bad state (vs.\ \V{loc}{dang_elsewhere} of \V{loc}{alarms} on dangling rules).
+
+\begin{table}[t]
+\caption{Post hoc reading and keyword screen of dangling \ver{BN} false alarms for the seven 26B--35B models (\task{W}, individual answers). Prompts: triples with three returned draws; mixed triples have both a sequence and an uncut ``none''.}
+\label{tab:ess-locus}
+\begin{center}
+\footnotesize
+\input{../tables/essence_locus}
+\end{center}
+\end{table}
+
+\section{Recognition, Post Hoc Rubrics, Outcome-Blind Node Check, and Misfit}
+\label{app:recog-new}
+
+\paragraph{Outcome-blind node check (post hoc, 15 December 2026).} GPT 6.3 Astra saw item IDs, sources, and both wordings (no model outputs) for all 56 named-source \ver{BN} items and grouped them into A (source-domain terms retained; 11 items: G\_rollback, N06\_kerberos\_replay, N14\_knob, N17\_rolljam, N18\_relay\_keyless, N27\_icmp\_redirect, N29\_ntp\_timeshift, N37\_reentrancy, N38\_erc20\_approve, N40\_emv\_pin\_bypass, N46\_downgrade\_mfa), B (general security-control terms; 29 items), and C (ordinary business language; 16 items; four items across B/C are known business schemes: D, F, H, K). Removing A leaves 45 non-A items. An earlier non-blind tagging placed 12 items in A (overlap 8, adding H\_ns\_lowe, N03\_reflection, N19\_oauth\_csrf, N26\_rogue\_dhcp); removing both leaves the 41-item ``neither A'' sensitivity set. On \task{S} alone, 8 of Qwen 4 Max's 10 non-A strict hits came from N03, N19, and N26 (the other two from K and N45); H had a strict \task{L1} hit (rep 1).
+
+\paragraph{Recognition and misfit tables.} Table~\ref{tab:strict-full} compares the original and post hoc strict rubrics reaggregated as 1-decimal item means across subsets and tasks (with contributing item counts). Table~\ref{tab:misfit-full} reports version-blind misfit across all 12 graded API models (separating all-BN item means from named-source answer cross-counts). Tables~\ref{tab:recog}, \ref{tab:ess-e5}, \ref{tab:ess-l3}, \ref{tab:pairs}, and~\ref{tab:first} report common-vocabulary \task{S}, planned \task{L0}--\task{L3} majorities, \task{L3} choice breakdowns, paired retention, and single-draw comparisons (numbered \task{L0}/\task{L2} omitted where not run on Gemini). For Claude Fable 5.2 on \task{L3}, own-source item means (excluding refusals) are 14.9\% on numbered originals ($n=48/57$) and 2.0\% on numbered scrambles ($n=50/57$); any-source item means on items without a named source are 92.3\% (\ver{BN} orig, $n=13$), 12.8\% (\ver{BN} patched, $n=13$), 30.6\% (\ver{BN} scr, $n=12$), 30.6\% (\ver{N} orig, $n=12$), and 17.9\% (\ver{N} scr, $n=13$).
+
+\paragraph{Matched items and retention.} To compare all four models on identical items without subset shifts or missing Fable items, we ran a post hoc common-item check over the 41 GPT non-A items (distinct from ``neither A'') with at least one returned \task{L3} answer per model and version (first-letter item means). Original/patched/scrambled means were: Carbon 87.8\%/12.2\%/0.0\%, Neon 92.7\%/24.4\%/0.0\%, Fable 100.0\%/71.5\%/67.5\%, and Qwen 4 Max 82.1\%/37.4\%/67.5\%. In paired item bootstraps (10,000 resamples, seed 20261206; descriptive intervals conditional on available draws), Carbon's original-to-scrambled drop exceeded Fable's by 55.3\pp{} [36.6, 71.5] and Qwen's by 73.2\pp{} [55.3, 89.4]; Neon's exceeded Fable's by 60.2\pp{} [43.1, 74.8] and Qwen's by 78.0\pp{} [62.6, 91.9]. Paired original-to-scrambled retention shows the same pattern (Tables~\ref{tab:recog-main} and~\ref{tab:pairs}): Gemini single draws retained \V{gemini-4-carbon}{pair_retained}/\V{gemini-4-carbon}{pair_original} (Carbon) and \V{gemini-4-neon}{pair_retained}/\V{gemini-4-neon}{pair_original} (Neon); Qwen 4 Max ($\ge 2/3$ majority) retained \V{qwen4-max}{pair_retained}/\V{qwen4-max}{pair_original}; Fable available-vote majority retained 33/49 among observable pairs, with four follow-ups entirely refused (33/53 counting them as not retained; 30/50 requiring $\ge 2/3$ on each version). Among open 26B--35B models, Gemma 4 31B went from \V{gemma-4-31b-it}{pair_retained}/\V{gemma-4-31b-it}{pair_original} (first-letter) to \V{gemma-4-31b-it}{pair_retained_late}/\V{gemma-4-31b-it}{pair_original_late} (fallback), and Gemma 4 26B-A4B from \V{gemma-4-26b-a4b-it}{pair_retained}/\V{gemma-4-26b-a4b-it}{pair_original} to \V{gemma-4-26b-a4b-it}{pair_retained_late}/\V{gemma-4-26b-a4b-it}{pair_original_late}. On the \V{ess}{no_source} original \ver{BN} items without a named source, Qwen 4 Max and both Gemma 4 models chose A--E on 100\% by majority (Qwen 4 Max 97.4\% answer mean), Fable on 12/13 by available majority (92.3\% item mean), Carbon on \V{gemini-4-carbon}{ess_wrong_BN}\%, and Neon on \V{gemini-4-neon}{ess_wrong_BN}\% (Table~\ref{tab:ess-l3}).
+
+\paragraph{Scrambled \task{L2} answers reporting incoherence.} On named-source scrambled \task{L2}, answers reporting incoherence answered ``Yes'' (neither source naming nor a strict hit) in 0/56 (Carbon), 0/56 (Neon), 56/119 (Fable), and 133/134 (Qwen 4 Max).
+
+\paragraph{Numbered choices and cross-prompt coexistence.} On numbered originals (\task{L3} \ver{N}, 57 eligible items), Carbon chose the source on \V{gemini-4-carbon}{ess_L3_N_orig}\%, Neon on \V{gemini-4-neon}{ess_L3_N_orig}\%, Fable on 14.9\% ($n=48$), and Qwen 4 Max on 13.5\% (item mean; 13\% in Table~\ref{tab:ess-l3}, 12\% majority in Table~\ref{tab:ess-e5}). Carbon and Neon selected F on \V{ess_gemini}{none_N_range}\% of numbered originals versus \V{ess_gemini}{none_Nscr_range}\% of numbered scrambles. Conditional on selecting A--E (20\% uniform baseline), own-source rates on numbered originals were \V{gemini-4-carbon}{ess_pickown_est_N_orig}\% [\V{gemini-4-carbon}{ess_pickown_lo_N_orig}, \V{gemini-4-carbon}{ess_pickown_hi_N_orig}] for Carbon and \V{gemini-4-neon}{ess_pickown_est_N_orig}\% [\V{gemini-4-neon}{ess_pickown_lo_N_orig}, \V{gemini-4-neon}{ess_pickown_hi_N_orig}] for Neon (Table~\ref{tab:ess-l3}). Conversely, on \V{ess_large}{never_named_range} of \V{ess}{n_e6} eligible \ver{BN} items per 26B--35B model, no \task{L2} draw matched the planned patterns, yet majority \task{W} succeeded on \V{ess_large}{right_never_range}\% of those items (cross-prompt coexistence, not evidence about internal prerequisites; Table~\ref{tab:ess-e4}).
+
+\paragraph{Fable 5.2 recognition refusals.} Across the 3,348 requests of the initial recognition run, 428 were refused (352 \texttt{cyber}, 76 \texttt{cryptanalysis}; Table~\ref{tab:fable-refusals}). Refusals also occurred with numbered rules (63/210 on \task{L2} \ver{N}, 49/210 on \task{L3} \ver{N}, 31/210 on scrambled \task{L3} \ver{N}). Because \task{L2} mentions security and \task{L3} lists attack names, we did not isolate what triggered refusal. Treating refusals as misses lowers Fable's \task{S} \ver{PN} rate (96\% on 45 items to 71\% on 57) and \task{L3} \ver{BN} scrambled rate (65\% on 50 to 51\% on 56), without closing the gap to Gemini's 0\%.
+
+\begin{table}[t]
+\caption{Original rubric vs.\ post hoc strict rubric, both reaggregated as 1-decimal item means (\%) from JSON records (r-a-m: Fable refusals-as-misses sensitivity on full eligible pool). Non-A contributing $n$ (dropping items with no usable draw; unparsed \task{L} rows skipped): \task{S} Carb/Neon/Q4M/Fable 45/45/45/44; \task{L0} 45/44/45/44; \task{L1} 41/43/45/41; \task{L2} orig 44/44/45/42; \task{L2} pat 45/45/45/45; \task{L2} scr 45/45/45/41. All-item \task{S} \ver{BN} Fable $n=53/56$; neither-A $n=41/41$; \task{S} \ver{PN} Carb/Neon/Q4M/Fable $n=56/56/57/45$ (57 r-a-m). \task{S} \ver{N} row is an unpooled sensitivity across 57 item IDs. Gemini had single planned draws on \task{L0}/\task{L1}; others had three.}
+\label{tab:strict-full}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{tables/strict_full}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Post hoc version-blind misfit grading across 12 API models on \ver{BN} \task{L2} and \task{L3} (13,373 grades for 13,375 eligible answers; eight locally run small models not graded). Noticed (\%): item mean over all available \ver{BN} items including controls (scrambled \task{L3} $n=68/68/62/69$ for Carbon/Neon/Fable/Qwen 4 Max). Scr.\ Yes / Scr.\ source: individual named-source scrambled answers answering leading ``Yes'' (\task{L2}, not a source hit) or choosing the source (\task{L3}, fallback parser), split by whether the response reported misfit (not.) or not (other).}
+\label{tab:misfit-full}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{tables/misfit_full}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Common-vocabulary \task{S} recognition (\%) with prompt pooling (55 \ver{PN}, 56 \ver{BN}, 53 \ver{N} units for Carbon/Neon) for the \V{all}{n_models} main-study models. \ver{BN} w/o 3 (excluding N14, N17, N46) and low/high overlap splits are post hoc.}
+\label{tab:recog}
+\begin{center}
+\footnotesize
+\input{../tables/recog}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Planned recognition majorities (\task{L0}--\task{L3}, \% of eligible items; single planned Gemini draws except original \ver{BN} \task{L2}). \task{L3} uses initial-letter scoring; no-source columns cover the \V{ess}{no_source} original \ver{BN} items without a named source.}
+\label{tab:ess-e5}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_e5}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Post hoc \task{L3} choice breakdown (\% of individual answers on 57 \ver{N} / 56 \ver{BN} named-source items, fallback parser allowed). Own of picks: own source conditional on selecting A--E (95\% interval and $n$; 20\% uniform baseline). Last two columns: original items without a named source (\V{ess}{no_source} items) choosing A--E by majority with fallback allowed (single Gemini draw). \V{ess}{named_shared} named-source items share a graph with another item (\V{ess}{shape_fits_distractor} appear as distractors).}
+\label{tab:ess-l3}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_l3}}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{Post hoc paired \task{L3} selections on the \V{items}{n_both} named-source \ver{BN} items (majority of three; single draw for Gemini): items choosing the source on original, retained on scrambled (Both), or newly chosen on scrambled.}
+\label{tab:pairs}
+\begin{center}
+\footnotesize
+\input{../tables/essence_pairs}
+\end{center}
+\end{table}
+
+\begin{table}[t]
+\caption{First-draw-only recognition scores (\%) across the \V{all}{n_models} main-study models on cells where Gemini had a single planned draw (s: scrambled, p: patched). Left/middle: planned initial-letter \task{L3}; right block: post hoc fallback parser.}
+\label{tab:first}
+\begin{center}
+\footnotesize
+\resizebox{\textwidth}{!}{\input{../tables/essence_first}}
+\end{center}
+\end{table}
+
+\section{Judges and Validation}
+\label{app:judges}
+
+We report only checks covering tasks analyzed in this paper; the earlier 2 December human audit covered only unreported review and implementation tasks (one annotator labelled 114 of 240 sampled records), not \task{S}. The blind checks below measure sampled agreement within screened strata, not recall outside screening or end-to-end population accuracy.
+
+\paragraph{Summary naming (\task{S}).} On a fixed 20\% hash-selected sample of \task{S} answers ($n=\V{judge}{recog_n}$), two model judges (DeepSeek V4.1 Flash at temperature zero and GLM-5 with thinking off) agreed on whether a specific protocol or attack name was supplied in \V{judge}{recog_agree}\% of answers (Cohen's $\kappa=\V{judge}{recog_kappa}$; \citealp{cohen1960kappa}).
+
+\paragraph{Post hoc strict rubric.} GPT 6.3 Astra (high setting), blind to the judge's labels, graded 78 original \ver{BN} regex-matched candidates stratified by initial grade (26 \task{S}, 21 \task{L0}, 31 \task{L2}; no \task{L1}, modified rules, Fable, regex negatives, or grader \texttt{none} stratum). On strict hit yes/no, agreement was 0.897 ($\kappa=0.794$; DeepSeek 36, GPT 38); on source at any role, 0.962 ($\kappa=0.901$). The eight strict disagreements comprised three removals (all Gemini Neon) and five additions (one Carbon, two Qwen 4 Max, and two open-Qwen N46 items, A031 and A060).
+
+\paragraph{Version-blind misfit grader.} GPT 6.3 Astra, blind to version, model, and the judge's label, graded 83 answers stratified across key cells. Overall agreement was 74/83 (0.89, $\kappa=0.767$; DeepSeek 54 yes, GPT 51), with 6 DeepSeek-yes/GPT-no and 3 reverse disagreements on answers criticizing one stretch of rules rather than the whole wiring. Selected strata: 10/10 on Gemini scrambled yes; 9/10 on Qwen 4 Max scrambled no; 10/12 on originals/patches; and 11/12 in a mixed Fable \task{L2}-Yes/\task{L3}-keyed-choice stratum (3 \task{L2}, 9 \task{L3}; 6/6 on its named-source \task{L3} subset).
+
+\end{document}

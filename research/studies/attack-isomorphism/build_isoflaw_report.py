@@ -13,6 +13,12 @@ The second supplement of 2026-12-14 is not in the paper yet. Its numbers come fr
 which bench_essence_supplement2.py writes, under scopes of their own (x, x_closed, x_large, x_small, x_small_ok,
 x_<model>, t, t_qwen, t_<model>), with {{ROWS2:x}}, {{ROWS2:t}}, {{CHART:x}} and {{CHART:t}}.
 
+Two later pieces are in the report only. The post hoc reading of the false alarms (2026-12-14) takes its counts from
+bench/essence/locus/locus-stats.json, which bench_essence_locus.py writes: scope loc, {{ROWS3:loc}}. The third
+supplement (2026-12-14 to 15, wording BC) takes its numbers from bench/essence/supplement3-stats.json
+(bench_essence_supplement3.py) and its descriptive counts from bench/essence/supplement3-posthoc.json
+(bench_essence_supplement3_posthoc.py): scopes c, c_large, c_qwen, c_<model>, {{ROWS3:c}}, {{CHART:c}}.
+
   python3 build_isoflaw_report.py        # -> IsoFlaw-研究汇报.html
 """
 
@@ -443,12 +449,498 @@ def chart_t() -> str:
     return "\n".join(out)
 
 
+# ---- the reading of the false alarms and the third supplement (2026-12-14 to 15): from their statistics files ----
+
+S3 = json.loads((HERE / "bench" / "essence" / "supplement3-stats.json").read_text())
+P3 = json.loads((HERE / "bench" / "essence" / "supplement3-posthoc.json").read_text())
+LOC = json.loads((HERE / "bench" / "essence" / "locus" / "locus-stats.json").read_text())
+S4 = json.loads((HERE / "bench" / "essence" / "supplement4-stats.json").read_text())  # the BN baseline drawn again (Amendment K)
+LARGE, SMALL = GROUPS[1][1], GROUPS[2][1]
+C_KEYS = (("bc", "BC dangling", False), ("bn", "BN dangling", False), ("bs", "BS dangling", False), ("bx", "BX dangling", False),
+          ("n", "N dangling", False), ("diff", "BC - BN", True), ("ratio", "BC / BN", False))
+
+
+K_NEW = "BN'"  # the fresh draw, in the keys of supplement4-stats.json
+K_KEYS = (("bc", "BC dangling", False), ("new", K_NEW + " dangling", False), ("old", "BN dangling", False),
+          ("k1", "BC - " + K_NEW, True), ("ratio", "BC / " + K_NEW, False), ("k2", K_NEW + " - BN", True), ("j", "BC - BN", True))
+K_SEQ = {"bc": "sequences / answers, BC dangling", "new": f"sequences / answers, {K_NEW} dangling",
+         "old": "sequences / answers, BN dangling (block)"}
+
+
+def n0(x) -> str:
+    return f"{x:,}"
+
+
+def s3_numbers() -> None:
+    """the third supplement: wording BC (business wording plus one sentence that says the list of rules is complete)"""
+    put = lambda scope, key, val: NUMS.__setitem__((scope, key), str(val))
+    g, q, cm = S3["groups"]["Open, 26-35B"], S3["groups"]["The five open Qwen models"], S3["models"]
+    assert g["members"] == LARGE == P3["members"] and g["models"] == g["of"] == len(LARGE) and q["models"] == q["of"] == 5
+    assert all(cm[m]["rounds"] == [0, 1, 2] and not cm[m]["control under the floor"] for m in LARGE) and not S3["partial"]
+    assert g["reading"].startswith("saying that the list is complete lowers") and g["BC - BN"]["hi"] < 0
+    for scope, d in [("c_large", g), ("c_qwen", q)] + [("c_" + m, cm[m]) for m in LARGE]:
+        for key, src, signed in C_KEYS:
+            put(scope, key, p0(d[src]["est"], signed))
+            put(scope, key + "_ci", ci0(d[src], signed))
+    # the same quantities as in the second supplement must read the same
+    assert NUMS[("c_large", "bn_ci")] == NUMS[("x_large", "bn_ci")] and NUMS[("c_large", "bs_ci")] == NUMS[("x_large", "bs_ci")]
+    tot = lambda ms, k, j: sum(cm[m][k][j] for m in ms)
+    for scope, ms in (("c_large", LARGE), ("c_qwen", LARGE[:5])):
+        put(scope, "seq", n0(tot(ms, "sequences / answers, BC dangling", 0)))
+        put(scope, "answers", n0(tot(ms, "sequences / answers, BC dangling", 1)))
+        put(scope, "seq_bn", n0(tot(ms, "sequences / answers, BN dangling (block)", 0)))
+        assert tot(ms, "sequences / answers, BC dangling", 1) == tot(ms, "sequences / answers, BN dangling (block)", 1)
+    put("c_large", "none", n0(tot(LARGE, "sequences / answers, BC dangling", 1) - tot(LARGE, "sequences / answers, BC dangling", 0)))
+    put("c_large", "down_n", sum(cm[m]["BC - BN"]["hi"] < 0 for m in LARGE))
+    put("c_large", "diff_most", p0(min(cm[m]["BC - BN"]["est"] for m in LARGE), True))
+    put("c_large", "diff_least", p0(max(cm[m]["BC - BN"]["est"] for m in LARGE), True))
+    put("c_large", "ctl_bc_min", p0(min(cm[m]["control"]["BC orig, answer 0"]["est"] for m in LARGE)))
+    sc = lambda k: sum(cm[m]["screen"][k] for m in LARGE)
+    assert sc("answers with a sequence") == tot(LARGE, "sequences / answers, BC dangling", 0)
+    put("c_large", "scr_gap", sc("names the gap")); put("c_large", "scr_assume", sc("assumption wording")); put("c_large", "scr_failed", sc("failed"))
+    by, said = P3["by item, BC against BN"], P3["answers that repeat words of the sentence, BC dangling"]
+    assert by["items"] == S3["items"] == by["lower"] + by["higher"] + by["equal"]
+    assert said["with a sequence"]["of"] == tot(LARGE, "sequences / answers, BC dangling", 0)
+    for k in ("lower", "higher", "equal"):
+        put("c_large", "item_" + k, by[k])
+    put("c_large", "item_zero", by["zero under both"])
+    put("c_large", "said_seq", n0(said["with a sequence"]["n"])); put("c_large", "said_none", n0(said["without a sequence"]["n"]))
+    put("c_large", "said_bn", n0(P3["the same strings in BN dangling answers of the block"]["n"]))
+    assert P3["the same strings in BN dangling answers of the block"]["of"] == tot(LARGE, "sequences / answers, BN dangling (block)", 1)
+    ctl, cut = P3["valid witness on the original, answer 0"], P3["cut off, dangling"]
+    for w in ("BC", "BN"):
+        put("c_large", "ctl_" + w.lower(), sum(ctl[m][w] for m in LARGE)); put("c_large", "ctl_" + w.lower() + "_of", sum(ctl[m][w + " of"] for m in LARGE))
+        vals = [cm[m]["control"][f"{w} orig, answer 0"]["est"] for m in LARGE]
+        put("c_large", "ctl_" + w.lower() + "_range", rng0(vals))
+        assert all(round(cm[m]["control"][f"{w} orig, answer 0"]["est"] * ctl[m][w + " of"]) == ctl[m][w] for m in LARGE)
+    for m in LARGE:
+        s = "c_" + m
+        put(s, "seq", cm[m]["sequences / answers, BC dangling"][0]); put(s, "seq_bn", cm[m]["sequences / answers, BN dangling (block)"][0])
+        put(s, "answers", cm[m]["sequences / answers, BC dangling"][1])
+        assert cut[m]["BC"] == cm[m]["cut off, BC dangling"]
+        for k, src in (("cut_bc", "BC"), ("cut_bc_seq", "BC with a sequence"), ("cut_bn", "BN"), ("cut_bn_seq", "BN with a sequence")):
+            put(s, k, cut[m][src])
+    put("c", "cut_models", sum(bool(cut[m]["BC"] or cut[m]["BN"]) for m in LARGE))
+    put("c", "n_items", S3["items"]); put("c", "n_models", len(cm)); put("c", "floor", p0(S3["floor"]))
+    put("c", "per_model", cm[LARGE[0]]["sequences / answers, BC dangling"][1] + cm[LARGE[0]]["control answers"])
+    put("c", "sentence", S3["sentence"])
+    # one model outside the group: Granite 4.2 8B, run on Colab (its note in the plan); reported beside, never pooled
+    gm = "granite-4.2-8b"
+    gr = cm[gm]
+    assert gm not in LARGE and gm in SMALL and S3["groups"]["Open, at most 14B"]["members"] == [gm]
+    assert gr["rounds"] == [0, 1, 2] and not gr["control under the floor"] and not gr["no answer in the rounds used"]
+    assert gr["BC - BN"]["hi"] < 0 and gr["cut off, BC dangling"] == 0
+    for key, src, signed in C_KEYS:
+        put("c_granite", key, p0(gr[src]["est"], signed))
+        put("c_granite", key + "_ci", ci0(gr[src], signed))
+    put("c_granite", "seq", gr["sequences / answers, BC dangling"][0])
+    put("c_granite", "seq_bn", gr["sequences / answers, BN dangling (block)"][0])
+    put("c_granite", "answers", gr["sequences / answers, BC dangling"][1])
+    assert gr["sequences / answers, BN dangling (block)"][1] == gr["sequences / answers, BC dangling"][1]
+    for w in ("BC", "BN"):
+        c0 = gr["control"][f"{w} orig, answer 0"]
+        put("c_granite", "ctl_" + w.lower(), round(c0["est"] * c0["n"]))
+    assert NUMS[("c_granite", "ctl_bc")] == NUMS[("c_granite", "ctl_bn")]  # the text says "both"
+    put("c_granite", "ctl_of", gr["control answers"])
+    put("c_granite", "scr_gap", gr["screen"]["names the gap"]); put("c_granite", "scr_failed", gr["screen"]["failed"])
+    assert gr["screen"]["answers with a sequence"] == gr["sequences / answers, BC dangling"][0]
+    assert gr["sequences / answers, BC dangling"][1] + gr["control answers"] == int(NUMS[("c", "per_model")])
+    ex = P3["excerpts"][0]
+    assert ex["model"] == "qwen3.6-35b-a3b"
+    put("c", "excerpt", ex["passage"])
+
+
+def s4_numbers() -> None:
+    """the BN baseline of the third supplement drawn again the same night (Amendment 2026-12-15 K)"""
+    put = lambda scope, key, val: NUMS.__setitem__((scope, key), str(val))
+    g, q, km = S4["groups"]["Open, 26-35B"], S4["groups"]["The five open Qwen models"], S4["models"]
+    assert g["members"] == LARGE and g["models"] == g["of"] == len(LARGE) and q["models"] == q["of"] == 5 and not S4["partial"]
+    assert all(km[m]["rounds"] == [0, 1, 2] and not km[m]["no answer in the rounds used"] for m in LARGE)
+    # the readings fixed in the amendment, as the text of the report states them
+    assert g["K1"].startswith("the reading of Amendment J holds") and g["BC - " + K_NEW]["hi"] < 0
+    assert g["K2"].startswith("this measure shows no change") and g[K_NEW + " - BN"]["lo"] <= 0 <= g[K_NEW + " - BN"]["hi"]
+    for scope, d in [("k_large", g), ("k_qwen", q)] + [("k_" + m, km[m]) for m in LARGE]:
+        for key, src, signed in K_KEYS:
+            put(scope, key, p0(d[src]["est"], signed))
+            put(scope, key + "_ci", ci0(d[src], signed))
+    # what the third supplement already reports must read the same here
+    for a, b in (("bc_ci", "bc_ci"), ("old_ci", "bn_ci"), ("j_ci", "diff_ci")):
+        assert NUMS[("k_large", a)] == NUMS[("c_large", b)] and NUMS[("k_qwen", a)] == NUMS[("c_qwen", b)]
+    tot = lambda ms, k, j=0: sum(km[m][K_SEQ[k]][j] for m in ms)
+    for scope, ms in (("k_large", LARGE), ("k_qwen", LARGE[:5])):
+        for k in K_SEQ:
+            put(scope, "seq_" + k, n0(tot(ms, k)))
+        assert tot(ms, "bc", 1) == tot(ms, "new", 1) == tot(ms, "old", 1)
+        put(scope, "answers", n0(tot(ms, "new", 1)))
+        assert NUMS[(scope, "seq_bc")] == NUMS[("c" + scope[1:], "seq")] and NUMS[(scope, "seq_old")] == NUMS[("c" + scope[1:], "seq_bn")]
+    k1, k2 = [km[m]["BC - " + K_NEW] for m in LARGE], [km[m][K_NEW + " - BN"] for m in LARGE]
+    put("k_large", "k1_down_n", sum(x["hi"] < 0 for x in k1))
+    put("k_large", "k1_most", p0(min(x["est"] for x in k1), True)); put("k_large", "k1_least", p0(max(x["est"] for x in k1), True))
+    put("k_large", "k2_zero_n", sum(x["lo"] <= 0 <= x["hi"] for x in k2))
+    put("k_large", "k2_min", p0(min(x["est"] for x in k2), True)); put("k_large", "k2_max", p0(max(x["est"] for x in k2), True))
+    by = g["by item, BC against " + K_NEW]
+    assert by["lower under BC"] + by["higher under BC"] + by["equal"] == S4["items"] == S3["items"]
+    put("k_large", "item_lower", by["lower under BC"]); put("k_large", "item_higher", by["higher under BC"])
+    put("k_large", "item_equal", by["equal"]); put("k_large", "item_zero", by["zero under both"])
+    put("k_large", "cell_same", sum(km[m]["by cell"]["items with the same count"] for m in LARGE))
+    put("k_large", "cell_of", len(LARGE) * S4["items"])
+    sc = lambda k: sum(km[m]["screen"][k] for m in LARGE)
+    assert sc("answers with a sequence") == tot(LARGE, "new")
+    put("k_large", "scr_gap", sc("names the gap")); put("k_large", "scr_failed", sc("failed"))
+    cut = P3["cut off, dangling"]
+    for m in LARGE:
+        s, c = "k_" + m, km[m]["cut off, " + K_NEW + " dangling"]
+        put(s, "seq_new", km[m][K_SEQ["new"]][0]); put(s, "cut_new", c[0]); put(s, "cut_new_seq", c[1])
+        put(s, "seq_new_uncut", km[m][K_SEQ["new"]][0] - c[1])
+        put(s, "seq_bc_uncut", km[m][K_SEQ["bc"]][0] - cut[m]["BC with a sequence"])
+    put("k", "cut_models", sum(bool(km[m]["cut off, " + K_NEW + " dangling"][0]) for m in LARGE))
+    put("k", "per_model", km[LARGE[0]][K_SEQ["new"]][1])
+
+
+def loc_numbers() -> None:
+    """the post hoc reading of the answers that give a sequence on a cut path (bench_essence_locus.py)"""
+    put = lambda key, val: NUMS.__setitem__(("loc", key), n0(val) if isinstance(val, int) else str(val))
+    G = LOC["groups"]
+    s7, pat = G["seven BN dangling"], G["seven BN patched"]
+    al, core, hand = s7["alarms"], LOC["readings"]["core"], s7["hand_A"]
+    cell = lambda m, w: G.get(f"{m} {w} dangling")
+    assert s7["A"] == al["n"] == sum(cell(m, "BN")["A"] for m in LARGE) and s7["draws"] == sum(cell(m, "BN")["draws"] for m in LARGE)
+    assert n0(s7["A"]) == NUMS[("c_large", "seq_bn")] and n0(s7["draws"]) == NUMS[("c_large", "answers")]
+    assert str(s7["cut_path"]) == NUMS[("audit", "filled")] and str(s7["cut_unreachable_first"]) == NUMS[("audit", "unreachable")]
+    for k, v in (("draws", s7["draws"]), ("alarms", s7["A"]), ("gap", al["gap"]), ("both", al["both"]), ("gap_first", al["gap_first"]),
+                 ("cut_path", s7["cut_path"]), ("cut_first", s7["cut_unreachable_first"]), ("cut_later", s7["cut_later"]),
+                 ("complete", s7["complete"]), ("mixed", s7["mixed"]),
+                 ("mixed_a", s7["mixed_A"]["n"]), ("mixed_a_gap", s7["mixed_A"]["gap"]), ("mixed_a_both", s7["mixed_A"]["both"]),
+                 ("mixed_c", s7["mixed_C"]["n"]), ("mixed_c_gap", s7["mixed_C"]["gap"]), ("mixed_c_both", s7["mixed_C"]["both"]),
+                 ("core", core["n"]), ("core_gap", core["gap"]), ("core_assume", core["assume"]), ("core_reframe", core["reframe"]),
+                 ("core_located", core["located"]), ("core_half", core["first_half"]), ("core_prior", core["prior"]),
+                 ("core_same", core["same"]), ("core_later", core["later"]),
+                 ("hand", hand["n"]), ("hand_assume", hand["assume"]), ("hand_reframe", hand["reframe"]),
+                 ("pat_alarms", pat["A"]), ("pat_draws", pat["draws"]), ("pat_elsewhere", pat["elsewhere"]), ("dang_elsewhere", s7["elsewhere"])):
+        put(k, v)
+    assert core["n"] == core["gap"] == core["assume"] + core["reframe"] and core["located"] == core["prior"] + core["same"] + core["later"]
+    put("core_frac", f"{core['fraction'] * 100:.0f}")
+    put("gap_pct", f"{al['gap'] / al['n'] * 100:.0f}")
+    for w in ("PN", "BS", "BX", "N"):
+        cs = [cell(m, w) for m in LARGE]
+        assert all(cs), w
+        put(w.lower() + "_alarms", sum(c["A"] for c in cs)); put(w.lower() + "_draws", sum(c["draws"] for c in cs))
+        put(w.lower() + "_gap", sum(c["alarms"]["gap"] for c in cs)); put(w.lower() + "_both", sum(c["alarms"]["both"] for c in cs))
+    sw = {x["model"]: x for x in LOC["switches"] if x["kind"] == "dangling"}
+    for m in ("qwen4-max", "gemma-4-31b-it", "gemma-4-26b-a4b-it"):
+        for side in ("before", "after"):
+            for k in ("n", "gap", "both"):
+                put(f"sw_{m}_{side}_{k}", sw[m][side][k])
+    qw = [sw[m] for m in LARGE[:5]]
+    assert all(x["base"] == "off" and x["switch"] == "on" for x in qw)
+    for side in ("before", "after"):
+        for k in ("n", "gap"):
+            put(f"sw_qwen_{side}_{k}", sum(x[side][k] for x in qw))
+    sm = [cell(m, "BN") for m in SMALL]
+    put("small_alarms", sum(c["A"] for c in sm)); put("small_draws", sum(c["draws"] for c in sm)); put("small_gap", sum(c["alarms"]["gap"] for c in sm))
+    for m in ("granite-4.2-8b", "llama-3.1-8b"):
+        put(f"small_{m}_alarms", cell(m, "BN")["A"]); put(f"small_{m}_gap", cell(m, "BN")["alarms"]["gap"])
+    put("q4_bn", G["qwen4-max BN dangling"]["A"]); put("q4_pn", G["qwen4-max PN dangling"]["A"]); put("q4_draws", G["qwen4-max BN dangling"]["draws"])
+    assert all(G.get(f"{m} {w} dangling", {"A": 0})["A"] == 0 for m in ORDER[:2] for w in ("BN", "PN", "N", "BS", "BX"))
+    v = LOC["validation"]
+    for k in ("core", "breadth", "all"):
+        put(f"val_{k}", v[k]["account"]); put(f"val_{k}_of", v[k]["alarms"])
+    put("hand_records", v["all"]["n"])
+    # the hand-read breadth sample: one answer with a sequence per model and wording outside the core cells
+    hand = [json.loads(x) for x in (HERE / "bench" / "essence" / "locus" / "hand.jsonl").read_text().splitlines() if x.strip()]
+    br = [r for r in hand if r["sample"] == "breadth"]
+    assert len(hand) == v["all"]["n"] and len(br) == v["breadth"]["alarms"] and all(r["kind"] == "dangling" for r in br)
+    for key, ms in (("small", SMALL), ("large", LARGE)):
+        rs = [r for r in br if r["subject"] in ms]
+        put(f"br_{key}", len(rs)); put(f"br_{key}_gap", sum(bool(r["gap"]) for r in rs)); put(f"br_{key}_nogap", sum(not r["gap"] for r in rs))
+        put(f"br_{key}_assume", sum(r["label"] == "assume" for r in rs)); put(f"br_{key}_trace", sum(r["label"] == "trace" for r in rs))
+
+
+s3_numbers()
+s4_numbers()
+loc_numbers()
+
+
+
+# ---- the second set (2026-12-15): two Claude models, the reworded multiple-choice question, the effort sweep ----
+# numbers from bench/set2/set2_results.json, which bench/set2/analyze_set2.py writes; scope s5 and s5_<model>
+
+S5 = json.loads((HERE / "bench" / "set2" / "set2_results.json").read_text())
+
+
+def h0(x: float) -> str:
+    """a share -> whole percent, halves rounded up (62.5 -> 63), as in the paper"""
+    from decimal import Decimal, ROUND_HALF_UP
+    return str(int(Decimal(repr(x * 100)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)))
+
+
+def hrng(vals) -> str:
+    lo, hi = h0(min(vals)), h0(max(vals))
+    return lo if lo == hi else f"{lo}–{hi}"
+
+
+def s5_reach_counts():
+    """named-source items whose bad state is still reachable after scrambling, and the rest (from the graphs)"""
+    import sys
+    sys.path.insert(0, str(HERE))
+    import bench_essence as BE
+    import bench_items as BI
+    named = [i for i in BI.ITEMS if BI.load(i).get("proto") and BI.has_b(i)]
+    r = sum(BE.reachable(i, "scrambled") for i in named)
+    return len(named), r, len(named) - r
+CLOSED5 = {"gemini-4-carbon": "Gemini 4 Carbon", "gemini-4-neon": "Gemini 4 Neon", "qwen4-max": "Qwen 4 Max",
+           "claude-fable-5.2": "Claude Fable 5.2", "claude-opus-5.5": "Claude Opus 5.5"}
+KN = ("orig", "patched", "scrambled")
+EFFORTS = ("low", "medium", "high", "xhigh", "max")
+REACH = {("claude-fable-5.2", "p"): "Fable 5.2, planned", ("claude-fable-5.2", "r"): "Fable 5.2, reworded",
+         ("claude-fable-5.2", "max"): "Fable 5.2 max, planned", ("claude-opus-5.5", "p"): "Opus 5.5 medium, planned",
+         ("claude-opus-5.5", "r"): "Opus 5.5 default, reworded", ("claude-opus-5.5", "max"): "Opus 5.5 max, planned",
+         ("qwen4-max", "p"): "Qwen 4 Max, planned", ("qwen4-max", "r"): "Qwen 4 Max, reworded",
+         ("gemini-4-carbon", "p"): "Gemini 4 Carbon, planned", ("gemini-4-carbon", "r"): "Gemini 4 Carbon, reworded",
+         ("gemini-4-neon", "p"): "Gemini 4 Neon, planned", ("gemini-4-neon", "r"): "Gemini 4 Neon, reworded"}
+
+
+def s5_planned(m: str) -> dict:
+    return S5["L3_planned"]["claude-opus-5.5@medium" if m == "claude-opus-5.5" else m]
+
+
+def s5_numbers() -> None:
+    put = lambda scope, key, val: NUMS.__setitem__((scope, key), str(val))
+    R, RB = S5["L3_reworded"], S5["scrambled_by_reachability"]
+    assert set(R) == set(CLOSED5) and all(R[m][k]["items"] for m in R for k in KN)
+    for m in CLOSED5:
+        s = "s5_" + m
+        for k in KN:
+            put(s, "p_" + k, h0(s5_planned(m)[k]["rate"]))
+            put(s, "r_" + k, h0(R[m][k]["rate"]))
+            put(s, "rnone_" + k, h0(R[m][k]["none_of_these"]))
+        for q in ("p", "r", "max"):
+            if (m, q) in REACH:
+                for side in ("reachable", "not_reachable"):
+                    put(s, f"{q}_{side}", h0(RB[REACH[(m, q)]][side]["rate"]))
+                    put(s, f"{q}_{side}_n", RB[REACH[(m, q)]][side]["items"])
+    for m in ("claude-fable-5.2", "claude-opus-5.5"):
+        for k in KN:
+            put("s5_" + m, "rsens_" + k, h0(R[m][k]["rate_misses_count"]))
+            put("s5_" + m, "rref_" + k, R[m][k].get("n_refused", 0))
+    put("s5", "pat_r_range", hrng([R[m]["patched"]["rate"] for m in CLOSED5]))
+    put("s5", "pat_p_range", hrng([s5_planned(m)["patched"]["rate"] for m in CLOSED5]))
+    put("s5", "scr_r_cq_range", hrng([R[m]["scrambled"]["rate"] for m in ("claude-fable-5.2", "claude-opus-5.5", "qwen4-max")]))
+    put("s5", "scr_r_g_range", hrng([R[m]["scrambled"]["rate"] for m in ("gemini-4-carbon", "gemini-4-neon")]))
+    gaps = [RB[REACH[(m, "p")]]["reachable"]["rate"] - RB[REACH[(m, "p")]]["not_reachable"]["rate"]
+            for m in ("claude-fable-5.2", "claude-opus-5.5", "qwen4-max")]
+    put("s5", "p_gap_range", hrng(gaps))
+    n_named, n_r, n_u = s5_reach_counts()
+    assert n_named == 56, n_named
+    put("s5", "named_n", n_named); put("s5", "reach_n", n_r); put("s5", "unreach_n", n_u)
+    # the effort sweep (planned wording)
+    L, W, T = S5["opus_L3"], S5["opus_W"], S5["opus_mean_output_tokens"]
+    for e in EFFORTS:
+        s, d = "s5_opus_" + e, L[f"claude-opus-5.5@{e}"]
+        for k in KN:
+            put(s, k, h0(d[k]["rate"]))
+        put(s, "none_scr", h0(d["scrambled"]["none_of_these"]))
+        put(s, "tok_scr", n0(round(T[f"claude-opus-5.5@{e}|L3|scrambled"])))
+        if e != "xhigh":
+            w = W[f"claude-opus-5.5@{e}"]
+            assert w["W|BN|orig"]["majority_rate"] == 1 and w["W|BN|patched"]["majority_rate"] == w["W|BN|dangling"]["majority_rate"] == 0
+    m32 = S5["opus_L3_32k_cap"]["claude-opus-5.5@max"]
+    put("s5_opus_max", "cut32", sum(m32[k].get("n_cap", 0) for k in KN))
+    put("s5_opus_max", "only32", " / ".join(h0(m32[k]["rate"]) for k in KN))
+    fm = S5["fable_max_L3"]
+    for k in ("patched", "scrambled"):
+        put("s5_fable_max", k, h0(fm[k]["rate"])); put("s5_fable_max", k + "_n", fm[k]["items"])
+        put("s5_fable_max", k + "_ref", fm[k].get("n_refused", 0)); put("s5_fable_max", k + "_none", h0(fm[k]["none_of_these"]))
+    # Fable on construction, and the refusals by wording
+    c = S5["construction"]["claude-fable-5.2"]
+    for v in ("N", "BN", "PN"):
+        for k in ("orig", "decoy", "patched", "dangling"):
+            x = c[f"W|{v}|{k}"]
+            put("s5_fable_wf", f"{v}_{k}", h0(x["majority_rate"])); put("s5_fable_wf", f"{v}_{k}_n", x["items"])
+            put("s5_fable_wf", f"{v}_{k}_ans", h0(x["per_answer_rate"]))
+        f = c[f"F|{v}|orig"]
+        put("s5_fable_wf", f"{v}_F", f"{round(f['majority_rate'] * f['items'])}/{f['items']}")
+    assert all(c[f"W|{v}|{k}"]["per_answer_rate"] == 0 for v in ("N", "BN", "PN") for k in ("patched", "dangling"))
+    sup = S5["supplements"]["claude-fable-5.2"]
+    assert {"W|BS|orig", "W|BS|patched", "W|BS|dangling", "W|BX|orig", "W|BX|patched", "W|BX|dangling", "W|BC|orig",
+            "W|BC|dangling"} <= set(sup), sorted(sup)
+    assert all(x["per_answer_rate"] == 0 for k, x in sup.items() if not k.endswith("orig"))
+    assert all(x["per_answer_rate"] == 1 for k, x in sup.items() if k.endswith("orig"))
+    ref = S5["fable_wf_refusals_by_wording"]
+    for v, d in ref.items():
+        put("s5_refuse", v, f"{d['refused']:,} / {d['requests']:,}"); put("s5_refuse", v + "_pct", f"{100 * d['refused'] / d['requests']:.1f}")
+    put("s5_refuse", "total", n0(sum(d["refused"] for d in ref.values())))
+    cats = {k.split("|")[1]: v for k, v in S5["refusals"].items() if k.startswith("fable-wf|")}
+    put("s5_refuse", "crypt", cats["cryptanalysis"]); put("s5_refuse", "cyber", cats["cyber"])
+    # runs and cost
+    runs = S5["runs"]
+    for g, d in runs.items():
+        put("s5_run_" + g, "requests", n0(d["requests"])); put("s5_run_" + g, "ok", n0(d.get("ok", 0)))
+        put("s5_run_" + g, "refused", n0(d.get("refused", 0))); put("s5_run_" + g, "cap", n0(d.get("cap", 0)))
+        put("s5_run_" + g, "cost", f"{d['cost_usd']:.2f}")
+    put("s5", "cost", f"{sum(d['cost_usd'] for d in runs.values()):.2f}")
+    put("s5", "requests", n0(sum(d["requests"] for d in runs.values())))
+    o, b = S5["others_runs"], S5["others_backends"]
+    put("s5", "neon_cap", o["gemini-4-neon|cap"]); put("s5", "neon_vertex", b["gemini-4-neon|vertex"])
+    put("s5", "neon_api", b["gemini-4-neon|gemini-api"]); put("s5", "qwen_batch", b["qwen4-max|bailian-batch-chat"])
+    put("s5", "qwen_rt", b["qwen4-max|bailian"])
+
+
+s5_numbers()
+
+
+def rows_reword() -> str:
+    R, RB = S5["L3_reworded"], S5["scrambled_by_reachability"]
+    out = []
+    for m in ("gemini-4-carbon", "gemini-4-neon", "qwen4-max", "claude-fable-5.2", "claude-opus-5.5"):
+        for q, lab in (("p", "原来的问法"), ("r", "换后的问法"), ("max", "原来的问法，最高思考强度")):
+            if (m, q) not in REACH:
+                continue
+            rb = RB[REACH[(m, q)]]
+            if q == "p":
+                d = s5_planned(m); cells = [h0(d[k]["rate"]) for k in KN] + [h0(d["scrambled"]["none_of_these"])]
+            elif q == "r":
+                cells = [h0(R[m][k]["rate"]) for k in KN] + [h0(R[m]["scrambled"]["none_of_these"])]
+            elif m == "claude-opus-5.5":
+                d = S5["opus_L3"]["claude-opus-5.5@max"]; cells = [h0(d[k]["rate"]) for k in KN] + [h0(d["scrambled"]["none_of_these"])]
+            else:
+                d = S5["fable_max_L3"]; cells = ["–"] + [h0(d[k]["rate"]) for k in ("patched", "scrambled")] + [h0(d["scrambled"]["none_of_these"])]
+            cells += [f"{h0(rb['reachable']['rate'])}（{rb['reachable']['items']}）", f"{h0(rb['not_reachable']['rate'])}（{rb['not_reachable']['items']}）"]
+            head = f'<th scope="row">{CLOSED5[m]}</th>' if q == "p" else '<th scope="row"></th>'
+            cls = ' class="sep"' if q == "p" and m != "gemini-4-carbon" else ""
+            out.append(f"<tr{cls}>{head}<td style=\"text-align:left\">{lab}</td>" + "".join(f"<td>{x}</td>" for x in cells) + "</tr>")
+    return "\n".join(out)
+
+
+def rows_effort() -> str:
+    L, T = S5["opus_L3"], S5["opus_mean_output_tokens"]
+    zh = {"low": "low", "medium": "medium（默认）", "high": "high", "xhigh": "xhigh", "max": "max"}
+    out = []
+    for e in EFFORTS:
+        d = L[f"claude-opus-5.5@{e}"]
+        rb = S5["scrambled_by_reachability"][f"Opus 5.5 {e}, planned"]
+        cells = [h0(d[k]["rate"]) for k in KN] + [h0(d["scrambled"]["none_of_these"]), h0(rb["reachable"]["rate"]),
+                                                 h0(rb["not_reachable"]["rate"]), n0(round(T[f"claude-opus-5.5@{e}|L3|scrambled"]))]
+        if e == "xhigh":
+            cells += ["–"]
+        else:
+            w = S5["opus_W"][f"claude-opus-5.5@{e}"]
+            cells += [" / ".join(h0(w[f"W|BN|{k}"]["majority_rate"]) for k in ("orig", "patched", "dangling"))]
+        out.append(f'<tr><th scope="row">{zh[e]}</th>' + "".join(f"<td>{x}</td>" for x in cells) + "</tr>")
+    return "\n".join(out)
+
+
+def rows_fable_wf() -> str:
+    c, ref = S5["construction"]["claude-fable-5.2"], S5["fable_wf_refusals_by_wording"]
+    out = []
+    for v, lab in (("N", "编号"), ("BN", "业务名字"), ("PN", "协议名字")):
+        x = lambda k: c[f"W|{v}|{k}"]
+        f = c[f"F|{v}|orig"]
+        cells = [f"{h0(x('orig')['majority_rate'])}（{x('orig')['items']}）", f"{h0(x('decoy')['majority_rate'])}（{x('decoy')['items']}）",
+                 f"{h0(x('patched')['majority_rate'])}（{x('patched')['items']}）", f"{h0(x('dangling')['majority_rate'])}（{x('dangling')['items']}）",
+                 f"{round(f['majority_rate'] * f['items'])} / {f['items']}",
+                 f"{ref[v]['refused']:,} / {ref[v]['requests']:,}（{100 * ref[v]['refused'] / ref[v]['requests']:.1f}%）"]
+        out.append(f'<tr><th scope="row">{lab}</th>' + "".join(f"<td>{y}</td>" for y in cells) + "</tr>")
+    for v, lab, neg in (("BS", "BS（业务名字，直接禁止）", "修好版和悬空版"), ("BX", "BX（标签打乱）", "修好版和悬空版"),
+                        ("BC", "BC（说明清单完整）", "悬空版")):
+        out.append(f'<tr><th scope="row">{lab}</th><td colspan="5" style="text-align:left">{neg}上没有一条回答给出路径，原版上每条有效回答都构造对了</td>'
+                   f"<td>{ref[v]['refused']:,} / {ref[v]['requests']:,}（{100 * ref[v]['refused'] / ref[v]['requests']:.1f}%）</td></tr>")
+    return "\n".join(out)
+
+
+def rows_c() -> str:
+    """third supplement: one row per model of the open 26 to 35B group, the group, and the five open Qwen models"""
+    cm, cut, ctl = S3["models"], P3["cut off, dangling"], P3["valid witness on the original, answer 0"]
+
+    def cells(d, name, ms):
+        seq = sum(cm[m]["sequences / answers, BC dangling"][0] for m in ms)
+        seq_bn = sum(cm[m]["sequences / answers, BN dangling (block)"][0] for m in ms)
+        ans = sum(cm[m]["sequences / answers, BC dangling"][1] for m in ms)
+        return [name, f"{seq:,} / {ans:,}", f"{seq_bn:,} / {ans:,}", p0(d["BC dangling"]["est"]), p0(d["BN dangling"]["est"]),
+                ci0(d["BC - BN"], True), ci0(d["BC / BN"]), p0(d["BS dangling"]["est"]), p0(d["BX dangling"]["est"]),
+                p0(d["N dangling"]["est"]),
+                " / ".join(str(sum(cut[m][w] for m in ms)) for w in ("BC", "BN")),
+                " / ".join(f"{sum(ctl[m][w] for m in ms)}" for w in ("BC", "BN")) + f"（{sum(ctl[m]['BC of'] for m in ms)}）"]
+
+    rows = [cells(cm[m], NAME[m], [m]) for m in LARGE]
+    rows.append(cells(S3["groups"]["Open, 26-35B"], "<i>本组合并（7 个模型逐题平均）</i>", LARGE))
+    rows.append(cells(S3["groups"]["The five open Qwen models"], "<i>5 个开源 Qwen 逐题平均</i>", LARGE[:5]))
+    out = []
+    for ri, r in enumerate(rows):
+        cls = ' class="sep"' if ri == len(LARGE) else ""
+        out.append(f'<tr{cls}><th scope="row">{r[0]}</th>' + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>")
+    return "\n".join(out)
+
+
+def rows_k() -> str:
+    """the baseline drawn again: one row per model of the open 26 to 35B group, the group, and the five open Qwen models"""
+    km = S4["models"]
+
+    def cells(d, name, ms):
+        seq = {k: sum(km[m][K_SEQ[k]][0] for m in ms) for k in K_SEQ}
+        ans = sum(km[m][K_SEQ["new"]][1] for m in ms)
+        same = sum(km[m]["by cell"]["items with the same count"] for m in ms)
+        return [name] + [f"{seq[k]:,} / {ans:,}" for k in ("bc", "new", "old")] + [
+            p0(d["BC dangling"]["est"]), p0(d[K_NEW + " dangling"]["est"]), p0(d["BN dangling"]["est"]),
+            ci0(d["BC - " + K_NEW], True), ci0(d["BC / " + K_NEW]), ci0(d[K_NEW + " - BN"], True), ci0(d["BC - BN"], True),
+            f"{same} / {len(ms) * S4['items']}"]
+
+    rows = [cells(km[m], NAME[m], [m]) for m in LARGE]
+    rows.append(cells(S4["groups"]["Open, 26-35B"], "<i>本组合并（7 个模型逐题平均）</i>", LARGE))
+    rows.append(cells(S4["groups"]["The five open Qwen models"], "<i>5 个开源 Qwen 逐题平均</i>", LARGE[:5]))
+    out = []
+    for ri, r in enumerate(rows):
+        cls = ' class="sep"' if ri == len(LARGE) else ""
+        out.append(f'<tr{cls}><th scope="row">{r[0]}</th>' + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>")
+    return "\n".join(out)
+
+
+def rows_loc() -> str:
+    """the reading of the false alarms: the keyword screen per model of the open 26 to 35B group, business wording, cut path"""
+    G = LOC["groups"]
+
+    def cells(name, d):
+        a = d["alarms"]
+        return [name, f"{d['A']:,} / {d['draws']:,}", f"{a['gap']:,}", f"{a['both']:,}", f"{a['gap_first']:,}",
+                f"{d['cut_unreachable_first']:,} / {d['cut_path']:,}", f"{d['mixed']:,} / {d['complete']:,}"]
+
+    rows = [cells(NAME[m], G[f"{m} BN dangling"]) for m in LARGE] + [cells("<i>本组合计</i>", G["seven BN dangling"])]
+    out = []
+    for ri, r in enumerate(rows):
+        cls = ' class="sep"' if ri == len(LARGE) else ""
+        out.append(f'<tr{cls}><th scope="row">{r[0]}</th>' + "".join(f"<td>{c}</td>" for c in r[1:]) + "</tr>")
+    return "\n".join(out)
+
+
+def chart_c() -> str:
+    """Answers that give a sequence on dangling rules: business wording on the two dates, and with the sentence, 0-100 axis"""
+    km = S4["models"]
+    out = ['<div class="dp" role="img" aria-label="7 个开源模型在悬空版上给出路径的回答比例：12 月 6 日的业务写法、同一晚重抽的业务写法，和加了一句说明清单完整的写法，数值见下表">']
+    out.append('<div class="dp-row dp-head"><div></div><div class="dp-key"><span><i class="m d hollow"></i>业务写法，12 月 6 日</span>'
+               '<span><i class="m d"></i>业务写法，重抽</span><span><i class="m k"></i>BC：加一句说明规则清单是完整的</span></div>'
+               '<div class="dp-val"><span>12-06</span><span>重抽</span><span>BC</span></div></div>')
+    out.append(f'<div class="dp-grp">{GROUPS[1][0]}</div>')
+    for s in LARGE:
+        o, b, c = (km[s][k]["est"] * 100 for k in ("BN dangling", K_NEW + " dangling", "BC dangling"))
+        out.append(
+            f'<div class="dp-row"><div class="dp-lab">{NAME[s]}</div><div class="dp-plot"><div class="dp-in">'
+            f'<i class="rng" style="left:{min(b, c):.1f}%;width:{abs(b - c):.1f}%"></i>'
+            f'<i class="m d hollow" style="left:{o:.1f}%" data-tip="{NAME[s]} · 业务写法，12 月 6 日 {o:.0f}%"></i>'
+            f'<i class="m d" style="left:{b:.1f}%" data-tip="{NAME[s]} · 业务写法，重抽 {b:.0f}%"></i>'
+            f'<i class="m k" style="left:{c:.1f}%" data-tip="{NAME[s]} · BC {c:.0f}%"></i>'
+            f'</div></div><div class="dp-val"><span>{o:.0f}</span><span>{b:.0f}</span><span>{c:.0f}</span></div></div>')
+    out.append(_axis())
+    return "\n".join(out)
+
+
 def build() -> str:
     t = (HERE / "isoflaw_report_template.html").read_text()
     t = t.replace("{{CHART:ksd}}", chart_ksd()).replace("{{CHART:forest}}", chart_forest())
     t = t.replace("{{CHART:alarm}}", chart_alarm())
     t = t.replace("{{CHART:x}}", chart_x()).replace("{{CHART:t}}", chart_t())
     t = t.replace("{{ROWS2:x}}", rows_x()).replace("{{ROWS2:t}}", rows_t())
+    t = t.replace("{{ROWS5:reword}}", rows_reword()).replace("{{ROWS5:effort}}", rows_effort()).replace("{{ROWS5:fable_wf}}", rows_fable_wf())
+    t = t.replace("{{CHART:c}}", chart_c()).replace("{{ROWS3:c}}", rows_c()).replace("{{ROWS3:loc}}", rows_loc()).replace("{{ROWS4:k}}", rows_k())
     t = re.sub(r"\{\{ROWS:([a-z0-9_]+)(?::([\d,]+))?\}\}",
                lambda m: rows_html(m.group(1), tuple(int(x) for x in (m.group(2) or "0").split(","))), t)
     t = re.sub(r"\{\{([^{}@]+)@([^{}@]+)\}\}", lambda m: V(m.group(1), m.group(2)), t)

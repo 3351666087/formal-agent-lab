@@ -16,7 +16,7 @@ TOTAL=$(nvidia-smi --query-gpu=memory.total --format=csv,noheader,nounits | head
 BUDGET=$((TOTAL * 92 / 100))
 MAINP=$(echo "8082 8084 8085" | cut -d' ' -f1-$NS)
 LONGP=$(echo "8180 8181 8183" | cut -d' ' -f1-$NS)
-export ISOFLAW_BLOCK=essence ISOFLAW_PART=x+ ISOFLAW_ENV=$R/isoflaw/no-secrets.env
+export ISOFLAW_BLOCK=essence ISOFLAW_PART=${ISO_PART:-x+} ISOFLAW_ENV=$R/isoflaw/no-secrets.env
 
 say() { echo "$(date +%T) $*" >> $L; }
 used() { nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | head -1; }
@@ -91,7 +91,27 @@ ensure() {  # "ports" slots tokens-per-slot: start again any server that is gone
   done
 }
 REP=${ISO_REP:+--rep $ISO_REP}   # ISO_REP=<n>: this machine draws answer round n only (the runner's own --rep)
-missing() { (cd isoflaw && $PY bench_run.py --dry $REP --subjects $S --out bench/results-$S.jsonl | sed -n "s/.*'$S': \([0-9]*\).*/\1/p"); }
+# ISO_PLAN="c:0 cd:1 cd:2" (third supplement, bench/analysis-plan.md, Amendment 2026-12-14 J): the main run draws these
+# <ISOFLAW_PART>:<answer round> pairs in turn on the same servers (wording BC: answer 0 of every cell, then answers 1
+# and 2 of the dangling cells). Without it the main run is one call, as before.
+PLAN=${ISO_PLAN:-}
+count() { sed -n "s/.*'$S': \([0-9]*\).*/\1/p"; }
+missing() {
+  if [ -z "$PLAN" ]; then (cd isoflaw && $PY bench_run.py --dry $REP --subjects $S --out bench/results-$S.jsonl | count); return; fi
+  tot=0
+  for pr in $PLAN; do
+    x=$(cd isoflaw && ISOFLAW_PART=${pr%%:*} $PY bench_run.py --dry --rep ${pr##*:} --subjects $S --out bench/results-$S.jsonl | count)
+    [ -n "$x" ] || return   # the count could not be read: the caller sees an empty value, not 0
+    tot=$((tot + x))
+  done
+  echo $tot
+}
+draw() {  # <workers>: one pass of the main run
+  if [ -z "$PLAN" ]; then (cd isoflaw && $PY -u bench_run.py $REP --subjects $S --out bench/results-$S.jsonl --workers $1 >> $L 2>&1); return; fi
+  for pr in $PLAN; do
+    (cd isoflaw && ISOFLAW_PART=${pr%%:*} $PY -u bench_run.py --rep ${pr##*:} --subjects $S --out bench/results-$S.jsonl --workers $1 >> $L 2>&1)
+  done
+}
 cut() { (cd isoflaw && $PY bench_extend.py --subject $S --dry | sed -n 's/^to extend: //p'); }
 
 FLAGS="$*"
@@ -110,7 +130,7 @@ if [ "$m" != "0" ]; then
   failed=0
   while [ $failed -lt 6 ]; do
     ensure "$MAINP" $n $MC
-    (cd isoflaw && $PY -u bench_run.py $REP --subjects $S --out bench/results-$S.jsonl --workers $((NS * n)) >> $L 2>&1)
+    draw $((NS * n))
     rc=$?
     m=$(missing)
     say "pass ended rc=$rc missing ${m:-?}"

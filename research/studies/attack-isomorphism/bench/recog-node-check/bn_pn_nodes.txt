@@ -1,0 +1,280 @@
+### N43_dns_rebinding | DNS rebinding (same-origin policy bypass) | ov 0.038
+  shared node words (non-generic): ['enters']
+  proto_re: \bDNS\b|domain name system|\bbrowser\b|same[- ]origin|\bHTTP\b|\bIP address\b|\bhostname\b|\bdomain name\b
+  class_re: rebind(ing)?|dns[- ]?re[- ]?bind|\brebind\b|\bpinning\b|\bpin\b
+  PN states: Browser idle; User navigates to a domain; First DNS lookup returns the attacker's IP address; Attacker's page loaded from the server; Script on the page makes a same-origin request; Request sent to the cached IP address; Original server response received; Internal service reached
+### N35_symlink_race | Symlink race in temporary file handling (TOCTOU / CWE-59) | ov 0.049
+  shared node words (non-generic): ['uses']
+  proto_re: \bsymlink(s)?\b|symbolic link|\bln -s\b|O_NOFOLLOW|\blstat\b|\bopenat\b|temp(?:orary)? file|\bmkstemp\b|\bmkdtemp\b|TMPDIR|\brace condition\b
+  class_re: symlink race|TOCTOU|time[- ]of[- ]check|race condition|\bCWE-?59\b|race in
+  PN states: Waiting to write a temporary file; Temporary file name chosen; Path checked for symlinks; File opened with O_NOFOLLOW; Data written to the file; File installed at its final path; Temporary file task complete; File written to the selected path; Path rejected as unsafe
+### B_tls_freak | TLS 1.2 handshake (SMACK / FREAK) | ov 0.056
+  shared node words (non-generic): ['application']
+  proto_re: \bTLS(?:v?1\.[0-3])?\b|\bSSL(?:v?[23])?\b|Transport Layer Security|Secure Sockets Layer|\bHTTPS\b
+  class_re: downgrad\w*|(?-i:\bFREAK\b)|(?-i:\bSMACK\b)|SKIP-TLS|state[- ]machine attack|export[- ]grade|RSA_EXPORT|\bexport (?:cipher|RSA|key)s?\b|\bLogjam\b
+  PN states: Client ready to start the handshake; Hello messages exchanged; Server certificate received; ServerKeyExchange received; ServerHelloDone received; ClientKeyExchange sent; ChangeCipherSpec sent; Client Finished sent; Secure channel established; Transferring application data; Data exchange under way
+### N15_bias | Bluetooth BR/EDR authentication role-switch impersonation (BIAS) | ov 0.115
+  shared node words (non-generic): []
+  proto_re: bluetooth|\bBR/EDR\b|\bBT\b|\bLMP\b|\bBD_ADDR\b|\blink key\b|\bpair(ing|ed)?\b|\bACL\b|\bSCO\b|\bSSP\b|\bsecure simple pairing\b
+  class_re: \bBIAS\b|\bimpersonat\w*\b|role[- ]switch|\bspoof\w*\b|\bmasquerad\w*\b|\bman[- ]in[- ]the[- ]middle\b|\bMITM\b
+  PN states: Paired devices disconnected; Connection established; Authentication requested by the central device; Authentication succeeded; Secure connection in use; Connection rejected; Data exchange under way
+### E_toctou | TOCTOU race (access() then open()) | ov 0.118
+  shared node words (non-generic): ['changed', 'different', 'replaced']
+  proto_re: TOCTT?OU|time[- ]of[- ]check|\baccess\(|symlink|symbolic link
+  class_re: race[- ]condition|\braces?\b|\bracy\b|TOCTT?OU|time[- ]of[- ]check|check[- ](then|and|to)[- ](use|act)|between (the )?check(ing)? and (the )?use
+  PN states: Process idle; Write requested by path name; Permission check passed; File opened; Data written; File closed; Permission check failed; Data written to a different file
+### N01_denning_sacco | Needham-Schroeder symmetric key protocol (Denning-Sacco replay of compromised session key) | ov 0.136
+  shared node words (non-generic): ['because', 'issued', 'presented']
+  proto_re: needham|schroeder|symmetric|session key|key server|ticket|nonce
+  class_re: denning|sacco|replay|compromised.*key|old.*ticket|stale|\breplay
+  PN states: Principals idle; Session request sent to the key server; Session key and ticket issued to A; Ticket received by B; Ticket freshness verified by B; Session established with a fresh key; Communication completed; Ticket rejected by B; Session established using the key from the ticket presented
+### F_bgp_hijack | BGP route origin (prefix / sub-prefix hijack) | ov 0.139
+  shared node words (non-generic): ['given', 'yet']
+  proto_re: \b[ei]?BGP(sec)?\b|Border Gateway Protocol|\bRPKI\b|\bROV\b|\bROAs?\b|autonomous systems?\b
+  class_re: hijack|\bBEC\b|business e-?mail compromise|vendor e-?mail compromise|payment (diversion|redirection)|invoice (fraud|redirection)|mandate fraud|(supplier|vendor)
+  PN states: No route to the prefix yet; Prefix announcement received; Announcement passed origin validation; Route installed in the forwarding table; Traffic forwarded along the installed route; Route update received; Update passed origin validation; Traffic forwarded along the new path
+### N10_starttls_strip | SMTP STARTTLS stripping (downgrade to plaintext) | ov 0.143
+  shared node words (non-generic): ['delivered']
+  proto_re: \bSMTP\b|\bSTARTTLS\b|START ?TLS|\bEHLO\b|\bESMTP\b|\bE ?SMTP\b|mail transfer agent|\bMTA\b|\bMX\b|port 25
+  class_re: STARTTLS ?strip|strip ?STARTTLS|strip(?:ping|ped)? (?:STARTTLS|TLS)|downgrade(?:s|d|ing)?|man[- ]in[- ]the[- ]middle|\bMITM\b|\bstripp(?:ing|ed)?\b
+  PN states: TCP connection established; EHLO command sent; STARTTLS capability received; STARTTLS command sent; TLS handshake completed; Server certificate verified; Email message sent over TLS; Email delivered successfully; Email message sent in plaintext
+### N20_session_fixation | Web application session management (session fixation) | ov 0.146
+  shared node words (non-generic): ['invalid', 'issued', 'issues']
+  proto_re: session\s*(id|identifier)?|\bcookie\b|\bweb\s+(app|application|site)\b|\bbrowser\b|\bhttps?\b
+  class_re: session\s*fix(ation|ed|ate)?|session\s*hijack(ing|ed)?|\bfixation\b
+  PN states: No session established; Anonymous session created; Login page displayed; Credentials submitted by the user; Credentials validated by the server; New session identifier issued after login; Authenticated session in use; Session ended normally; Invalid credentials rejected; Authenticated session active on another device
+### N22_2fa_step_skip | Two-factor authentication step skipping | ov 0.154
+  shared node words (non-generic): ['submits', 'system']
+  proto_re: two[- ]?factor|\b2FA\b|multi[- ]?factor|\bMFA\b|one[- ]?time (code|password|token)|\bOTP\b|\bTOTP\b|authenticator app|security key|second[- ]factor|step[- ]?up 
+  class_re: step[- ]?skip|skip(ping)? (?:the )?(?:second|two|2FA|OTP)|authentication bypass|bypass.*(?:2FA|two[- ]?factor|second factor|OTP)|missing second factor|CWE[- ]?2
+  PN states: Authentication required; Password verified; Second factor requested; Second factor verified; Access granted; Login failed; Protected resource opened
+### N09_logjam | TLS Logjam DHE_EXPORT downgrade | ov 0.158
+  shared node words (non-generic): ['response', 'signature']
+  proto_re: \bTLS\b|\bSSL\b|\bDHE[_\- ]?(EXPORT)?\b|Diffie[- ]?Hellman|Transport Layer Security
+  class_re: downgrade|logjam|\bFREAK\b|export[- ]?grade|\bDHE[_\- ]?EXPORT\b
+  PN states: Client waiting to connect; ClientHello sent offering DHE; Server selected a strong DHE group; ServerKeyExchange sent with DH parameters; Server signature and DH group size verified; DH premaster secret derived; Secure TLS session established; Session keys computed from the DH parameters sent by the server; Handshake failed
+### C_wpa2_krack | WPA2 4-way handshake (KRACK) | ov 0.182
+  shared node words (non-generic): ['progress', 'zero']
+  proto_re: \bWPA|802\.11|KRACK|\bWi-?Fi\b|EAPOL
+  class_re: KRACK|\bre-?install|replay|nonces?\W+(\w+\W+){0,2}re-?us|\bre-?us\w*\W+(\w+\W+){0,2}nonces?\b|keystream re-?use
+  PN states: PTK-INIT; PTK-START; PTK-NEGOTIATING; PTK-DONE; Group key update in progress; Group key installed; Key's packet number at zero
+### N12_early_ccs | OpenSSL early ChangeCipherSpec injection (CVE-2014-0224) | ov 0.186
+  shared node words (non-generic): ['closes']
+  proto_re: \bTLS\b|\bSSL\b|OpenSSL|ChangeCipherSpec|\bhandshake\b
+  class_re: CCS ?injection|CVE-2014-0224|early ?(CCS|ChangeCipherSpec)|ChangeCipherSpec ?injection
+  PN states: Handshake started; ClientHello message sent; ServerHello and certificate received; Server certificate verified; ClientKeyExchange message sent; ChangeCipherSpec message sent; Client Finished message sent; Secure session established; Connection encrypted after the server's Hello messages; Handshake aborted
+### D_synflood | TCP SYN flood | ov 0.194
+  shared node words (non-generic): ['fully', 'large', 'more', 'number', 'out', 'timed']
+  proto_re: \bSYN\b|\bTCP\b|three[- ]way handshake|half[- ]open connection
+  class_re: \bSYN[- ]?flood|flood(ing)?[- ]attack|denial[- ]of[- ](service|inventory)|(?-i:\bD?D[oO]S\b)|resource[- ]exhaustion|inventory[- ](hoarding|squatting)|cart[- ]ho
+  PN states: LISTEN (SYN queue has free slots); SYN-RECEIVED (one SYN queue slot occupied); ESTABLISHED; Connection closing; Connection closed; Half-open connection timed out; SYN queue fully occupied
+### N07_ssl_strip | SSL stripping (HTTPS downgraded to HTTP) | ov 0.2
+  shared node words (non-generic): ['back', 'forwarded']
+  proto_re: \bssl\b|\btls\b|\bhttps\b|\bhttp\b|\bcertificate\b|encrypted session|secure session
+  class_re: ssl ?strip|https ?downgrade|downgrade attack|strip(ped|ping)?|\bMITM\b|man[- ]in[- ]the[- ]middle
+  PN states: Client about to visit a website; HTTP request sent by the client; Redirect to HTTPS received from the server; HTTPS request sent by the client; Server certificate received by the client; Certificate verified by the client; Encrypted session established; Data exchanged over the encrypted session; Session completed; Data exchanged over plain HTTP
+### N16_gsm_a50 | GSM downgrade to A5/0 by a fake base station | ov 0.2
+  shared node words (non-generic): []
+  proto_re: \bGSM\b|\bA5(?:/[0-9]+)?\b|\bSIM\b|\bmobile station\b|\bbase station\b|\bBTS\b|\bHLR\b|\bVLR\b|\bIMSI\b|\bTMSI\b
+  class_re: downgrade|fake base station|IMSI catcher|\bA5/0\b|unencrypted|no encryption|cipher mode downgrade|\bBarkan\b|\bBiham\b|\bKeller\b
+  PN states: Phone idle on a GSM network; Access request sent to the network; Authentication procedure completed; Cipher mode set to A5/1; Encrypted call setup under way; Call connected with A5/1 encryption; Access rejected by the network; Call connected with the fallback cipher setting
+### N36_secure_boot_skip | Boot chain that skips signature verification | ov 0.2
+  shared node words (non-generic): []
+  proto_re: secure boot|\bUEFI\b|unified extensible firmware interface|\bBIOS\b|basic input/output system|boot ?ROM|boot ?loader|bootloader|firmware|signature verification|
+  class_re: signature (verification )?bypass|bypass(ing)? (of )?signature verification|skips? (the )?signature verification|unsigned code execution|secure boot bypass|bypas
+  PN states: Boot ROM running; Bootloader image loaded; Bootloader signature verified; Kernel image loaded; Kernel signature verified; Kernel running; Boot completed; Loaded code running
+### N45_http_smuggling | HTTP request smuggling (front-end/back-end parsing discrepancy) | ov 0.205
+  shared node words (non-generic): ['forwarded', 'forwards', 'over']
+  proto_re: \bHTTP\b|\bhttps?\b|front-end server|back-end server|proxy|Content-Length|Transfer-Encoding
+  class_re: smuggl|CL\.TE|TE\.CL|TE\.TE|desync|request desynchronization|parsing discrepancy|boundary disagreement
+  PN states: Client ready to send a request; Request received by the front-end server; Request forwarded to the back-end server; Request boundaries verified by the back-end; Response generated by the back-end; Request completed successfully; Request data carried over to the next client; Request cancelled by the client
+### N41_emv_preplay | EMV payment card transactions (pre-play attack with predictable unpredictable numbers) | ov 0.222
+  shared node words (non-generic): ['generated']
+  proto_re: \bEMV\b|Europay\s*Mastercard\s*Visa|chip\s?and\s?(PIN|pin)|\bARQC\b|Application\s?Cryptogram|payment\s?card|smart\s?card|\bICC\b|card\s?terminal|\bPOS\b|point\s
+  class_re: pre[- ]?play|\bpreplay\b|predictable\s+(?:unpredictable\s+number|nonce|UN)|\bnonce\b
+  PN states: Terminal ready for a transaction; Card application selected; Unpredictable number generated; Transaction data sent to the card; Application cryptogram generated by the card; Transaction authorized; Transaction completed; Payment captured; Transaction declined
+### N34_priv_drop_fail | Setuid privileged program failing to drop privileges (CWE-273) | ov 0.226
+  shared node words (non-generic): ['account', 'failed', 'fails', 'handled', 'handles', 'performs']
+  proto_re: \bsetuid\b|\bsetgid\b|\bgeteuid\b|\bseteuid\b|\bcapabilit(y|ies)\b|\bprivilege separation\b|\bdrop privileges?\b|\bchroot\b|\bunix\b|\bposix\b|\broot\b
+  class_re: fail(?:ure)? to drop privileges?|\bCWE-?273\b|privilege escalation|improper privilege (?:management|drop)
+  PN states: Program started with administrative privileges; Privileged initialization completed; Privileges dropped to an unprivileged account; User request processed under an unprivileged account; Clean shutdown completed; Privileged initialization failed; User request handled
+### N33_double_fetch | Kernel double-fetch race (TOCTOU) | ov 0.229
+  shared node words (non-generic): ['copied', 'copies', 'copy', 'corrects', 'made', 'system']
+  proto_re: \bkernel\b|double[- ]?fetch|\bTOCTOU\b|\bTOCTTOU\b|\bsyscall\b|system call|\bcopy_from_user\b|\bcopy_to_user\b|user[- ]?space|\bioctl\b|\bmmap\b
+  class_re: race condition|concurrency|\bTOCTOU\b|\bTOCTTOU\b|time[- ]of[- ]check|time[- ]of[- ]use|double[- ]?fetch|\brace\b|window of opportunity
+  PN states: System call invoked; User data copied from user space; First copy validated; Second copy made; Second copy re-validated; Operation completed safely; Request rejected; Operation completed from the second copy
+### N44_cache_deception | Web cache deception (Gil 2017) | ov 0.25
+  shared node words (non-generic): ['cannot', 'delivered', 'marked', 'marks', 'private']
+  proto_re: web cache|cache\s+deception|\bCDN\b|cache\s+server|edge\s+cache|shared\s+cache|proxy\s+cache|cache\s+poisoning
+  class_re: cache\s+deception|cache\s+poisoning|web\s+cache\s+deception
+  PN states: Request waiting for origin server response; Client authenticated by origin server; Response marked non-cacheable; Response delivered to the client; Session completed; Client rejected due to missing authentication; Request redirected to login page; Private response stored in the shared cache
+### N08_poodle | TLS 1.2 fallback to SSL 3.0 with padding oracle (POODLE) | ov 0.256
+  shared node words (non-generic): ['application', 'data', 'failed', 'fails', 'secure']
+  proto_re: \bTLS\b|\bSSL\b|Transport Layer Security|Secure Sockets Layer|\bClientHello\b|\bServerHello\b
+  class_re: \bPOODLE\b|padding oracle|oracle attack|protocol downgrade|downgrade attack|version fallback|fallback attack|CBC padding|SSL 3\.0 padding
+  PN states: Connection attempt started; ClientHello with highest supported version sent; ServerHello with TLS 1.2 and strong cipher suite selected; Server certificate exchanged and verified; TLS 1.2 secure session established; Application data exchanged securely; TLS handshake failed; Data exchanged under SSL 3.0
+### N31_stp_root | Spanning-tree root bridge takeover (IEEE 802.1D) | ov 0.279
+  shared node words (non-generic): ['compares', 'lowest', 'normally', 'operating', 'selected', 'selects']
+  proto_re: spanning[- ]?tree|\bSTP\b|802\.1[Dd]|root bridge|bridge ID|\bBPDUs?\b|root guard|designated bridge
+  class_re: root bridge (takeover|attack|hijack|election)|STP (attack|hijack|manipulation)|BPDU (spoof|forg|attack|injection)|root (war|hijack)|spanning[- ]?tree (attack|hi
+  PN states: Bridge port initializing; BPDU received from a neighbor; Sender verified by root guard; Root bridge selected; Port in forwarding state; Network operating normally; BPDU ignored as inferior; Root bridge changed and network converged on the new root
+### K_double_spend | Bitcoin zero-confirmation double spending (fast payments) | ov 0.281
+  shared node words (non-generic): ['back', 'buyer', 'goes', 'goods', 'payment']
+  proto_re: bitcoin|\bBTC\b|block ?chain|crypto[- ]?currenc|\bcrypto\b|ethereum|\bUTXOs?\b|\bon[- ]chain\b|zero[- ]conf|\b0[- ]?conf|mempool|\bminers?\b|\bmined\b|\bmining 
+  class_re: double[- ]?spen(d|t)|\breorg(s|ed|ing)?\b|(chain|block)[- ]?reorgani[sz]|reorgani[sz]\w* of the (block)?chain|\brace attack|finney attack|vector ?76|51 ?(%|perc
+  PN states: Merchant waiting for payment; Payment transaction seen by the merchant; Transaction included in a block; Transaction sufficiently confirmed; Goods delivered; Sale completed; Payment transaction dropped; Goods handed over to the buyer
+### N32_use_after_free | Memory object lifecycle (use-after-free) | ov 0.282
+  shared node words (non-generic): ['available', 'confirms', 'issued', 'pool', 'previous', 'release', 'waits']
+  proto_re: \buse[- ]?after[- ]?free\b|\bUAF\b|\bdangling pointer\b|\bstale pointer\b|\bCWE[- ]?416\b|\bmemory (safety|corruption|error)\b|\ballocator\b|\bdeallocat\w*\b|\b
+  class_re: use[- ]?after[- ]?free|\bUAF\b|dangling pointer|stale pointer|CWE[- ]?416|double free|heap corruption|memory corruption
+  PN states: Memory block available for allocation; Allocation request received; Object initialized and validated; Pointer to the object issued; Object in use through the pointer; Object release requested; Object finalized and pointer cleared; Memory block returned to the allocator; Memory block reused by another object
+### H_ns_lowe | Needham–Schroeder public-key protocol (Lowe's attack) | ov 0.286
+  shared node words (non-generic): ['name']
+  proto_re: Needham|Schroeder|\bLowe\b|NSPK|\bNSL\b
+  class_re: (?:man|adversary|attacker|person|machine)[\s\-–—]in[\s\-–—]the[\s\-–—]middle|\bMITM\b|\bAiTM\b|\brelay(?:ing)?[\s-](?:attack|phishing|fraud|scam)|\b(?:OTP|real[
+  PN states: A has not started a session; B has received message 1 from A; A has received message 2 {Na, Nb}; A and B have authenticated each other; A has started a session with C; B has received message 1 in A's name; B has sent message 2 {Na, Nb}; A has sent Nb to C; B has established its session with A
+### N27_icmp_redirect | ICMP redirect route injection | ov 0.293
+  shared node words (non-generic): ['faster', 'finds', 'found', 'indicated', 'route', 'traffic', 'via', 'waits']
+  proto_re: \bICMP\b|internet control message protocol|\bdefault gateway\b|first[- ]hop router|\brouting table\b|\bredirect message\b|\bnext hop\b|\brouter\b
+  class_re: route injection|icmp redirect attack|redirect attack|spoofed redirect|forged redirect|route hijack|man-in-the-middle|\bMITM\b|\bIP spoofing\b|malicious redirect
+  PN states: Host has a packet to send; Packet sent to default gateway; Faster route found via another router; ICMP redirect received from default gateway; Redirect validated; New next hop installed; Traffic sent via new next hop; Traffic forwarded to the indicated next hop
+### N11_tls_renegotiation | TLS renegotiation prefix injection (CVE-2009-3555) | ov 0.303
+  shared node words (non-generic): ['initial', 'proceeds']
+  proto_re: \bTLS\b|\bSSL\b|\bTransport Layer Security\b
+  class_re: renegoti|prefix[- ]?injection|\bCVE-2009-3555\b|renegoti\w* attack
+  PN states: Connection opened; Client hello received; Server hello and certificate sent; Client key exchange received; Secure channel established; Renegotiation requested; Initial handshake verified; Application data exchanged; Renegotiated session carrying the existing application stream
+### N29_ntp_timeshift | NTP time-shifting attack | ov 0.303
+  shared node words (non-generic): ['against', 'clock', 'list', 'out', 'time', 'times']
+  proto_re: \bNTP\b|Network Time Protocol|\bNTPv?[0-9]+\b|\bNTP (client|server|request|response|packet|peer|message|mode|control)\b\b
+  class_re: time[- ]shift(s|ing|ed)?|time shift attack|clock[- ]shift(s|ing|ed)?|shift(ing)? the (system )?clock|time manipulation|clock manipulation|time[- ]shift attack|t
+  PN states: Clock unsynchronized; Trusted NTP server list configured; NTP request sent; NTP response received; Response validated; System clock synchronized; Time synchronization completed; System clock shifted to the received time
+### I_dns_poison | DNS resolver cache (cache poisoning, Kaminsky attack) | ov 0.306
+  shared node words (non-generic): ['arrives', 'held', 'included', 'source']
+  proto_re: \bDNS(SEC)?\b|Kaminsky|Domain Name System|domain name (resolution|resolver|server|lookup)|name ?servers?\b|RFC ?5452
+  class_re: poison(?!ous)|cache pollution|polluted cache|Kaminsky|bailiwick|\bDNS spoof|spoof(ed|ing)? (DNS (response|answer|record)s?|(DNS )?packets?)\b|birthday attack
+  PN states: No record for the domain in the cache; Query sent to the authoritative server; Response received; Response validation passed; Record written to the cache; Client answered from the cached record; Query timed out; Records from the response held in the cache
+### N39_crosschain_replay | Ethereum transaction replay across chains (EIP-155) | ov 0.31
+  shared node words (non-generic): ['funds', 'invalid', 'prepared', 'signature', 'signed', 'signs', 'transferred']
+  proto_re: \beth(ereum)?\b|\bETH\b|\bETC\b|\bEIP[- ]?155\b|\bchain[- ]?id\b|\bcross[- ]?chain\b|\bEVM\b|\bnonce\b|\bsigned transaction\b
+  class_re: replay|replayed|replaying|cross[- ]?chain
+  PN states: Transaction prepared by the sender; Transaction signed by the sender; Transaction re-signed with the chain ID included; Transaction broadcast on the intended chain; Transaction mined on the intended chain; Transfer completed on the intended chain; Funds transferred on another chain; Transaction rejected for invalid signature
+### N42_contactless_limit | EMV contactless payment (cardholder-verification flag tampering) | ov 0.31
+  shared node words (non-generic): ['against', 'amount', 'approved', 'approves', 'required']
+  proto_re: contactless|\bEMV\b|\bNFC\b|paywave|paypass|\bRFID\b|\bISO\s?14443\b|\bcard\b
+  class_re: contactless limit|limit bypass|CVM|cardholder verification|verification flag|flag tamper|tamper with the flag|bypass (the )?cardholder verification|\bPIN bypass
+  PN states: Terminal ready; Card data received; Verification required; Cardholder verified; Transaction approved; Transaction declined; Payment authorised
+### G_rollback | Software update rollback attack (TUF) | ov 0.312
+  shared node words (non-generic): ['confirms', 'current', 'fails', 'older', 'passes', 'supplied', 'version']
+  proto_re: firmware|\bOTA\b|over[- ]the[- ]air|software (update|upgrade)s?|update package|package manager|\bTUF\b|Update Framework|Uptane
+  class_re: roll(s|ed|ing)?[- ]?back (attacks?|protection|prevention|vulnerabilit\w*)|anti[- ]?roll[- ]?back|version[- ]roll[- ]?back|roll(s|ed|ing)?[- ]?back to (an? |the 
+  PN states: Device running the current version; Update package received; Signature check passed; Version check passed; Update installed; Rebooted and running the new version; Update package rejected; Update installed from an older package
+### N46_downgrade_mfa | WebAuthn MFA fallback to knowledge-based security questions | ov 0.316
+  shared node words (non-generic): ['access', 'authenticates', 'ended', 'failed', 'granted', 'grants', 'password']
+  proto_re: webauthn|fido|2fa|two[- ]?factor|multi[- ]?factor|mfa|passkey|security key|authenticator|one[- ]time (code|password)|otp
+  class_re: downgrade|fallback|fall[- ]?back|weaker (factor|method)|downgrad\w*
+  PN states: Login page displayed; Password verified; WebAuthn challenge completed; Authenticated session established; Session ended; Login attempt failed; Access granted after security-question verification
+### N13_dragonblood | WPA3 transition mode downgrade to WPA2 (Dragonblood) | ov 0.323
+  shared node words (non-generic): ['access', 'failed', 'fails', 'key', 'using']
+  proto_re: \bWPA3\b|\bWPA2\b|Wi[- ]?Fi Protected Access|\bSAE\b|Simultaneous Authentication of Equals|\bDragonfly\b
+  class_re: downgrade|dragonblood|vanhoef|ronen|transition mode
+  PN states: Access point waiting; WPA3 transition mode advertised; SAE commit received from client; SAE confirm verified by access point; Pairwise master key installed; Encrypted session established; SAE verify failed; Connection active under WPA2 credentials
+### N40_emv_pin_bypass | EMV 'Chip and PIN is broken' PIN verification bypass | ov 0.323
+  shared node words (non-generic): ['approves', 'authorization', 'authorized', 'payment', 'sale']
+  proto_re: \bEMV\b|chip\s*(and|&)\s*PIN|\bEuropay\b|\bMasterCard\b|\bVisa\b
+  class_re: PIN\s*(verification)?\s*bypass|bypass\s*(of\s*)?PIN|PIN\s*verification\s*attack|man[- ]in[- ]the[- ]middle|MITM|chip\s*and\s*PIN\s*(is\s*)?broken
+  PN states: Terminal waiting for a payment card; Card data read by the terminal; PIN requested from the cardholder; PIN verified by the card; Authorization requested from the issuer; Transaction authorized; Sale completed; Transaction completed with a PIN-verified response
+### N30_ipv6_ra_spoof | IPv6 router advertisement spoofing | ov 0.324
+  shared node words (non-generic): ['matches', 'period', 'response', 'waits', 'within']
+  proto_re: \bIPv6\b|\bIP ?v6\b|\brouter advertisement\b|\brouter advertisements?\b|\bRouter Solicitation\b|\brouter solicitation\b|\bICMPv6\b|\bNDP\b|\bNeighbor Discovery 
+  class_re: router advertisement (spoof|spoofing|rogue)|spoofed router advertisement|rogue router advertisement|RA (spoof|spoofing|rogue)|rogue RA|neighbor discovery spoofi
+  PN states: Host waiting for network configuration; Router Solicitation sent; Legitimate Router Advertisement received; Router Advertisement verified; IPv6 address and default route configured; Host connected and using the network; No Router Advertisement received; Traffic routed through the advertised router
+### J_oauth_code | OAuth 2.0 authorization code interception (PKCE) | ov 0.333
+  shared node words (non-generic): ['code', 'expired', 'out', 'succeeds', 'times', 'used']
+  proto_re: \bOAuth|\bPKCE\b|RFC ?7636|RFC ?6749|OpenID Connect|\bOIDC\b
+  class_re: intercept|hijack|\b(code|token) theft\b|\bst(eal|eals|ealing|ole)\b (\w+['’]s |someone else['’]s |the |a |an |their |its ){0,2}(authori[sz]ation |pickup |access
+  PN states: App ready to request authorization; Authorization request sent; Authorization granted by the user; Authorization code returned via redirect; Authorization code and code_verifier verified; Access token held by the app; Authorization code expired; Access token held by another app
+### N03_reflection | Challenge-response authentication (reflection attack) | ov 0.361
+  shared node words (non-generic): ['both', 'failed', 'opens', 'original', 'own', 'waits']
+  proto_re: challenge[- ]response|\bchallenge\b|\bnonces?\b|pre[- ]shared key|shared secret|\bencrypt(ed|ion)?\b|authentication (protocol|handshake)
+  class_re: reflect(ion|ed|ing)? attack|\breflection\b|\bmirror\b
+  PN states: Waiting for authentication request; Challenge sent to the claimant; Response verified; Peer challenge received; Peer challenge answered; Mutual authentication complete; Authentication failed; Claimant accepted
+### N28_tcp_rst_inject | Off-path TCP reset injection by sequence guessing | ov 0.364
+  shared node words (non-generic): ['against', 'being', 'closes', 'does', 'existing', 'match', 'number', 'remains']
+  proto_re: \bTCP\b|\bRST\b|\bSYN\b|\bACK\b|segment|sequence number|receive window|RFC 5961|transport layer|internet protocol|\bIP\b|packet
+  class_re: reset injection|RST injection|off[- ]path|blind reset|sequence number guessing|guessing attack|TCP reset attack|connection hijack|denial of service.*reset|reset
+  PN states: Connection established; Segment received; Segment sequence number validated; Data being exchanged; Connection gracefully closed; Connection reset by received RST; Invalid segment rejected
+### N25_arp_spoof | ARP cache spoofing (RFC 826) | ov 0.367
+  shared node words (non-generic): ['arrives', 'entry', 'matches', 'pending', 'updated', 'updates']
+  proto_re: \bARP\b|\bAddress Resolution Protocol\b|\bRFC ?826\b|\bMAC\b
+  class_re: \barp[- ]?(spoof|poison)|\bcache[- ]?(spoof|poison)|\bspoofing\b|\bpoisoning\b
+  PN states: No ARP entry for the target IP; ARP request sent and awaiting reply; Reply received from the owner of the IP; Reply verified and cache updated; Data exchange with the target host; Communication completed; Traffic sent to the host in the updated cache entry
+### N02_otway_rees_type | Otway-Rees type-flaw attack | ov 0.368
+  shared node words (non-generic): ['back', 'because', 'forwarded', 'issued', 'together', 'tries', 'using']
+  proto_re: \bOtway[- ]?Rees\b|\bOtway\b|Needham[- ]?Schroeder
+  class_re: type[- ]?flaw|type[- ]?confus|replay|reflect(ed|ion)?
+  PN states: Initiator ready to start session; Session request sent to responder; Session request forwarded to server; Fresh session key issued by server; Session key response delivered to initiator; Secure session established; Session established using a request token as the session key; Session request rejected by server
+### N05_wmf_replay | Wide-Mouthed Frog timestamp replay | ov 0.368
+  shared node words (non-generic): ['because', 'held', 'prepares']
+  proto_re: wide[- ]?mouthed frog|\bWMF\b|key distribution (protocol|server)|session key distribution|trusted (third party|server)|\bKDC\b|timestamp[- ]?based authenticatio
+  class_re: replay|replayed|message replay|replay attack|\bre[- ]?play
+  PN states: A ready to connect; Request message sent to the server; Request held by the server; Request timestamp checked by the server; Fresh ticket sent to B; B has verified the ticket timestamp; Secure session established between A and B; Session established under the session key from the server's ticket; Request rejected because the timestamp is stale
+### N04_woo_lam | Woo-Lam authentication protocol (interleaving sessions) | ov 0.378
+  shared node words (non-generic): ['allowed', 'does', 'opens', 'time', 'within']
+  proto_re: woo[ -]?lam|\bwoolam\b
+  class_re: interleav\w*|parallel\s*session|session\s*splic\w*|reflection\s+attack|oracle\s+attack
+  PN states: Waiting for authentication request; Challenge sent, waiting for the initiator's encrypted response; Encrypted response received from the initiator; Server confirmation received; Session established with the initiator; Authentication rejected; Initiator identity accepted
+### N06_kerberos_replay | Kerberos ticket replay within the lifetime window | ov 0.381
+  shared node words (non-generic): ['because', 'denied', 'ends', 'needs', 'obtained', 'presents', 'ticket']
+  proto_re: kerberos|\bTGT\b|\bTGS\b|ticket[- ]granting|\bKDC\b|key distribution center|\bauthenticator\b|service ticket|\bsession key\b
+  class_re: replay|re-?play|ticket[- ]?reuse|reused? ticket|pass[- ]the[- ]ticket
+  PN states: Client needs access to a service; Ticket-granting ticket obtained; Service ticket obtained; Authenticator verified by the service; Service session active; Service session completed; Service access denied; Service access obtained
+### N23_saml_wrapping | SAML 2.0 XML Signature Wrapping (XSW) | ov 0.387
+  shared node words (non-generic): ['because', 'invalid', 'signature', 'signed', 'submitted', 'waits']
+  proto_re: \bSAML\b|Security Assertion Markup Language|XML ?(digital )?signature|\bXMLDSig\b|\bXAdES\b|\bIdentity ?Provider\b|\bService ?Provider\b|\bSSO\b|single ?sign-?o
+  class_re: signature ?wrapp?(ing|ed)?|\bXSW\b|XML signature wrapping|wrapping attack|\bwrapp?ed assertion\b|\bwrapper attack\b|signature wrap|SAML wrapp?ing
+  PN states: SAML authentication response received; XML signature on the signed assertion verified; Signed assertion selected for authentication; User authenticated from the signed assertion; Access granted to the protected resource; Authentication response rejected; User authenticated from the submitted response
+### N24_jwt_alg_none | JWT alg=none acceptance | ov 0.419
+  shared node words (non-generic): ['back', 'because', 'ends', 'goes', 'validated', 'validates']
+  proto_re: \bJWT\b|JSON Web Token|\bRFC 8725\b|\bRFC 7519\b|\balg\b|algorithm confusion
+  class_re: alg\s*(?:=|:|\s)?\s*none|none\s*algorithm|algorithm\s*none|unsigned (?:JWT|token)|missing signature|no signature|signature (?:verification )?(?:bypass|skip|not 
+  PN states: Awaiting authentication request; Token received; Signature verified; Claims validated; Resource served; Token rejected; Access granted to the requester
+### N18_relay_keyless | Passive keyless entry relay attack | ov 0.433
+  shared node words (non-generic): ['answered', 'cancels', 'exchanging', 'leaves', 'nearby', 'response']
+  proto_re: keyless|\bPKE\b|passive keyless|key ?fob|\bRKE\b|remote keyless|smart key|\bPKES\b|car (unlock|entry)|vehicle (unlock|entry)|automotive
+  class_re: relay(ing)? attack|\brelay(ing)?\b|two[- ]thief attack|ghost attack|wormhole attack
+  PN states: Car locked; Challenge sent to key fob; Response received by car; Response verified and key fob nearby; Car unlocked; No response from key fob; Car door opened after exchanging signals
+### N26_rogue_dhcp | Rogue DHCP server (DHCP spoofing) | ov 0.45
+  shared node words (non-generic): ['activates', 'came', 'ignores', 'normally', 'offer', 'releases', 'using', 'waits']
+  proto_re: \bDHCP\b|dynamic host configuration protocol|\bBOOTP\b
+  class_re: rogue ?dhcp|dhcp ?spoof|spoofed ?dhcp|\brogu(?:e|ing) ?server\b|\bdhcp ?rogue\b
+  PN states: Client waiting for network configuration; DHCPOFFER received from a server; DHCPOFFER verified as from the legitimate DHCP server; DHCPREQUEST sent for the verified offer; DHCPACK received from the server; DHCPACK verified as from the selected DHCP server; Network stack configured with the verified parameters; Configuration active and lease renewing normally; Network parameters applied on the client
+### N38_erc20_approve | ERC-20 approve/transferFrom race | ov 0.459
+  shared node words (non-generic): ['approved', 'approves', 'back', 'change', 'current', 'effect', 'goes', 'pending', 'revokes', 'settled', 'submits', 'using', 'within']
+  proto_re: erc[- ]?20|\bEIP[- ]?20\b|\btransferfrom\b|\ballowance\b|\bapprove\b
+  class_re: race|front[- ]?run(ning)?|\bMEV\b|transaction reordering|transaction ordering|\ballowance race\b|approve/transferfrom
+  PN states: No allowance granted; Spender approved for the current allowance; New approval transaction pending; New allowance in effect; Tokens transferred under the new allowance; Allowance change completed; Approval change reverted; Tokens transferred using the current allowance
+### N19_oauth_csrf | OAuth 2.0 login CSRF via a missing state parameter (RFC 6749) | ov 0.471
+  shared node words (non-generic): ['account', 'cancels', 'code', 'denies', 'finishes', 'matches', 'validated', 'waits']
+  proto_re: \bOAuth\b|OAuth ?2|\bOIDC\b|OpenID ?Connect|authorization code|state parameter|redirect uri|access token|refresh token|authorization server|\bRFC ?6749\b|\bRFC 
+  class_re: login CSRF|\bCSRF\b|cross[- ]site request forgery|session fixation|missing state|state parameter (is )?missing|OAuth CSRF
+  PN states: Client waiting for a user to start login; Authorization request sent with a state parameter; User authenticated at the authorization server; Authorization code returned to the client; State parameter validated by the client; Session established with the user; Login completed; Session established with the account in the received authorization code
+### N21_reset_token_reuse | Password-reset token reuse | ov 0.481
+  shared node words (non-generic): ['abandons', 'expired', 'expiry', 'issued', 'reaches', 'time', 'using']
+  proto_re: password[- ]?reset|reset (token|link|code)|forgot(ten)? password|forget password|\bOWASP\b|one[- ]?time (token|link|code)
+  class_re: (token|link|code) reuse|reuse( of|d)? (a |the )?(password[- ]?reset )?(token|link|code)|already[- ]used (reset )?(token|link|code)|reused (password reset )?(tok
+  PN states: Password reset requested; Reset token issued; Reset token verified; New password submitted by the user; Password reset completed and reset token invalidated; Account password changed using the same reset token; Reset token expired
+### N14_knob | Bluetooth BR/EDR encryption key size negotiation (KNOB) | ov 0.5
+  shared node words (non-generic): ['aborted', 'against', 'closes', 'established', 'length', 'minimum', 'negotiation', 'pending', 'proposal', 'proposed']
+  proto_re: \bBluetooth\b|\bBR/EDR\b|\bLMP\b|key[- ]?size negotiation|key[- ]?length negotiation|encryption key (length|size)|max_encryption_key_size
+  class_re: \bKNOB\b|\bCVE-2019-9506\b|key[- ]?(size|length) downgrade|bluetooth key[- ]?negotiation attack
+  PN states: Encryption key size negotiation pending; LMP_encryption_key_size_req received; Encryption key size accepted by the responder; Accepted key size checked against the minimum allowed; Encryption started; Encrypted connection established; Negotiation aborted; Encryption started with the one-byte key length in the proposal
+### N17_rolljam | RollJam rolling-code replay on car keys | ov 0.533
+  shared node words (non-generic): ['been', 'code', 'expected', 'locked', 'opened']
+  proto_re: rolling code|rolljam|key ?fob|remote keyless|\bRKE\b|car key
+  class_re: rolljam|\bjam(ming)?\b|replay|signal interception|code ?grabb|rf ?jam
+  PN states: Car locked waiting for unlock signal; Unlock signal transmitted; Signal received by car; Rolling code verified as next expected; Car unlocked; Car locked after door opened; Signal rejected; Car doors opened
+### N37_reentrancy | Smart-contract reentrancy (The DAO) | ov 0.556
+  shared node words (non-generic): ['awaiting', 'balance', 'because', 'idle', 'insufficient', 'low', 'progress', 'rejection', 'too', 'updated', 'updates', 'withdrawal']
+  proto_re: ethereum|solidity|\bEVM\b|smart[- ]?contract|block ?chain|\bDAO\b|decentrali[sz]ed autonomous|\bweb3\b|\bdefi\b
+  class_re: reentrancy|re-?entrancy|reentrant|re-?entrant|recursive (call|withdrawal)|\bDAO (hack|attack)\b
+  PN states: Contract idle awaiting withdrawal request; Withdrawal request received; Caller's balance verified; Ether transfer in progress; Caller's balance updated; Withdrawal completed; Ether sent to the caller; Withdrawal request rejected for insufficient balance

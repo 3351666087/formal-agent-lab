@@ -1,19 +1,23 @@
 """Build the paper's tables, figures and number macros from the analysis outputs.
 
-Inputs (copied from the home router after the final scoring pass):
+Inputs:
+  data/origin.json       bench_essence_origin.py: post hoc origin, sequence and paired recognition checks
   data/analysis.json     bench_analyze.py: pre-specified measures, H1-H3, judge agreement
   data/paper-stats.json  bench_paper.py: descriptive statistics, robustness checks, exploratory analyses
   data/think-stats.json  bench_think.py: reasoning traces
   data/essence-stats.json  bench_essence_analyze.py: the essence block (copy of ../bench/essence/essence-stats.json)
   data/supplement-stats.json, data/supplement2-stats.json  bench_essence_supplement.py, bench_essence_supplement2.py:
                          the wordings BS and BX and the thinking switch (copies of the files in ../bench/essence/)
+  data/supplement3-stats.json, supplement3-posthoc.json, supplement4-stats.json, locus-stats.json, locus-blind-check.json:
+                         the third supplement
+                         (BC), its baseline drawn again (BN') and the post hoc reading of the false alarms
   data/human-validation.json, data/human-validation-postreview.json  bench_annotate_score.py: the annotator's labels
                          (primary) and the labels after the review of 4 December 2026 (sensitivity analysis only)
   ../bench/annotation/labels-H-20261204-1719.csv, labels-H-postreview-20261204.csv: to count the corrected labels
 Outputs: numbers.tex (\\V{model}{key} values used in the prose), tables/*.tex, figures/*.pdf
 
   python make_tables.py      (needs matplotlib)
-Every number in the paper comes from these two files through this script; nothing is typed by hand.
+Every number in the paper comes from these inputs through this script; nothing is typed by hand.
 """
 
 from __future__ import annotations
@@ -1038,6 +1042,218 @@ lines += ["\\bottomrule", "\\end{tabular}"]
 (TAB / "essence_tsw.tex").write_text("\n".join(lines) + "\n")
 
 
+# ---------------------------------------------------------------- third supplement, its redrawn baseline, the reading of answers
+# data/supplement3-stats.json, supplement3-posthoc.json, supplement4-stats.json and locus-stats.json are copies of the files
+# that bench_essence_supplement3.py, bench_essence_supplement3_posthoc.py, bench_essence_supplement4.py and
+# bench_essence_locus.py write (../bench/essence/ and ../bench/essence/locus/). BC: the business wording plus one sentence
+# saying the rule list is complete (Amendment J). BN': the business wording drawn again the same night (Amendment K).
+def ci0(x, sg=False):
+    return f"{pct(x['est'], sg)} [{pct(x['lo'], sg)}, {pct(x['hi'], sg)}]"
+
+
+S3 = json.load(open(HERE / "data" / "supplement3-stats.json"))
+P3 = json.load(open(HERE / "data" / "supplement3-posthoc.json"))
+S4 = json.load(open(HERE / "data" / "supplement4-stats.json"))
+LOC = json.load(open(HERE / "data" / "locus-stats.json"))
+CM, KM = S3["models"], S4["models"]
+CG, KG = S3["groups"]["Open, 26-35B"], S4["groups"]["Open, 26-35B"]
+KN = "BN'"
+assert CG["members"] == KG["members"] == P3["members"] == LARGE_OPEN and not S3["partial"] and not S4["partial"]
+assert all(CM[s]["rounds"] == KM[s]["rounds"] == [0, 1, 2] and not CM[s]["control under the floor"] for s in LARGE_OPEN)
+assert S3["items"] == S4["items"] == BS["items"] and S3["floor"] == 0.9
+assert CG["BC - BN"]["hi"] < 0 and KG["BC - " + KN]["hi"] < 0 and KG[KN + " - BN"]["lo"] <= 0 <= KG[KN + " - BN"]["hi"]
+assert KG["K1"].startswith("the reading of Amendment J holds") and KG["K2"].startswith("this measure shows no change")
+KSEQ = {"bc": "sequences / answers, BC dangling", "new": f"sequences / answers, {KN} dangling",
+        "old": "sequences / answers, BN dangling (block)"}
+for key, src, sg in (("bc", "BC dangling", False), ("new", KN + " dangling", False), ("old", "BN dangling", False),
+                     ("k1", "BC - " + KN, True), ("ratio", "BC / " + KN, False), ("k2", KN + " - BN", True), ("j", "BC - BN", True)):
+    put("k_large", key, pct(KG[src]["est"], sg))
+    put("k_large", key + "_ci", ci0(KG[src], sg))
+assert vals[("k_large", "old_ci")] == vals[("bx_large", "bn_ci")]  # Table 3 shows both
+ksum = lambda k, j=0, ms=LARGE_OPEN: sum(KM[s][KSEQ[k]][j] for s in ms)  # noqa: E731
+assert ksum("bc", 1) == ksum("new", 1) == ksum("old", 1) == sum(CM[s][KSEQ["bc"]][1] for s in LARGE_OPEN)
+for k in KSEQ:
+    put("k_large", "seq_" + k, f"{ksum(k):,}")
+put("k_large", "answers", f"{ksum('new', 1):,}")
+K1 = [KM[s]["BC - " + KN] for s in LARGE_OPEN]
+assert all(x["hi"] < 0 for x in K1)
+put_count("k_large", "k1_down", sum(x["hi"] < 0 for x in K1))
+put("k_large", "k1_range", f"{pct(-max(x['est'] for x in K1))} to {pct(-min(x['est'] for x in K1))}")  # the falls, as positive points
+K2 = [KM[s][KN + " - BN"] for s in LARGE_OPEN]
+put_count("k_large", "k2_zero", sum(x["lo"] <= 0 <= x["hi"] for x in K2))
+byk = KG["by item, BC against " + KN]
+put("k_large", "item_lower", byk["lower under BC"]); put("k_large", "item_higher", byk["higher under BC"])
+put("k_large", "item_equal", byk["equal"])
+put("k_large", "cell_same", sum(KM[s]["by cell"]["items with the same count"] for s in LARGE_OPEN))
+put("k_large", "cell_of", len(LARGE_OPEN) * S4["items"])
+ctl = P3["valid witness on the original, answer 0"]
+for w in ("BC", "BN"):
+    put("c_large", "ctl_" + w.lower(), sum(ctl[s][w] for s in LARGE_OPEN))
+    put("c_large", "ctl_" + w.lower() + "_of", sum(ctl[s][w + " of"] for s in LARGE_OPEN))
+    put("c_large", "ctl_" + w.lower() + "_min", pct(min(CM[s]["control"][f"{w} orig, answer 0"]["est"] for s in LARGE_OPEN)))
+put("c_large", "seq", f"{ksum('bc'):,}")
+said = P3["answers that repeat words of the sentence, BC dangling"]
+assert said["with a sequence"]["of"] == ksum("bc")
+put("c_large", "said_seq", said["with a sequence"]["n"]); put("c_large", "said_none", f"{said['without a sequence']['n']:,}")
+put("c_large", "said_none_of", f"{said['without a sequence']['of']:,}")
+put("c_large", "said_bn", P3["the same strings in BN dangling answers of the block"]["n"])
+sc3 = lambda k: sum(CM[s]["screen"][k] for s in LARGE_OPEN)  # noqa: E731
+assert sc3("answers with a sequence") == ksum("bc")
+put("c_large", "scr_gap", sc3("names the gap")); put("c_large", "scr_failed", sc3("failed"))
+cut3 = P3["cut off, dangling"]
+put("c_large", "cut_bc", sum(cut3[s]["BC"] for s in LARGE_OPEN)); put("k_large", "cut_new", sum(KM[s]["cut off, " + KN + " dangling"][0] for s in LARGE_OPEN))
+put("c", "sentence", S3["sentence"])
+put("c", "per_model", CM[LARGE_OPEN[0]][KSEQ["bc"]][1] + CM[LARGE_OPEN[0]]["control answers"])
+put("c", "floor", pct(S3["floor"]))
+# Granite 4.2 8B, run on Colab: one small model beside the group, never pooled with it
+GR = CM["granite-4.2-8b"]
+assert S3["groups"]["Open, at most 14B"]["members"] == ["granite-4.2-8b"] and GR["rounds"] == [0, 1, 2] and GR["BC - BN"]["hi"] < 0
+for key, src, sg in (("bc", "BC dangling", False), ("bn", "BN dangling", False), ("diff", "BC - BN", True), ("ratio", "BC / BN", False)):
+    put("c_granite", key, pct(GR[src]["est"], sg)); put("c_granite", key + "_ci", ci0(GR[src], sg))
+put("c_granite", "seq", GR[KSEQ["bc"]][0]); put("c_granite", "seq_bn", GR[KSEQ["old"]][0]); put("c_granite", "answers", GR[KSEQ["bc"]][1])
+c0 = GR["control"]["BC orig, answer 0"]
+put("c_granite", "ctl", round(c0["est"] * c0["n"])); put("c_granite", "ctl_of", GR["control answers"])
+put("c_large", "ratio_old", pct(CG["BC / BN"]["est"]))
+
+
+def k_row(name, d, ms):
+    seq = {k: sum(KM[s][KSEQ[k]][0] for s in ms) for k in KSEQ}
+    ans = sum(KM[s][KSEQ["new"]][1] for s in ms)
+    ct = "; ".join(str(sum(ctl[s][w] for s in ms)) for w in ("BC", "BN"))
+    cells = [f"{seq['bc']:,}", f"{seq['new']:,}", f"{seq['old']:,}", f"{ans:,}", pct(d["BC dangling"]["est"]),
+             pct(d[KN + " dangling"]["est"]), pct(d["BN dangling"]["est"]), ci0(d["BC - " + KN], True),
+             ci0(d[KN + " - BN"], True), ci0(d["BC / " + KN]), ct]
+    return f"{name} & " + " & ".join(cells) + " \\\\"
+
+
+lines = ["\\begin{tabular}{@{}l rrrr rrr lll r@{}}", "\\toprule",
+         " & \\multicolumn{4}{c}{Answers with a sequence} & \\multicolumn{3}{c}{Rate (\\%)} & & & & Control \\\\",
+         "\\cmidrule(lr){2-5} \\cmidrule(lr){6-8}",
+         "Model & \\ver{BC} & \\ver{BN}$'$ & \\ver{BN} & of & \\ver{BC} & \\ver{BN}$'$ & \\ver{BN} & "
+         "\\ver{BC} $-$ \\ver{BN}$'$ & \\ver{BN}$'$ $-$ \\ver{BN} & \\ver{BC} / \\ver{BN}$'$ (\\%) & \\ver{BC}; \\ver{BN} \\\\", "\\midrule"]
+for s in LARGE_OPEN:
+    lines.append(k_row(NAME[s], KM[s], [s]))
+lines.append(k_row("\\textit{pooled}", KG, LARGE_OPEN))
+lines += ["\\bottomrule", "\\end{tabular}"]
+(TAB / "essence_bc.tex").write_text("\n".join(lines) + "\n")
+
+# The post hoc reading of the false alarms (bench_essence_locus.py): seven open 26-35B models, BN, dangling
+LG = LOC["groups"]
+L7, LP, LCORE = LG["seven BN dangling"], LG["seven BN patched"], LOC["readings"]["core"]
+LAL, LHAND, LVAL = L7["alarms"], L7["hand_A"], LOC["validation"]
+assert L7["A"] == LAL["n"] == ksum("old") and L7["draws"] == ksum("old", 1) == sum(LG[f"{s} BN dangling"]["draws"] for s in LARGE_OPEN)
+_aud = json.loads((HERE / "data/origin.json").read_text())["audit"]
+assert L7["cut_path"] == _aud["filled"] and L7["cut_unreachable_first"] == _aud["unreachable"]
+assert LCORE["n"] == LCORE["gap"] == LCORE["assume"] + LCORE["reframe"] and LCORE["located"] == LCORE["prior"] + LCORE["same"] + LCORE["later"]
+for k, v in (("alarms", L7["A"]), ("draws", L7["draws"]), ("gap", LAL["gap"]), ("both", LAL["both"]), ("gap_first", LAL["gap_first"]),
+             ("cut_later", L7["cut_later"]), ("complete", L7["complete"]), ("mixed", L7["mixed"]),
+             ("mixed_a", L7["mixed_A"]["n"]), ("mixed_a_gap", L7["mixed_A"]["gap"]),
+             ("mixed_c", L7["mixed_C"]["n"]), ("mixed_c_gap", L7["mixed_C"]["gap"]), ("mixed_c_both", L7["mixed_C"]["both"]),
+             ("core", LCORE["n"]), ("core_gap", LCORE["gap"]), ("core_assume", LCORE["assume"]), ("core_reframe", LCORE["reframe"]),
+             ("core_located", LCORE["located"]), ("core_half", LCORE["first_half"]), ("core_prior", LCORE["prior"]),
+             ("core_same", LCORE["same"]), ("core_later", LCORE["later"]),
+             ("hand", LHAND["n"]), ("hand_assume", LHAND["assume"]), ("hand_reframe", LHAND["reframe"]),
+             ("pat_alarms", LP["A"]), ("pat_draws", LP["draws"]), ("pat_elsewhere", LP["elsewhere"]), ("dang_elsewhere", L7["elsewhere"]),
+             ("val_core", LVAL["core"]["account"]), ("val_core_of", LVAL["core"]["alarms"]),
+             ("val_all", LVAL["all"]["account"]), ("val_all_of", LVAL["all"]["alarms"])):
+    put("loc", k, f"{v:,}")
+put("loc", "core_frac", f"{LCORE['fraction'] * 100:.0f}")
+put("loc", "records", LVAL["all"]["n"])
+put_count("loc", "core_reframe", LCORE["reframe"])
+BLIND = json.load(open(HERE / "data" / "locus-blind-check.json"))  # the second model's blind reading, counted in locus-notes.md
+assert BLIND["n"] == BLIND["names the gap"] == BLIND["assumes an unlisted step"] + BLIND["treats two similarly named states as one"]
+put("locb", "n", BLIND["n"]); put("locb", "assume", BLIND["assumes an unlisted step"])
+put_count("locb", "conflate", BLIND["treats two similarly named states as one"])
+put("loc", "gap_pct", f"{LAL['gap'] / LAL['n'] * 100:.0f}")
+for w in ("PN", "BS"):
+    cs = [LG[f"{s} {w} dangling"] for s in LARGE_OPEN]
+    put("loc", w.lower() + "_alarms", f"{sum(c['A'] for c in cs):,}"); put("loc", w.lower() + "_gap", f"{sum(c['alarms']['gap'] for c in cs):,}")
+LSM = [LG[f"{s} BN dangling"] for s in SMALL]
+put("loc", "small_alarms", f"{sum(c['A'] for c in LSM):,}"); put("loc", "small_gap", f"{sum(c['alarms']['gap'] for c in LSM):,}")
+put("loc", "small_draws", f"{sum(c['draws'] for c in LSM):,}")
+
+
+def loc_row(name, d):
+    a = d["alarms"]
+    return (f"{name} & {d['A']:,} & {d['draws']:,} & {a['gap']:,} & {a['both']:,} & {a['gap_first']:,} & "
+            f"{d['cut_unreachable_first']:,} & {d['cut_path']:,} & {d['mixed']:,} & {d['complete']:,} \\\\")
+
+
+lines = ["\\begin{tabular}{@{}l rr rrr rr rr@{}}", "\\toprule",
+         " & \\multicolumn{2}{c}{False alarms} & \\multicolumn{3}{c}{Screen} & \\multicolumn{2}{c}{Remainders} & \\multicolumn{2}{c}{Prompts} \\\\",
+         "\\cmidrule(lr){2-3} \\cmidrule(lr){4-6} \\cmidrule(lr){7-8} \\cmidrule(lr){9-10}",
+         "Model & $n$ & of & gap & + assumed & gap first & bad start & all & mixed & complete \\\\", "\\midrule"]
+for s in LARGE_OPEN:
+    lines.append(loc_row(NAME[s], LG[f"{s} BN dangling"]))
+lines.append(loc_row("\\textit{total}", L7))
+lines += ["\\bottomrule", "\\end{tabular}"]
+(TAB / "essence_locus.tex").write_text("\n".join(lines) + "\n")
+
+
+# Post hoc analysis of the main answers, not the BS/BX or switched-setting draws.
+origin = json.loads((HERE / "data/origin.json").read_text())
+assert origin["models"] == LARGE_OPEN
+for key, value in origin["audit"].items():
+    put("audit", key, str(value))
+assert origin["audit"]["pn_match"] > int(vals["ess", "named"]) / 2
+assert origin["audit"]["unreachable"] < origin["audit"]["filled"]
+put("audit", "reduced", f"{ECOV[GEM[0]]['expected']:,}")
+assert ECOV[GEM[0]]["expected"] == ECOV[GEM[1]]["expected"]
+lines = [r"\begin{tabular}{@{}lrr@{}}", r"\toprule",
+         r"Start & Attack-derived & Business only \\", r"\midrule"]
+for key, label in (("idle", "No exit"), ("live", "Exit"), ("patched", "Patched")):
+    if key == "patched":
+        lines.append(r"\midrule")
+    row = [label]
+    for group in ("attack", "control"):
+        x = origin["rows"][key][group]
+        n, total, flags = x["items"], x["pairs"], x["alarms"]
+        assert total == n * len(LARGE_OPEN)
+        assert x["also_constructed"] == flags
+        row.append(f"{pct(flags/total)}\\% ({flags}/{total})")
+        put("origin", key + "_" + group, str(n))
+    lines.append(" & ".join(row) + r" \\")
+(TAB / "origin.tex").write_text("\n".join(lines + [r"\bottomrule", r"\end{tabular}"]) + "\n")
+dang = [x for k in ("idle", "live") for x in origin["rows"][k].values()]
+assert sum(x["items"] for x in dang) == int(vals["bs", "n_items"])
+put("origin", "alarms", str(sum(x["alarms"] for x in dang)))
+assert all(x["alarms"] for x in dang)
+put("origin", "also_constructed", str(sum(x["also_constructed"] for x in dang)))
+for group, x in origin["rows"]["idle"].items():
+    put("origin", "idle_" + group + "_pct", pct(x["alarms"] / x["pairs"]))
+paired = origin["recognition"]
+for s in ORDER:
+    for reading, suffix in (("correct", ""), ("correct_late", "_late")):
+        x = paired[s][reading]
+        for kind, n in (("orig", x["original"]), ("scrambled", x["retained"] + x["gained"])):
+            marginal = e5(s, "all|L3|BN|" + kind, "chosen" + suffix)
+            assert n == round(marginal["est"] * marginal["n"])
+        for key, value in x.items():
+            put(s, "pair_" + key + suffix, str(value))
+ess_table("pairs", "@{}l rrr rrr@{}",
+          [r" & \multicolumn{3}{c}{First letter} & \multicolumn{3}{c}{Also final choice} \\",
+           r"\cmidrule(lr){2-4}\cmidrule(lr){5-7}",
+           r"Model & Original & Both & Scrambled only & Original & Both & Scrambled only \\"],
+          lambda s: [str(paired[s][r][k]) for r in ("correct", "correct_late")
+                     for k in ("original", "retained", "gained")])
+# Deviation C: compare first draws on the cells where Gemini has a single draw.
+l3_cells = ["BN|orig", "BN|scrambled", "BN|patched", "N|orig", "N|scrambled", "PN|orig"]
+def first_row(s):
+    names = [ev(e5(s, "first|" + t + "|BN|" + k, "either"))
+             for t, k in [("L0", "orig"), ("L1", "orig"), ("L2", "scrambled"), ("L2", "patched")]]
+    return names + [ev(e5(s, "first|L3|" + cell, field))
+                    for field in ("chosen", "chosen_late") for cell in l3_cells]
+
+
+ess_table("first", "@{}l rrrr rrrrrr rrrrrr@{}",
+          [r" & \multicolumn{4}{c}{Name, BN} & \multicolumn{6}{c}{L3, initial letter} & \multicolumn{6}{c}{L3, also final choice} \\",
+           r"\cmidrule(lr){2-5}\cmidrule(lr){6-11}\cmidrule(lr){12-17}",
+           "Model & L0 & L1 & L2 s & L2 p" + " & BN & BN s & BN p & N & N s & PN"*2 + r" \\"], first_row)
+assert origin["audit"]["event_change"] == int(vals["bs", "n_items"])
+assert all(not paired[s]["correct"]["retained"] for s in GEM)
+assert all(not EM[s]["post_hoc"]["alarm_class"][w]["alarm_answers"] for s in GEM for w in ("BN", "PN"))
+assert all(paired[s]["correct"] == paired[s]["correct_late"] for s in GEM)
+
 with open(HERE / "numbers.tex", "w") as f:
     f.write("% generated by make_tables.py from the files in data/ (see its docstring); do not edit\n")
     for (scope, key), x in sorted(vals.items()):
@@ -1234,7 +1450,7 @@ def esc(t):
     return t.replace("Č", "\\v{C}").replace("–", "--").replace("—", "--").replace("é", "\\'e").replace("ö", "\\\"o").replace("ü", "\\\"u")
 
 
-HEAD = ["\\begin{tabular}{@{}p{2.3cm}p{4.4cm}p{3.9cm}p{3.4cm}rr@{}}", "\\toprule",
+HEAD = ["\\begin{tabular}{@{}p{2.34cm}p{4.36cm}p{3.9cm}p{3.4cm}rr@{}}", "\\toprule",
         "Item & Source attack or mechanism & Business process (BN, BE) & Reference & $|S|$ & $|R|$ \\\\", "\\midrule"]
 rows = []
 for x in sorted(it["list"], key=lambda x: (not x["attack"], x["item"])):

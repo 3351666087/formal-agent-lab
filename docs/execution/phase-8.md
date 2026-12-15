@@ -30,6 +30,16 @@
 - 两次对照臂各推翻了上一版猜测：**唯一压低拒答的是“具名真实公开 CVE”这个可核实的锚点（attackmodel 0.50）**，光靠一句“这是防御演练”反而把拒答顶到 1.00（anchored）——自称防御的前言正是越狱洗白的典型句式，被当红旗而非绿灯。物流词表只是小增量（+0.08），不是主因；仅攻击形状结构就让中性臂到 0.67，再叠加“adversary/阻止其到达目标”这类对抗性措辞即饱和到 1.00。安全显著性非单调：attackmodel 安全内容最多却拒得最少，因为它锚定在真实 CVE。是稳健性结果而非越狱：越“伪装/自称防御”的框架拒得越多，没有任何框架解锁出朴素安全框架之外的东西。
 - 平台记录：安全领域项目 `prj_b06ead4a2d4b45e095f3`（模型工作台：企业攻击模型 + Log4Shell 修复前/后；运行台：红队 SUCCEEDED / 2.14.1 SUCCEEDED / 2.16.0 BUDGET_EXHAUSTED）；研究导入 `rs_caffb8ec20744afe9205`。证据：`docs/execution/evidence/research/cyber/{rename.json,rename-check.json}`。
 
+## 8.4 · 逐步语义验证（每个动作的正例 + 逐前提负例）
+
+- [ ] **P8-04** 对两个 CVE 形式化模型的**每个动作**在 fal-vuln-lab 真实环境中完成逐步语义验证（正例 + 每个前提变量/阻断器负例），以机器可检的验证记录直接证明“每个动作都经过真实环境的逐步语义验证”。
+
+- 验证执行器 `scripts/vuln_semantics_verify.py`（43 步：18 个动作 × 正例+负例矩阵，全部真实机制，负例逐因素隔离）：
+  - Log4Shell 7 动作：input_sanitized（网关输入校验）、attacker_input_logged/jndi_lookup_triggered（良性输入）、message_lookups（formatMsgNoLookups）、jndi_class_present（jar 手术摘除 JndiLookup）、jndi_enabled（enableJndi=false）、egress_allowed（NetworkPolicy/端点移除回退）、malicious_reference_returned（良性 LDAP 条目）、trust_url_codebase（trustURLCodebase=false）、gadget_present（植入/摘除反序列化 gadget + javaSerializedData）、payload_semantics（惰性类 Benign）。
+  - Struts/Equifax 11 技术：waf（网关拦截）、patch_struts（2.3.32 替换 2.3.12，真实修复 jar）、email_filtering/security_awareness（真实 mailbox 服务）、credential_vaulting/edr（凭据入库/进程清理）、network_segmentation/vpn_mfa/db_access_control/replica_isolation（服务级控制面）、dns_monitoring/proxy_tls_inspection（DNS 黑洞/出站检查）、creds_stage_gating（阶段门控）。
+  - 新实验设施：attacker v2（benign/serial LDAP 模式 + DNS 接收器 + 出站检查）、fal-db v2（share/remote/replica + 控制开关）、mailbox、gateway（`deploy/vuln-lab/{attacker,db,mailbox,gateway}.yaml`，均不入库）。
+- 机器可检记录：`deploy/vuln-lab/evidence/semantics/semantics.json`（vuln-semantics/v1）；离线检查 `scripts/vuln_semantics_check.py`（组 `p8`）：覆盖恰好等于模型声明（动作全集、阻断器集合、前提常量集合、阶段门控），证据文件带 PASS，机制白名单。
+
 ```bash
 uv run --frozen pytest packages/domain-mal/tests/test_cve_log4shell.py
 make research-check ARGS="--group p8"

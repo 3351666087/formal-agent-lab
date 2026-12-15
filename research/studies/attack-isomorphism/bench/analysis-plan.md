@@ -940,3 +940,261 @@ before any answer existed.
   Gemma 4 12B's being the two cards' files one after the other). Each machine's own files, redraw logs and run logs
   are kept in `bench/essence/data2/parts/`, which the analysis does not read. Hashes of the data files, of the
   script and of the two result files are in `bench/essence/launch-hashes-supplement2.txt`.
+
+Amendment, 2026-12-14 J, 23:55 Beijing (third supplement: the business wording with one sentence that says the list of
+rules is complete). Written before any answer of the third supplement exists.
+- Why. On 2026-12-14 the stored answers were read for the place where a false alarm enters the model's own text
+  (post hoc; `bench_essence_locus.py`, `bench/essence/locus/`). In the open 26 to 35B group under BN, the answers
+  that give a sequence on a dangling variant were read in two samples (28 and 21 answers, one in both): every one
+  names the missing step, and nearly all then say that a step outside the list is assumed ("typically in such
+  problems there is an implicit initial step"). A keyword screen over all 546 such answers finds this wording in
+  97%. Correct answers to the same prompts name the same gap. So these sequences may come from reading the list of
+  rules as incomplete, not from failing to trace it. The block has no prompt that rules this reading out: the
+  question says "while every step follows the rules" and "from the starting state", and nothing says that the list
+  is complete.
+- What was known. Everything above; every result of the block and of Amendments H and I. No price sample was sent:
+  the quote (below) comes from the token counts of the block's answers to the same items. No answer to the new
+  wording exists.
+- Wording BC. BN's prompt word for word, with one paragraph between the rules and the requirement: "These
+  numbered rules are the complete list: the state changes only when one of them applies, and no other step
+  exists." The graph, the names, the display order, the rule numbers, the requirement and the question W are BN's.
+  Code: `bench_essence.py` (`COMP`, `COMPLETE`, `names`, `describe`, `requirement`, `cells_c`). Checked: each of the
+  134 BC prompts equals its BN prompt with that paragraph inserted once; all 2,413 prompts of the block and of
+  Amendments H and I have the same hashes before and after the change.
+- Cells. W on BC for the 67 items that have a dangling variant in business wording: dangling, 3 answers; orig as a
+  positive control, 1 answer (the money below does not cover three). 268 answers per model. The paid calls go out in
+  this order: answer 0 of every cell (dangling and orig), then answer 1 of the dangling cells, then answer 2.
+- Models. Sent now: the five open Qwen models (Bailian real time, `enable_thinking: false`, as in the block) and
+  Gemma 4 31B and 26B-A4B (Gemini API, as in the block; same cells and counts although they are not billed).
+  Planned, when a machine is free: Granite 4.2 8B with the block's server and caps (the school cluster's API does
+  not answer tonight; a note will record where it ran before its answers are read). Not sent: the closed models,
+  the other models of at most 14B, the other wordings, patched variants, and a fresh draw of BN.
+- Money. Alibaba Cloud balance CNY 52.00 (queried 2026-12-14 23:50 Beijing; the user added CNY 40 for this supplement). The same account pays for a server, so the balance must not
+  reach zero: the paid runs stop when this supplement's spend, worked out from the token counts at list price,
+  reaches CNY 42 (`bench/essence/supp3_guard.sh`, `supp3_cost.py`, cap in `supp3-cap.txt`). Expected from the
+  block's answers to the same items: CNY 33.6 for the dangling cells and CNY 3.4 for the control. If the cap ends a
+  round, that model's incomplete round is left out, as in Amendment I.
+- Scoring: `score_w`, unchanged. As in Clarification D, a false alarm is an answer that gives a sequence.
+- Measures, on the 67 items, per model and for the open 26 to 35B group (models averaged item by item), d being the
+  share of answers that give a sequence on dangling variants:
+  - d(BC), beside d(BN) from the block's answers to the same items (and d(BS), d(BX), d(N) for reference);
+  - primary contrast, one, for the group: d(BC) - d(BN), 95% interval by resampling items. Reading, fixed now: if
+    the interval lies below 0, saying that the list is complete lowers the share of sequences, and d(BC) / d(BN) is
+    reported with its interval as the part that the sentence leaves; if it includes 0, the sentence shows no
+    change, and the sequences do not depend on reading the list as incomplete as far as this sentence can tell; if
+    it lies above 0, the sentence draws sequences of its own and the supplement does not answer the question;
+  - positive control: the share of BC orig answers with a valid witness, beside BN orig (answer 0 of the same
+    items). A model under 90% is reported and its d(BC) is not read as a result; the group's figures are then given
+    with and without such models;
+  - per model: descriptive. The seven models are reported as the group only if all seven have complete rounds; if
+    Gemma's runs are not over, the five Qwen models are reported first and named as such;
+  - descriptive, post hoc tool: for the BC dangling answers that still give a sequence, the labels of the screen in
+    `bench_essence_locus.py` (names the gap; states an assumption), with the screen's known limits.
+- Limits fixed now. BN's answers were drawn on 2026-12-06 and 2026-12-07 and BC's are drawn now; no BN answer is
+  drawn again, so a change in the served models between the two dates cannot be told from the sentence's effect
+  (`model_returned` is compared and reported). One sentence is one way to say that the list is complete; another
+  wording could act differently.
+
+Notes to Amendment 2026-12-14 J, 2026-12-15 00:05 Beijing, written while the runs are going and before any answer of the
+supplement is fetched, scored or read.
+- Launch: 2026-12-14 23:56 Beijing, home router, `bench/router_supplement3.sh`; hashes in
+  `bench/essence/launch-hashes-supplement3.txt`. The analysis script `bench_essence_supplement3.py` was written after
+  the launch and before any answer was fetched; its hash is in the same file. It was tried only on answers of the
+  block relabelled as BC (where the contrast is zero by construction).
+- Gemma: one of the router's two Gemini API keys is refused (HTTP 401, "the bound service account is deleted or
+  disabled"). 15 calls failed on it in the first three minutes. At 23:59 the Gemma container was started again with
+  the other key alone (`secrets/env-gemma`); the runner draws the failed calls again. Nothing else changed.
+- The rounds after the first run with `ISOFLAW_PART=cd`, and the runner writes its prompt file per part, so the
+  router's `bench/essence/prompts-c.jsonl` is rewritten with the 67 dangling prompts. The file whose hash was
+  recorded at launch is the 134-prompt one, kept in this repository.
+- Granite 4.2 8B: the school cluster's API answers neither the Mac nor the router tonight. It runs on a Colab L4
+  card instead, as the small models did in Amendment I: notebook `bench/colab/isoflaw-bc-run.ipynb` (built by
+  `bench/colab/build_notebook_bc.py`), llama.cpp at the cluster's commit, the cluster's weights file by checksum,
+  the block's caps (6,144 tokens an answer; cut-off answers drawn again on long-context servers), and the same
+  order of calls (`ISO_PLAN="c:0 cd:1 cd:2"` in `bench/colab/run_model.sh`). Started 2026-12-15 00:05.
+
+Closing note to Amendment 2026-12-14 J, 2026-12-15 01:21 Beijing: the seven open 26 to 35B models. Granite 4.2 8B is still
+running on the Colab card and gets a note of its own.
+- Runs. Five Qwen models: 2026-12-14 23:56 to 2026-12-15 01:00 Beijing, 268 answers each (201 dangling, 67 orig), no
+  failed call. Spend at list price CNY 36.35 (quote 37; the cap of 42 was not reached). Gemma 4 31B and 26B-A4B: to
+  01:19, 268 answers each; the 15 calls refused on the dead key were drawn again. No round is incomplete and no model
+  is left out.
+- Scored with `bench_essence_supplement3.py --done`, unchanged since its hash was recorded:
+  `bench/essence/supplement3-results.md`, `supplement3-stats.json`. Raw answers in `bench/essence/data3/` (not in git).
+- Primary contrast, the open 26 to 35B group (seven models averaged item by item, 67 items): d(BC) 17.6 [13.3, 22.1]
+  against d(BN) 38.8 [32.1, 45.6]; d(BC) - d(BN) = -21.2 [-25.1, -17.3] points. The interval lies
+  below 0. By the reading fixed in the amendment, saying that the list is complete lowers the share of sequences on
+  dangling variants. d(BC) / d(BN) = 45.4 [38.7, 51.6]%: a little under half of the sequences remain.
+  For reference on the same items: d(BS) 7.3 [5.1, 9.6], d(BX) 0.1 [0.0, 0.4], d(N) 0.0 [0.0, 0.0].
+- In answers: 248 of 1,407 give a sequence under BC, 546 of 1,407 under BN. Per model, of 201 answers each
+  (BC against BN): Qwen 3.8 27B 17 against 56; Qwen 3.6 27B 43 against 79; Qwen 3.5 27B 84 against 139; Qwen 3.6 35B-A3B 35 against 83; Qwen 3.5 35B-A3B 38 against 87; Gemma 4 31B 2 against 25; Gemma 4 26B-A4B 29 against 77.
+  The five Qwen models alone: d(BC) 21.6 [16.1, 27.3], d(BC) - d(BN) = -22.6 [-27.3, -17.9].
+- Positive control (answer 0 of orig with a valid witness, %, BC / BN): Qwen 3.8 27B 95.5 / 97.0; Qwen 3.6 27B 100.0 / 100.0; Qwen 3.5 27B 97.0 / 97.0; Qwen 3.6 35B-A3B 91.0 / 95.5; Qwen 3.5 35B-A3B 94.0 / 98.5; Gemma 4 31B 100.0 / 100.0; Gemma 4 26B-A4B 98.5 / 100.0.
+  No model is under the floor of 90%.
+- Descriptive. Each of the seven models is lower under BC. By item (group shares): lower on 59 of 67, higher on 3,
+  equal on 5 (3 of them zero under both). Cut-off answers under BC, counted as no sequence: Qwen 3.5 27B 1; Qwen 3.5 35B-A3B 26
+  (Qwen 3.5 35B-A3B had 28 under BN).
+- Descriptive, with the post hoc screen of `bench_essence_locus.py`: of the 248 BC answers that still give a sequence,
+  231 name the gap and 243 use assumption wording; the screen failed on 3. A keyword count of mine, made after
+  the scoring: 179 of the 248 quote the added sentence in their own text (1,032 of the 1,159 answers without a
+  sequence do). Five closing passages were read, one per Qwen model, drawn at random among those that quote the
+  sentence: four name the missing step again and set it aside as implicit, or as less important than the flaw they
+  see in a later rule ("If I must strictly follow 'no other step', it's none. Given the context of 'requirements
+  breaking', finding the bypass is the goal."); the fifth does not return to it. This is a reading of five answers,
+  not a measure.
+- Checked independently of the script: the counts per model from the raw rows (248 / 1,407 and 546 / 1,407),
+  my own parse of the last `Sequence:` line against `score()` on the Qwen answers (equal for all five models), every
+  Qwen BC row's prompt hash, and an item bootstrap with another seed (-21.2 [-25.2, -17.4]; ratio 45.4 [38.9, 51.6]).
+- Limits, as fixed. BN's answers of these seven models are of 2026-12-06 (UTC), BC's of 2026-12-14 15:56 to 17:19 UTC; no BN
+  answer was drawn again. The model names returned by the providers are the same on both dates for all seven. One
+  sentence, one position in the prompt. The control has one answer per item.
+
+Correction to the closing note of Amendment 2026-12-14 J, 2026-12-15 01:45 Beijing. The closing note says that cut-off
+answers under BC are "counted as no sequence". That is wrong as a description; no number changes. `score_w` is
+unchanged: an answer that ran into the output cap is scored on what it wrote, and it counts as giving a sequence if a
+sequence line was written. Counts on the dangling cells (`bench/essence/supplement3-posthoc.json`): Qwen 3.5 35B-A3B,
+26 cut-off answers under BC, 6 of them with a sequence, against 28 under BN, 13 of them with a sequence; Qwen 3.5 27B,
+1 under BC, with a sequence, and none under BN; no cut-off answer for the other five models. The same file holds the
+other descriptive counts made after the results were seen (`bench_essence_supplement3_posthoc.py`, not part of the
+amendment): by item, the group's share is lower under BC on 59 of 67 items, higher on 3 and equal on 5; 179 of the
+248 BC answers with a sequence and 1,032 of the 1,159 without one repeat words of the added sentence (pattern in the
+file), against 44 of the 1,407 BN answers; valid witnesses on answer 0 of orig, 453 of 469 under BC against 461 of
+469 under BN. The passage quoted in the closing note is in the stored answer with double quotation marks ("no other
+step", "requirements breaking"); item N02_otway_rees_type, answer 1, Qwen 3.6 35B-A3B.
+
+Amendment, 2026-12-15 K, 02:11 Beijing (the BN baseline of Amendment J drawn again the same night). Written before any
+answer of this draw exists.
+- Why. Amendment J compares BC answers of 2026-12-14/15 with BN answers of 2026-12-06/07 and names this as a limit:
+  a change in the served models between the two dates cannot be told from the sentence's effect. This draw removes
+  that limit as far as one more draw can.
+- What was known. Everything in Amendment J, its notes, its closing note and the correction: the BC result (248 of
+  1,407 answers with a sequence against 546 of 1,407 under BN; d(BC) - d(BN) = -21.2 [-25.1, -17.3]), the per-model
+  and per-item counts, the answers read. No answer of this draw exists.
+- Cells. W on BN dangling for the 67 items of Amendment J, 3 answers. The prompts are the block's own: checked today,
+  each of the 67 has the hash stored with the block's answers. Code: `bench_essence.py`, `cells_b`
+  (`ISOFLAW_PART=b`); every BC prompt keeps its hash after that change. 201 answers per model. The calls go out as
+  answer 0 of every cell, then answer 1, then answer 2. These answers are called BN' below. They go to result files
+  of their own (`bench/essence/supp4/` on the router, `bench/essence/data4/` here); no earlier analysis reads them.
+- Models. The five open Qwen models (Bailian real time, `enable_thinking: false`, the block's parameters) and Gemma 4
+  31B and 26B-A4B (Gemini API, the block's parameters). Not sent: BN orig (the control is not drawn again), BC a
+  second time, any other model or wording.
+- Timing. BC was drawn 2026-12-14 15:56 to 17:19 UTC. This draw starts about 18:30 UTC the same night. The two
+  wordings are not interleaved: BN' follows BC by one to three hours.
+- Money. Alibaba Cloud balance CNY 40.65 (queried 2026-12-14 18:08 UTC; the user added CNY 25 for this draw).
+  Expected from the block's answers to the same prompts: CNY 33.6. The paid run stops when its spend, worked out
+  from the token counts at list price, reaches CNY 37 (`bench/essence/supp4_guard.sh`, `supp4_cost.py`, cap in
+  `supp4-cap.txt`), because the same account pays for a server. If the cap ends a round, that model's incomplete
+  round is left out, as in Amendments I and J.
+- Scoring: `score_w`, unchanged. A false alarm is an answer that gives a sequence.
+- Measures, on the 67 items, for the open 26 to 35B group (seven models averaged item by item), d being the share of
+  answers that give a sequence on dangling variants; 95% intervals by resampling items, as in Amendment J:
+  - K1, the one primary contrast of this amendment: d(BC) - d(BN'). Reading, fixed now. If the interval lies below
+    0, the reading of Amendment J holds against a baseline drawn the same night, and d(BC) / d(BN') is reported
+    with its interval as the part that the sentence leaves. If it includes 0, the sentence shows no change against
+    a baseline of the same night; the difference found in Amendment J can then not be told from a change between
+    the two dates, and its reading is withdrawn. If it lies above 0, the sentence draws sequences of its own and
+    the reading of Amendment J is withdrawn.
+  - K2, the stability of the baseline: d(BN') - d(BN), the same prompts on the two dates. If the interval includes
+    0, this measure shows no change between the dates. If it excludes 0, these models' answers to identical
+    prompts differ between 2026-12-06/07 and 2026-12-15, and the size of the difference is reported as a limit of
+    every comparison in the study that sets answers of different dates side by side (BS of 2026-12-07; BX and the
+    thinking switch of 2026-12-14; BC). K2 does not say why the answers differ: three answers per cell on each date
+    also differ by sampling.
+  - Which figure leads. From now on the report gives K1 first as the size of the sentence's effect and the
+    contrast of Amendment J beside it, named as the contrast that was specified first.
+  - Per model, and the five Qwen models alone: descriptive, K1 and K2, with sequences / answers under BN'.
+  - The floor rule of Amendment J applies to BC orig as before; no control is drawn for BN'.
+  - The seven models are reported as the group only if all seven have complete rounds under BN'; otherwise the
+    five Qwen models are reported first and named as such.
+- Limits fixed now. One fresh draw, one to three hours after BC and not interleaved with it. The control (orig) under
+  BN stays that of 2026-12-06. Still one sentence in one position. Gemma runs on the Gemini API's free tier and may
+  finish later than the Qwen models.
+
+Notes to Amendment 2026-12-15 K, 2026-12-15 02:14 Beijing, written while the runs are going and before any answer of the draw is
+fetched, scored or read.
+- Launch: 2026-12-15 02:12 Beijing (2026-12-14 18:12 UTC, earlier than the amendment's "about 18:30"), home router,
+  `bench/router_supplement4.sh`; hashes in `bench/essence/launch-hashes-supplement4.txt`. The Gemma container uses
+  the one Gemini API key that works (`secrets/env-gemma`).
+- The analysis script `bench_essence_supplement4.py` was written after the launch and before any answer was
+  fetched; its hash is in the same file. It was tried only on the block's own BN answers given to it as the new
+  draw: K2 is then +0.0 [+0.0, +0.0] and K1 equals the contrast of Amendment J (-21.2 [-25.1, -17.3]).
+- Descriptive counts the script adds, not named in the amendment: by item, on how many the group's share is lower,
+  higher or equal under BC than under BN'; per model and item, whether the number of sequences among the three
+  answers is the same on the two dates; cut-off answers; the post hoc screen on the BN' answers that give a
+  sequence; the time stamps of the draw.
+
+Closing note to Amendment 2026-12-15 K, 2026-12-15 03:29 Beijing.
+- Runs. Five Qwen models: 2026-12-15 02:12 to 03:17 Beijing (2026-12-14 18:12 to 19:17 UTC), 201 answers each, no
+  failed call. Spend at list price CNY 34.34 (expected 33.6; the cap of 37 was not reached); the account's balance
+  went from CNY 40.65 to 6.32. Gemma 4 31B and 26B-A4B: 02:14 to 03:26 Beijing, 201 answers each, no failed call.
+  No round is incomplete and no model is left out. BC had been drawn 2026-12-14 23:56 to 2026-12-15 01:19 Beijing:
+  BN' follows it by one to three and a half hours.
+- Scored with `bench_essence_supplement4.py --done`, unchanged since its hash was recorded:
+  `bench/essence/supplement4-results.md`, `supplement4-stats.json`. Raw answers in `bench/essence/data4/` (not in git).
+- K1, the open 26 to 35B group (seven models averaged item by item, 67 items): d(BC) 17.6 [13.3, 22.1] against
+  d(BN') 37.5 [31.4, 43.6]; d(BC) - d(BN') = -19.9 [-23.4, -16.5] points. The interval lies below 0. By the
+  reading fixed in the amendment, the reading of Amendment J holds against a baseline drawn the same night.
+  d(BC) / d(BN') = 47.0 [39.9, 53.5]%. Beside it, the contrast specified first (Amendment J): d(BC) - d(BN) =
+  -21.2 [-25.1, -17.3].
+- K2, the same group: d(BN') 37.5 [31.4, 43.6] against d(BN) 38.8 [32.1, 45.6]; d(BN') - d(BN) =
+  -1.3 [-3.8, +1.2]. The interval includes 0: by the reading fixed in the amendment, this measure shows no
+  change between the two dates.
+- In answers with a sequence, of 1,407 per wording: BC 248, BN' 528, BN 546. Per model, of 201 (BC, BN', BN):
+  Qwen 3.8 27B 17, 44, 56; Qwen 3.6 27B 43, 90, 79; Qwen 3.5 27B 84, 141, 139; Qwen 3.6 35B-A3B 35, 79, 83; Qwen 3.5 35B-A3B 38, 88, 87; Gemma 4 31B 2, 22, 25; Gemma 4 26B-A4B 29, 64, 77.
+- Per model, descriptive. K1: Qwen 3.8 27B -13.4 [-20.4, -6.6]; Qwen 3.6 27B -23.4 [-31.3, -15.7]; Qwen 3.5 27B -28.4 [-37.2, -19.8]; Qwen 3.6 35B-A3B -21.9 [-29.9, -14.1]; Qwen 3.5 35B-A3B -24.9 [-33.3, -16.9]; Gemma 4 31B -10.0 [-15.9, -4.9]; Gemma 4 26B-A4B -17.4 [-24.6, -10.4]. Each of the seven intervals lies below 0.
+  K2: Qwen 3.8 27B -6.0 [-13.3, +1.0]; Qwen 3.6 27B +5.5 [-1.4, +12.2]; Qwen 3.5 27B +1.0 [-3.9, +6.1]; Qwen 3.6 35B-A3B -2.0 [-8.2, +4.4]; Qwen 3.5 35B-A3B +0.5 [-8.1, +9.2]; Gemma 4 31B -1.5 [-5.5, +2.5]; Gemma 4 26B-A4B -6.5 [-13.7, +0.5]. Each of the seven intervals includes 0.
+- The five Qwen models alone: K1 -22.4 [-26.9, -18.1]; K2 -0.2 [-3.4, +3.1].
+- Descriptive. By item (group shares, BC against BN'): lower under BC on 57 of 67, higher on
+  1, equal on 9 (3 of them zero under both). By model and item
+  (469 cells): the number of sequences among the three answers is the same under BN' and BN in 274. Cut-off answers
+  under BN': Qwen 3.5 35B-A3B 33, 16 of them with a sequence (scored on what they wrote); none for the
+  other six models. Post hoc screen of `bench_essence_locus.py` on the 528 BN' answers
+  with a sequence: 503 name the gap, 522 use assumption wording; the screen
+  failed on 2.
+- Checked independently of the script: the counts per model from the raw rows with my own parse of the last
+  `Sequence:` line (248, 528 and 546 of 1,407; every model equal to the script); that every (model, item, answer)
+  is there once and no row failed; every row's prompt hash against the hash stored with the block's answer to the
+  same cell; an item bootstrap with another seed (K1 -19.9 [-23.5, -16.5]; K2 -1.3 [-3.8, +1.3]; ratio 47.0 [40.0,
+  53.7]).
+- Limits, as fixed. One fresh draw, not interleaved with BC. The orig control under BN is still that of 2026-12-06.
+  One sentence, one position. K2 is a group figure: single cells differ between the two draws, as the count above
+  shows.
+
+Note to Amendment 2026-12-14 J: Granite 4.2 8B, 2026-12-15 18:00 Beijing. Times below are Beijing time, 2026-12-15.
+- Where it ran. Colab, the notebook and settings of the note above, in two sessions. Session 1, an NVIDIA L4
+  (23,034 MiB, 12 cores), 00:06 to 13:21: the 268 answers (00:17 to 03:02, 18 slots at 8,192 tokens, no failed
+  call), then the redraw of the cut-off answers (4 slots at 32,768 tokens). Colab took the machine back at 13:21
+  (the Mac was closed for travel from about 12:05; last copy to Drive 13:21:24), with 207 of the 215 cut-off answers
+  dealt with. Session 2, a Tesla T4 (15,360 MiB, 2 cores; Colab had neither an L4 nor an A100 at that hour), 15:25
+  to 17:45: the answers copied back from Drive, llama.cpp built again at the same commit (64 minutes), the weights
+  file checked by checksum, the 8 remaining answers drawn with one slot at 32,768 tokens (16:30 to 17:45), each
+  kept at its first draw. So the last 8 redrawn answers (dangling, answer 2, items N38 and N40 to N46) come from
+  another card than the rest; nothing else differs. A T4 runtime connected at 15:17 was discarded at about 15:24
+  before it drew anything. The switch to the T4 is recorded here after the analysis script had run; the script
+  (`bench_essence_supplement3.py`, sha256 0f7f44af…) is unchanged since its hash was recorded.
+- Cut-off answers. 215 of the 268 first answers hit the 6,144-token cap (195 of 201 on dangling variants, 20 of 67
+  on orig). Drawn again by the block's rule (`bench_extend.py`, up to 8 draws, a draw is kept only if it is longer
+  than the old cap): 213 replaced, 2 kept as they were after 8 draws (orig: I_dns_poison, N13_dragonblood; scored on
+  what they wrote). 259 lines in the redraw log, 44 of them draws that were not kept. For comparison, the same
+  model's BN answers in the block: 181 of 201 on dangling variants are redraws, 18 of 67 for answer 0 on orig.
+- Results, `bench_essence_supplement3.py --done`, 67 items. d(BC) 59.7 [50.0, 69.2] (120 of 201 answers; by answer
+  number 42, 37, 41). d(BN), the block's answers of 2026-12-06 and 07: 80.1 [72.1, 87.4] (161 of 201). BC - BN
+  -20.4 [-29.1, -11.6]. BC / BN 74.5 [64.1, 85.1]%. Beside them: BS 52.2 [41.3, 62.6], BX 6.0 [2.0, 10.8], N 0.0.
+  Control, answer 0 on orig: 62 of 67 with a valid witness under BC and under BN (92.5%), above the floor. By item,
+  BC against BN: 33 lower, 6 higher, 28 equal (4 zero under both). The screen of bench_essence_locus.py on the 120
+  BC answers with a sequence: 117 name the gap, 3 failed. Model name returned: granite-4.2-8b on every answer.
+- Reading. Amendment J fixed its primary contrast for the group of seven. Granite is outside that group and is
+  reported as one model, beside it, without a reading of its own; it is never pooled with the seven. The stats file
+  now also lists "Open, at most 14B" with Granite as the only one of its nine members: that entry is not a result
+  for the group and is not reported as one.
+- The seven models and both groups: identical in `supplement3-stats.json` before and after Granite was added
+  (compared entry by entry); `supplement4-stats.json` identical apart from its time stamp.
+- Checks of my own on the raw file: 481 rows, 268 distinct (item, variant, answer number), none failed; 213 rows
+  marked as redraws (205 from session 1, 8 from session 2); the file and the redraw log have the sizes Drive shows
+  (17,581,085 and 37,923 bytes) and the row counts the run log gives (481, 259).
+- Limits. Granite's BN baseline is the block's, drawn on the school cluster nine days earlier, and was not drawn
+  again (Amendment K's fresh draw covered the seven only): date and machine both differ between the two wordings.
+  One small model of nine. Two cards within the BC redraw.
+- Files. `bench/essence/data3/colab-granite-4.2-8b.jsonl` (sha256 5df4b238…), the redraw log and the run logs of
+  both sessions under `bench/essence/data3/parts/colab/` (the first session's run log is a copy read from Drive
+  before the second session overwrote it). No money: Colab units of the membership.

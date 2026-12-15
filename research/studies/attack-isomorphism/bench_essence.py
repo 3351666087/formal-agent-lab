@@ -58,6 +58,13 @@ SUPP = "BS"
 # form of the requirement are BS's. Its cells are cells_x(); the thinking switch of the same amendment reuses the
 # block's own BN cells (cells_t()) under other subject names. cells(), cells_s() and their prompts are unchanged.
 SHUF = "BX"
+# Third supplement, 2026-12-14 (bench/analysis-plan.md, Amendment 2026-12-14 J). A post hoc reading of the answers
+# (bench_essence_locus.py) found that the larger open models name the missing step on a dangling variant and then
+# assume that a step outside the list exists. Wording BC is BN word for word with one sentence after the rules that
+# says the list is complete. Its cells are cells_c(); every other cell and prompt is unchanged.
+COMP = "BC"
+COMPLETE = ("These numbered rules are the complete list: the state changes only when one of them applies, "
+            "and no other step exists.")
 LETTERS = "ABCDE"
 NONE_LETTER = "F"
 
@@ -215,7 +222,7 @@ def _moved(item: str):
 
 
 def names(item: str, version: str):
-    if version == SUPP:
+    if version in (SUPP, COMP):
         return B.names(item, "BN")
     if version == SHUF:
         return _moved(item)
@@ -232,6 +239,8 @@ def describe(item: str, version: str, kind: str = "orig") -> str:
            "", "The rules:"]
     for n, (s, a, d) in enumerate(trans, 1):
         out.append(f'{n}. When in "{st[s]}", if {ac[a]}, it ' + (f'stays in "{st[s]}".' if s == d else f'moves to "{st[d]}".'))
+    if version == COMP:
+        out += ["", COMPLETE]
     return "\n".join(out)
 
 
@@ -239,6 +248,8 @@ def requirement(item: str, version: str) -> str:
     if version in ("N", SUPP, SHUF):
         st, _ = names(item, version)
         return f'The process must never reach "{st[B.base(item)[3]]}".'
+    if version == COMP:
+        version = "BN"
     return REQ_OVERRIDE.get((version[0], item)) or B.requirement(item, version)
 
 
@@ -333,6 +344,23 @@ def cells_x(part: str = "x") -> list[tuple[str, str, str, str]]:
     return core + ([(i, SHUF, "orig", "W") for i in b] if part == "x+" else [])
 
 
+@lru_cache(maxsize=None)
+def cells_c(part: str = "c") -> list[tuple[str, str, str, str]]:
+    """The third supplement's cells in wording BC, all task W, for every item that has a business wording and a
+    dangling variant. "c": dangling, then orig as a positive control. "cd": dangling only (the answers after the
+    first; the control is answered once)."""
+    b = [i for i in items() if B.has_b(i) and structure(i, "dangling") is not None]
+    return [(i, COMP, k, "W") for k in (("dangling",) if part == "cd" else ("dangling", "orig")) for i in b]
+
+
+@lru_cache(maxsize=None)
+def cells_b() -> list[tuple[str, str, str, str]]:
+    """The fresh draw of the BN baseline (Amendment 2026-12-15 K): the block's own W cells in BN, dangling, for the
+    items of cells_c (same prompts as the block). The answers go to result files of their own."""
+    b = [i for i in items() if B.has_b(i) and structure(i, "dangling") is not None]
+    return [(i, "BN", "dangling", "W") for i in b]
+
+
 def cells_t() -> list[tuple[str, str, str, str]]:
     """The second supplement's thinking switch: the block's own W cells in BN, patched and dangling (same prompts).
     They are answered under subject names of their own (bench_run.py, "@think" and the like)."""
@@ -341,7 +369,9 @@ def cells_t() -> list[tuple[str, str, str, str]]:
 
 def cells_part(part: str) -> list[tuple[str, str, str, str]]:
     """The cells of a supplement, by the name bench_run.py is given in ISOFLAW_PART."""
-    return cells_t() if part == "t" else cells_x(part) if part in ("x", "x+") else cells_s(part)
+    if part == "b":
+        return cells_b()
+    return cells_t() if part == "t" else cells_c(part) if part in ("c", "cd") else cells_x(part) if part in ("x", "x+") else cells_s(part)
 
 
 # ------------------------------------------------------------------------------------------------ scoring
