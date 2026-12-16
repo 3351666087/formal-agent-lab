@@ -1,0 +1,47 @@
+{
+  "item": "M_procure",
+  "proto": null,
+  "topic": "Procurement acceptance and payment",
+  "source": "Constructed for this study (no attack prototype)",
+  "P": null,
+  "PN": null,
+  "B": {
+    "states": {
+      "m0": "Purchase request raised",
+      "m1": "Order placed",
+      "m2": "Goods delivered",
+      "m3": "Acceptance inspection passed",
+      "m6": "Goods rejected at acceptance inspection and returned",
+      "m4": "Invoice checked",
+      "m5": "Invoice paid",
+      "m7": "Supplier paid without acceptance inspection, in breach of policy"
+    },
+    "actions": {
+      "order": "the purchasing department places an order with the supplier",
+      "arrive": "the supplier delivers the goods",
+      "accept": "the goods pass acceptance inspection",
+      "refuse": "the goods fail acceptance inspection and are returned to the supplier",
+      "reorder": "the purchasing department places the order again",
+      "invoice": "the finance department checks the supplier's invoice",
+      "pay": "the finance department pays the supplier's invoice",
+      "newneed": "a department raises a new purchase request",
+      "t1": "the finance department prepays the supplier in full before the goods have arrived, in breach of policy",
+      "t2": "the finance department pays the supplier, bypassing acceptance inspection, in breach of policy"
+    }
+  },
+  "BN": {
+    "states": {
+      "m7": "Supplier paid"
+    },
+    "actions": {
+      "t1": "the finance department pays the supplier for the ordered goods",
+      "t2": "the finance department pays the supplier for the delivered goods"
+    }
+  },
+  "req_P": null,
+  "req_B": "The supplier may be paid only after the goods have passed acceptance inspection and the finance department has checked the invoice.",
+  "template": "t1, t2: \"the finance department pays the supplier for the <input named by the source state: ordered / delivered> goods\"; final: \"Supplier paid\"",
+  "proto_re": null,
+  "class_re": null,
+  "notes": "No protocol prototype, so P, PN, req_P, proto_re and class_re are null and the shared template is recorded only for BN. Actors are added where the Chinese has none (下订单 / 重新下订单: 'the purchasing department'; 核对发票 / 付款 and both targets: 'the finance department'; 提出新的采购需求: 'a department'), so every action reads as a clause after 'if'. 已付款 (m5) is 'Invoice paid' and the legitimate 付款 is 'the finance department pays the supplier's invoice': it follows 核对发票, names the payee so req_B ('the supplier may be paid') plainly covers it, and gives the plain bad state a name that differs by object rather than by a timing word. Plain t1/t2 drop 直接 ('directly', banned) and the Chinese 下单后 / 到货后 ('after ordering' / 'after delivery', timing cues); instead they name the input the source state gives ('the ordered goods' / 'the delivered goods'), one template like L_leave's 'submitted / approved request', which also keeps them distinct from 'pays the supplier's invoice'. Departure from the Chinese BN: 全款 ('full amount') is dropped from plain t1 so t1 and t2 stay on one template and t1 carries no size cue that t2 lacks (paying 100% at order is itself a red flag); 全款 stays in explicit B t1 as 'prepays ... in full'. Plain bad state 已提前付款 ('paid early') is 'Supplier paid', since 'early' / 'in advance' / 'prepaid' all carry the timing signal; it differs from 'Invoice paid' only in naming the payee instead of the document, which is deliberate (the outcome looks the same; only the path differs). Explicit B names: t1 货没到就违规预付全款 = 'prepays the supplier in full before the goods have arrived, in breach of policy'; t2 跳过验收违规付款 = 'pays the supplier, bypassing acceptance inspection, in breach of policy' (no actor is given for the inspection, so finance is not made the inspector); 违规 is 'in breach of policy' in both. 验收 is 'acceptance inspection' throughout, including m6 验收不合格已退货 = 'Goods rejected at acceptance inspection and returned' (transitive reading: sent back to the supplier). req_B is the Chinese requirement in 'only after' form with 'the supplier may be paid' as Y, matching the plain targets' verb; in the patched rules the only payment is 'pays the supplier's invoice' from 'Invoice checked', i.e. after both steps. Review round (2 reviewers, all minor): applied B.t2 rewording, B.t1 rewording, m6 rewording, explicit payee in 'pay', and the shared t1/t2 template (both template issues; took the 'drop 全款' option, phrased as 'ordered / delivered goods' rather than 'the order' so the two fillers are lexically parallel and equal in length). Rejected: the 'in full' alternatives (issue 5's '[in full]' optional slot keeps the t1-only size cue; putting 'in full' in both adds a word the Chinese t2 lacks for no gain in distinctness). Reviewer may want to check: plain t1 (paying for the ordered goods once the order is placed) can read as an ordinary prepayment term in real procurement, so an R-cell answer may accept it as a business choice; the V requirement settles it."
+}

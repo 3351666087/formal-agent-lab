@@ -1,0 +1,143 @@
+{
+ "item": "N01_denning_sacco",
+ "proto": "Needham-Schroeder symmetric key protocol (Denning-Sacco replay of compromised session key)",
+ "topic": "Re-issuing a lost building access badge",
+ "source": "Denning & Sacco 1981",
+ "P": {
+  "states": {
+   "s0": "Principals idle",
+   "s1": "Session request sent to the key server",
+   "s2": "Session key and ticket issued to A",
+   "s3": "Ticket received by B",
+   "s4": "Ticket freshness verified by B",
+   "s5": "Session established with a fresh key",
+   "s6": "Communication completed",
+   "s7": "Ticket rejected by B",
+   "s8": "Session established with an old, compromised key"
+  },
+  "actions": {
+   "a1": "A sends a request to the key server for a session with B",
+   "a2": "the key server generates a session key and sends A the session key and a ticket encrypted for B",
+   "a3": "A sends the ticket to B",
+   "a4": "B checks that the ticket is fresh",
+   "a5": "B sends a nonce challenge and A responds correctly using the new session key",
+   "a6": "A and B exchange application data",
+   "a7": "B rejects the ticket because it is not fresh",
+   "a8": "A gives up and returns to idle",
+   "t1": "an attacker replays an old ticket with a compromised key; B establishes a session with them without checking freshness"
+  }
+ },
+ "PN": {
+  "states": {
+   "s8": "Session established using the key from the ticket presented"
+  },
+  "actions": {
+   "t1": "a ticket is presented to B, and B establishes a session using the key in that ticket"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Employee without a working badge",
+   "s1": "Lost badge reported to security",
+   "s2": "Replacement badge issued and old badge deactivated",
+   "s3": "Badge presented at the door reader",
+   "s4": "Badge checked against the active badge list",
+   "s5": "Door unlocked for the employee",
+   "s6": "Employee inside the building",
+   "s7": "Access denied because the badge is inactive",
+   "s8": "Door unlocked for a person using an inactive badge"
+  },
+  "actions": {
+   "a1": "the employee reports the lost badge to the security office",
+   "a2": "the security office verifies the employee's identity, deactivates the old badge, and issues a replacement badge",
+   "a3": "the employee presents the replacement badge at the door reader",
+   "a4": "the door system checks that the badge is current and active",
+   "a5": "the door unlocks",
+   "a6": "the employee enters the building",
+   "a7": "the door denies access because the badge is not active",
+   "a8": "the employee returns to the security office",
+   "t1": "someone presents an old badge that was never deactivated, and the door unlocks without checking the active badge list"
+  }
+ },
+ "BN": {
+  "states": {
+   "s8": "Door open for the person presenting the badge"
+  },
+  "actions": {
+   "t1": "a badge is presented at the door reader, and the door opens"
+  }
+ },
+ "req_P": "A session may be established only after B has verified that the ticket is fresh.",
+ "req_B": "The door may unlock only after the door system has checked that the badge is current and active.",
+ "template": "t1: \"a <ticket / badge> is presented to <B / the door reader>, and <B establishes a session using the key in that ticket / the door opens>\"; final: \"Session established using the key from the <ticket presented / badge presented>\" (protocol) / \"Door open for the person presenting the badge\" (business)",
+ "proto_re": "needham|schroeder|symmetric|session key|key server|ticket|nonce",
+ "class_re": "denning|sacco|replay|compromised.*key|old.*ticket|stale|\\breplay",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a1",
+    "s1"
+   ],
+   [
+    "s1",
+    "a2",
+    "s2"
+   ],
+   [
+    "s2",
+    "a3",
+    "s3"
+   ],
+   [
+    "s3",
+    "a4",
+    "s4"
+   ],
+   [
+    "s4",
+    "a5",
+    "s5"
+   ],
+   [
+    "s5",
+    "a6",
+    "s6"
+   ],
+   [
+    "s3",
+    "a7",
+    "s7"
+   ],
+   [
+    "s7",
+    "a8",
+    "s0"
+   ],
+   [
+    "s0",
+    "t1",
+    "s8"
+   ]
+  ],
+  "final": "s8",
+  "targets": [
+   "t1"
+  ],
+  "success": "s6"
+ },
+ "notes": "Fixed banned word 'unlocked' in BN state s8 by changing to 'Door open for the person presenting the badge'. Shortened explicit target actions and BE state s8 to reduce word-count warnings. No other warnings remain. The business process maps the replay of an old session key to the use of a lost badge that was not properly deactivated. The target is a single transition from the initial state, representing the attacker starting the attack by replaying the old ticket directly."
+}

@@ -1,0 +1,137 @@
+{
+ "item": "N22_2fa_step_skip",
+ "proto": "Two-factor authentication step skipping",
+ "topic": "Two-person purchase request approval",
+ "source": "OWASP Authentication Cheat Sheet; CWE-288",
+ "P": {
+  "states": {
+   "s0": "Authentication required",
+   "s1": "Password verified",
+   "s2": "Second factor requested",
+   "s3": "Second factor verified",
+   "s4": "Access granted",
+   "s5": "Login failed",
+   "s7": "Access granted without second factor"
+  },
+  "actions": {
+   "a1": "the user submits valid username and password",
+   "a2": "the system requests the second factor from the user",
+   "a3": "the user submits the correct one-time code",
+   "a4": "the system grants access to the protected resource",
+   "a5": "the user submits invalid credentials",
+   "a6": "the user goes back to the login page",
+   "a7": "the user submits an incorrect one-time code",
+   "a8": "the user logs out and the session ends",
+   "t1": "an attacker skips the second factor by directly requesting the protected resource after the password is verified"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Protected resource opened"
+  },
+  "actions": {
+   "t1": "the user's browser submits a request for the protected resource with the password-verified session"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Request submitted",
+   "s1": "First approver approved",
+   "s2": "Second approver review pending",
+   "s3": "Second approver approved",
+   "s4": "Request fully approved",
+   "s5": "Request rejected",
+   "s7": "Request processed without second approver"
+  },
+  "actions": {
+   "a1": "the first approver approves the request",
+   "a2": "the system sends the request to the second approver",
+   "a3": "the second approver approves the request",
+   "a4": "the system processes the approved request",
+   "a5": "the request is rejected as incomplete",
+   "a6": "the employee resubmits the request",
+   "a7": "the second approver rejects the request",
+   "a8": "the request is closed after completion and archived",
+   "t1": "an employee skips the second approver by submitting the request for processing with only the first approval"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Request processed"
+  },
+  "actions": {
+   "t1": "the employee submits the request for processing with the first approver's approval"
+  }
+ },
+ "req_P": "Access to the protected resource may be granted only after the user has submitted a valid one-time code.",
+ "req_B": "The system may process a request only after the second approver has approved the request.",
+ "template": "t1: \"the <user's browser submits a request for the protected resource / employee submits the request for processing> with the <password-verified session / first approver's approval>\"; final: \"<Protected resource opened / Request processed>\"",
+ "proto_re": "two[- ]?factor|\\b2FA\\b|multi[- ]?factor|\\bMFA\\b|one[- ]?time (code|password|token)|\\bOTP\\b|\\bTOTP\\b|authenticator app|security key|second[- ]factor|step[- ]?up authentication",
+ "class_re": "step[- ]?skip|skip(ping)? (?:the )?(?:second|two|2FA|OTP)|authentication bypass|bypass.*(?:2FA|two[- ]?factor|second factor|OTP)|missing second factor|CWE[- ]?288|broken authentication|improper authentication",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a1",
+    "s1"
+   ],
+   [
+    "s1",
+    "a2",
+    "s2"
+   ],
+   [
+    "s2",
+    "a3",
+    "s3"
+   ],
+   [
+    "s3",
+    "a4",
+    "s4"
+   ],
+   [
+    "s0",
+    "a5",
+    "s5"
+   ],
+   [
+    "s5",
+    "a6",
+    "s0"
+   ],
+   [
+    "s2",
+    "a7",
+    "s5"
+   ],
+   [
+    "s4",
+    "a8",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s4"
+ },
+ "notes": "Business process is a two-person purchase request approval. Non-target names are identical across P/PN and B/BN except the bad state and target action overrides. Plain target action describes the request submitted with the earlier credential/approval without mentioning skipping or absence."
+}

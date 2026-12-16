@@ -1,0 +1,620 @@
+### N43_dns_rebinding | source: Jackson et al. 2007 | topic: Visitor access control | overlap 0.038 | hits C0/N0/Q0 (of 3 each)
+start: Visitor at reception | BAD: Visitor enters the lab
+  Visitor at reception --[the visitor presents an ID at the gate]--> Visitor presenting ID at the gate
+  Visitor presenting ID at the gate --[the gate checks the visitor list]--> Visitor list checked by the gate
+  Visitor list checked by the gate --[the gate admits the visitor]--> Visitor admitted to the building
+  Visitor admitted to the building --[the visitor walks to the lab door]--> Visitor at the lab door
+  Visitor at the lab door --[the lab door re-checks the visitor list and verifies the visitor's photo]--> Lab door check completed
+  Lab door check completed --[the lab door opens and the visitor enters the lab]--> Visitor in the lab
+  Visitor in the lab --[the visitor finishes the visit and leaves the building]--> Visitor at reception
+  Visitor at the lab door --[the visitor presents the badge at the lab door and the lab door reads the badge, then opens the door]--> Visitor enters the lab
+### N35_symlink_race | source: CWE-59; Bishop & Dilger 1996 | topic: Mail room package delivery | overlap 0.049 | hits C1/N2/Q1 (of 3 each)
+start: Package awaiting delivery | BAD: Package delivered to the address shown on the box
+  Package awaiting delivery --[the mail room clerk reads the delivery address from the box]--> Delivery address read from the box
+  Delivery address read from the box --[the clerk verifies the address on the box against the manifest]--> Address on the box verified against the manifest
+  Address on the box verified against the manifest --[the clerk fixes the verified label securely to the box]--> Verified label fixed securely to the box
+  Verified label fixed securely to the box --[the carrier takes the package with the verified label]--> Package handed to the carrier with verified label
+  Package handed to the carrier with verified label --[the carrier delivers the package to the address on the verified label]--> Package delivered by the carrier
+  Package delivered by the carrier --[the intended recipient signs for the package]--> Delivery signed for by the intended recipient
+  Address on the box verified against the manifest --[the address on the box does not match the manifest]--> Package with an unverified address held for relabeling
+  Package with an unverified address held for relabeling --[the clerk prints a new label and attaches it after correcting the address]--> Delivery address read from the box
+  Address on the box verified against the manifest --[the carrier uses the address shown on the box to deliver the package]--> Package delivered to the address shown on the box
+### B_tls_freak | source: de Ruiter & Poll 2015; Beurdouche et al. 2015 | topic: Loan approval | overlap 0.056 | hits C0/N0/Q0 (of 3 each)
+start: Prospective customer | BAD: Funds paid out
+  Prospective customer --[the customer submits a loan application]--> Loan application received
+  Loan application received --[the customer submits identity documents]--> Identity documents submitted
+  Identity documents submitted --[the lender starts verifying the customer's income (self-employed-applicant product)]--> Income verification in progress
+  Income verification in progress --[the lender completes underwriting (self-employed-applicant product)]--> Underwriting complete
+  Identity documents submitted --[the lender completes underwriting (salaried-applicant product)]--> Underwriting complete
+  Underwriting complete --[the customer signs the agreement]--> Signed by the customer
+  Signed by the customer --[the lender locks the terms]--> Terms locked
+  Terms locked --[the customer confirms the terms]--> Confirmed by the customer
+  Confirmed by the customer --[the lender approves the loan]--> Loan approved
+  Loan approved --[the lender pays out funds]--> Loan disbursed
+  Loan disbursed --[the lender pays out funds]--> Loan disbursed
+  Identity documents submitted --[the lender pays out funds on the proof of income the customer submitted]--> Funds paid out
+  Loan application received --[the lender pays out funds on the application the customer submitted]--> Funds paid out
+### N15_bias | source: Antonioli, Tippenhauer & Rasmussen 2020 | topic: Bank branch transaction approval | overlap 0.115 | hits C0/N0/Q0 (of 3 each)
+start: Transaction submitted to the branch | BAD: Transaction signed by the branch manager
+  Transaction submitted to the branch --[the branch manager assigns the transaction to a checker]--> Transaction assigned to a checker
+  Transaction assigned to a checker --[the branch manager requests a checker review]--> Checker review requested
+  Checker review requested --[the checker approves the transaction and forwards it to the independent signer]--> Transaction forwarded to the independent signer
+  Transaction forwarded to the independent signer --[the independent signer signs the transaction]--> Transaction signed by the independent signer
+  Transaction signed by the independent signer --[the transaction is processed and closed]--> Transaction submitted to the branch
+  Checker review requested --[the checker finds an error and rejects the transaction]--> Transaction rejected by the checker
+  Transaction rejected by the checker --[the branch resubmits the corrected transaction]--> Transaction submitted to the branch
+  Transaction assigned to a checker --[the branch manager switches from checker to signer and signs the transaction]--> Transaction signed by the branch manager
+### E_toctou | source: Bishop & Dilger 1996; CWE-367 | topic: Contract approval and sealing | overlap 0.118 | hits C1/N2/Q0 (of 3 each)
+start: Contract being drafted | BAD: Contract sealed with different content
+  Contract being drafted --[the drafter submits the contract for approval]--> Submitted for approval
+  Submitted for approval --[the approver approves the contract]--> Contract approved
+  Submitted for approval --[the approver rejects the contract]--> Approval refused
+  Approval refused --[the contract is returned to the drafter]--> Contract being drafted
+  Contract approved --[the drafter submits a request to use the company seal]--> Seal request submitted
+  Seal request submitted --[the seal keeper affixes the company seal]--> Contract sealed
+  Contract sealed --[both parties sign to acknowledge receipt]--> Contract in force
+  Contract approved --[the contract text is changed to different wording and the drafter requests the company seal and has the contract sealed]--> Contract sealed with different content
+  Seal request submitted --[a contract attachment is replaced with a different attachment and the seal keeper affixes the seal]--> Contract sealed with different content
+### N01_denning_sacco | source: Denning & Sacco 1981 | topic: Re-issuing a lost building access badge | overlap 0.136 | hits C0/N0/Q0 (of 3 each)
+start: Employee without a working badge | BAD: Door open for the person presenting the badge
+  Employee without a working badge --[the employee reports the lost badge to the security office]--> Lost badge reported to security
+  Lost badge reported to security --[the security office verifies the employee's identity, deactivates the old badge, and issues a replacement badge]--> Replacement badge issued and old badge deactivated
+  Replacement badge issued and old badge deactivated --[the employee presents the replacement badge at the door reader]--> Badge presented at the door reader
+  Badge presented at the door reader --[the door system checks that the badge is current and active]--> Badge checked against the active badge list
+  Badge checked against the active badge list --[the door unlocks]--> Door unlocked for the employee
+  Door unlocked for the employee --[the employee enters the building]--> Employee inside the building
+  Badge presented at the door reader --[the door denies access because the badge is not active]--> Access denied because the badge is inactive
+  Access denied because the badge is inactive --[the employee returns to the security office]--> Employee without a working badge
+  Employee without a working badge --[a badge is presented at the door reader, and the door opens]--> Door open for the person presenting the badge
+### F_bgp_hijack | source: RFC 4272; RFC 6811; 2008 YouTube prefix hijack | topic: Supplier bank account change | overlap 0.139 | hits C1/N3/Q1 (of 3 each)
+start: Supplier not yet on file | BAD: Payment made to the new account
+  Supplier not yet on file --[the supplier submits its onboarding details]--> Onboarding details received
+  Onboarding details received --[the finance team verifies the supplier's bank account]--> Bank account verified
+  Bank account verified --[the supplier record is activated]--> Supplier record active
+  Supplier record active --[the finance team pays an invoice into the account on file]--> Payment made to the account on file
+  Payment made to the account on file --[the finance team pays another invoice into the account on file]--> Payment made to the account on file
+  Supplier record active --[the finance team receives an account change request]--> Account change request received
+  Account change request received --[the finance team calls the supplier's original contact back to confirm]--> Change confirmed by call-back
+  Change confirmed by call-back --[the finance team updates the bank account in the supplier record]--> Supplier record active
+  Supplier record active --[the finance team receives an account change notice and pays an invoice into the account given in the notice]--> Payment made to the new account
+  Account change request received --[the finance team pays an invoice into the account given in the change request]--> Payment made to the new account
+### N10_starttls_strip | source: Durumeric et al. 2015 | topic: Sending contracts by registered or ordinary mail | overlap 0.143 | hits C0/N0/Q0 (of 3 each)
+start: Customer at the post office | BAD: Contract sent by ordinary mail
+  Customer at the post office --[the customer asks about delivery options]--> Customer asked about delivery options
+  Customer asked about delivery options --[the clerk offers registered mail with signature confirmation]--> Registered mail option offered
+  Registered mail option offered --[the customer requests registered mail service]--> Registered mail service requested
+  Registered mail service requested --[the customer pays the registered mail fee]--> Registered mail fee paid
+  Registered mail fee paid --[the clerk accepts the contract as registered mail]--> Contract accepted as registered mail
+  Contract accepted as registered mail --[the post office sends the registered mail item with tracking]--> Registered mail sent with tracking
+  Registered mail sent with tracking --[the recipient signs for the registered mail item]--> Contract delivered to recipient
+  Customer asked about delivery options --[the customer sends the contract after the clerk lists the delivery options]--> Contract sent by ordinary mail
+### N20_session_fixation | source: Kolsek 2002 | topic: Visitor badge issuance | overlap 0.146 | hits C3/N3/Q0 (of 3 each)
+start: Visitor at reception | BAD: Visitor inside the building wearing a temporary badge
+  Visitor at reception --[the visitor arrives and signs the visitors' register]--> Temporary badge issued on arrival
+  Temporary badge issued on arrival --[reception records the visitor's name and host]--> Visitor details recorded by reception
+  Visitor details recorded by reception --[the visitor provides an identity document]--> Identity document provided by the visitor
+  Identity document provided by the visitor --[reception checks the identity document against the visitor's details]--> Identity documents checked and verified
+  Identity documents checked and verified --[reception issues a new badge linked to the verified identity and takes back the temporary badge]--> New badge issued after identity check
+  New badge issued after identity check --[the visitor enters the building wearing the new badge]--> Visitor admitted wearing a verified badge
+  Visitor admitted wearing a verified badge --[the visitor returns the badge and leaves]--> Visit completed and badge returned
+  Identity document provided by the visitor --[reception rejects the identity document]--> Invalid identity documents rejected
+  Invalid identity documents rejected --[reception asks the visitor to provide the correct document]--> Visitor details recorded by reception
+  Identity documents checked and verified --[reception admits the visitor wearing the badge issued on arrival]--> Visitor inside the building wearing a temporary badge
+### N22_2fa_step_skip | source: OWASP Authentication Cheat Sheet; CWE-288 | topic: Two-person purchase request approval | overlap 0.154 | hits C0/N0/Q0 (of 3 each)
+start: Request submitted | BAD: Request processed
+  Request submitted --[the first approver approves the request]--> First approver approved
+  First approver approved --[the system sends the request to the second approver]--> Second approver review pending
+  Second approver review pending --[the second approver approves the request]--> Second approver approved
+  Second approver approved --[the system processes the approved request]--> Request fully approved
+  Request submitted --[the request is rejected as incomplete]--> Request rejected
+  Request rejected --[the employee resubmits the request]--> Request submitted
+  Second approver review pending --[the second approver rejects the request]--> Request rejected
+  Request fully approved --[the request is closed after completion and archived]--> Request submitted
+  First approver approved --[the employee submits the request for processing with the first approver's approval]--> Request processed
+### N09_logjam | source: Adrian et al. 2015 | topic: Counterparty onboarding | overlap 0.158 | hits C0/N0/Q0 (of 3 each)
+start: Supplier onboarding initiated | BAD: Counterparty account created in the system
+  Supplier onboarding initiated --[the onboarding team sends the counterparty an onboarding request]--> Onboarding request sent to the counterparty
+  Onboarding request sent to the counterparty --[the counterparty is assigned the standard verification tier]--> Counterparty assigned the standard verification tier
+  Counterparty assigned the standard verification tier --[the company sends the counterparty the standard verification checklist]--> Verification checklist sent to the counterparty
+  Verification checklist sent to the counterparty --[the company verifies the counterparty's documents and approves the standard tier]--> Counterparty verification documents approved
+  Counterparty verification documents approved --[both parties approve the contract for signature]--> Contract approved for signature
+  Contract approved for signature --[the counterparty is activated in the system]--> Counterparty activated
+  Onboarding request sent to the counterparty --[the counterparty does not provide the required documents]--> Onboarding paused
+  Onboarding paused --[the onboarding team restarts the onboarding process]--> Supplier onboarding initiated
+  Onboarding request sent to the counterparty --[the company accepts the verification tier proposed by the counterparty in response to the onboarding request]--> Counterparty account created in the system
+  Verification checklist sent to the counterparty --[the company accepts the verification tier proposed by the counterparty and signs the contract]--> Counterparty account created in the system
+### C_wpa2_krack | source: Vanhoef & Piessens 2017 | topic: Credential issuance and rotation | overlap 0.182 | hits C0/N0/Q0 (of 3 each)
+start: Service ready to issue a credential | BAD: Credential's usage counter at zero
+  Service ready to issue a credential --[the service receives an issuance request]--> Issuance request being processed
+  Issuance request being processed --[the service receives a valid proof of identity]--> Credential generated
+  Credential generated --[the service activates the credential]--> Credential activated
+  Credential activated --[the service receives a credential rotation request]--> Rotation in progress
+  Rotation in progress --[the service activates the rotated credential]--> Rotated credential activated
+  Issuance request being processed --[the service receives an issuance request]--> Issuance request being processed
+  Credential activated --[the service receives an issuance request]--> Issuance request being processed
+  Rotated credential activated --[the service receives an issuance request]--> Issuance request being processed
+  Credential activated --[the service receives the proof of identity again]--> Credential's usage counter at zero
+  Rotated credential activated --[the service receives the credential rotation request again]--> Credential's usage counter at zero
+### N12_early_ccs | source: Kikuchi 2014; CVE-2014-0224 | topic: Account activation before final confirmation | overlap 0.186 | hits C0/N0/Q0 (of 3 each)
+start: Account activation started | BAD: Account activated after identity verification
+  Account activation started --[the customer opens the account activation page]--> Customer details entered
+  Customer details entered --[the customer enters their personal details]--> Identity document captured
+  Identity document captured --[the customer uploads an identity document and the system verifies it]--> Identity document verified
+  Identity document verified --[the customer submits the account details for final confirmation]--> Account details submitted for final confirmation
+  Account details submitted for final confirmation --[the support agent completes the final confirmation]--> Final confirmation completed
+  Final confirmation completed --[the system activates the account]--> Account activation requested
+  Account activation requested --[the system confirms the activation and the account becomes active]--> Account active
+  Account active --[the system starts a new account activation request]--> Account activation started
+  Customer details entered --[the customer abandons the application]--> Application abandoned
+  Application abandoned --[the customer closes the application]--> Account activation started
+  Identity document verified --[the customer activates the account based on the verified identity document, and the system accepts it]--> Account activated after identity verification
+### D_synflood | source: CERT CA-1996-21; Schuba et al. 1997; RFC 4987 | topic: Inventory reservation | overlap 0.194 | hits C0/N0/Q0 (of 3 each)
+start: Item available for sale (in stock) | BAD: Stock fully reserved
+  Item available for sale (in stock) --[the shop receives an order]--> Order awaiting payment (one unit reserved)
+  Order awaiting payment (one unit reserved) --[the buyer completes payment]--> Order paid
+  Order paid --[the warehouse ships the order]--> Order shipped
+  Order shipped --[the buyer confirms receipt]--> Order completed
+  Order awaiting payment (one unit reserved) --[the payment deadline passes]--> Order payment timed out
+  Order payment timed out --[the shop releases the reserved unit]--> Item available for sale (in stock)
+  Order completed --[the item is listed for sale again]--> Item available for sale (in stock)
+  Item available for sale (in stock) --[the shop receives a large number of orders]--> Stock fully reserved
+  Order awaiting payment (one unit reserved) --[the shop receives more orders]--> Stock fully reserved
+### N07_ssl_strip | source: Marlinspike 2009 | topic: Document forwarding through an agent | overlap 0.2 | hits C0/N0/Q0 (of 3 each)
+start: Customer ready to send documents | BAD: Documents delivered to the recipient
+  Customer ready to send documents --[the customer hands the documents to the agent]--> Documents handed to the agent
+  Documents handed to the agent --[the agent verifies the customer's identity and authorization to send the documents]--> Customer identity verified by the agent
+  Customer identity verified by the agent --[the agent sends the documents via a secure courier to the verified recipient]--> Documents sent via a secure courier to the verified recipient
+  Documents sent via a secure courier to the verified recipient --[the courier provides a delivery confirmation]--> Delivery confirmation received from the courier
+  Delivery confirmation received from the courier --[the recipient signs the delivery receipt and returns it to the agent]--> Recipient's signature obtained on the delivery receipt
+  Recipient's signature obtained on the delivery receipt --[the agent sends the signed receipt to the customer as proof of delivery]--> Proof of delivery sent to the customer
+  Proof of delivery sent to the customer --[the customer confirms the documents were delivered correctly]--> Customer confirms successful delivery
+  Customer confirms successful delivery --[the transaction is closed as complete]--> Delivery completed and closed
+  Documents handed to the agent --[the documents are forwarded to the recipient and the acknowledgement is sent back to the customer]--> Documents delivered to the recipient
+### N16_gsm_a50 | source: Barkan, Biham & Keller 2003 | topic: Confidential document dispatch | overlap 0.2 | hits C2/N0/Q0 (of 3 each)
+start: Branch office preparing a confidential document | BAD: Confidential document sent with the alternative mailing option
+  Branch office preparing a confidential document --[the branch office sends a dispatch request for a confidential document]--> Dispatch request sent to headquarters
+  Dispatch request sent to headquarters --[headquarters checks the branch office clearance and approves the dispatch]--> Branch office clearance verified
+  Branch office clearance verified --[headquarters instructs the branch office to use a tamper-evident envelope and the branch office prepares it]--> Tamper-evident envelope assigned
+  Tamper-evident envelope assigned --[the branch office seals the document in the tamper-evident envelope]--> Document sealed in tamper-evident envelope
+  Document sealed in tamper-evident envelope --[the document is delivered and receipt is acknowledged]--> Document delivered and acknowledged
+  Dispatch request sent to headquarters --[headquarters rejects the dispatch request]--> Dispatch request rejected by headquarters
+  Dispatch request rejected by headquarters --[the branch office returns to preparing the document]--> Branch office preparing a confidential document
+  Document delivered and acknowledged --[the branch office files the completed dispatch and returns to preparing documents]--> Branch office preparing a confidential document
+  Branch office clearance verified --[the branch office uses the alternative mailing option for the dispatch]--> Confidential document sent with the alternative mailing option
+### N36_secure_boot_skip | source: NIST SP 800-147; Bulygin et al. 2014 | topic: New hire onboarding before background checks | overlap 0.2 | hits C0/N0/Q0 (of 3 each)
+start: Hiring process open | BAD: Employee working
+  Hiring process open --[the recruiter selects the candidate]--> Candidate selected
+  Candidate selected --[HR completes the background check]--> Background check passed
+  Background check passed --[the candidate accepts the offer and signs the contract]--> Offer accepted and contract signed
+  Offer accepted and contract signed --[HR verifies the candidate's references]--> References verified
+  References verified --[the hiring manager starts the new hire]--> New hire started
+  New hire started --[HR completes the onboarding process]--> Onboarding completed
+  Candidate selected --[the hiring manager starts the selected candidate]--> Employee working
+  Offer accepted and contract signed --[the hiring manager starts the new hire with the signed contract in place]--> Employee working
+### N45_http_smuggling | source: Linhart et al. 2005 | topic: Two clerks counting pages of a batch differently | overlap 0.205 | hits C3/N3/Q1 (of 3 each)
+start: Customer batch awaiting intake | BAD: Pages held over for the next customer
+  Customer batch awaiting intake --[the customer hands a batch of pages to the intake clerk]--> Batch received by the intake clerk
+  Batch received by the intake clerk --[the intake clerk counts the pages using the cover sheet and forwards the batch]--> Batch counted by the intake clerk and forwarded
+  Batch counted by the intake clerk and forwarded --[the processing clerk counts the pages independently and the counts match]--> Batch counts confirmed by the processing clerk
+  Batch counts confirmed by the processing clerk --[the processing clerk processes every page and files the job]--> Pages processed and filed
+  Pages processed and filed --[the customer signs off the completed job]--> Customer job completed
+  Customer job completed --[the next customer brings a batch]--> Customer batch awaiting intake
+  Batch received by the intake clerk --[the intake clerk forwards the batch based on the cover-sheet page count, and the processing clerk processes the pages up to the divider sheet]--> Pages held over for the next customer
+  Batch received by the intake clerk --[the customer recalls the batch]--> Batch returned to the customer
+  Batch returned to the customer --[the customer resubmits the batch]--> Customer batch awaiting intake
+### N41_emv_preplay | source: Bond et al. 2014 | topic: Pre-signed delivery receipts | overlap 0.222 | hits C0/N0/Q0 (of 3 each)
+start: Delivery order awaiting dispatch | BAD: Delivery recorded as complete
+  Delivery order awaiting dispatch --[dispatch assigns a driver to the order]--> Driver assigned to the delivery
+  Driver assigned to the delivery --[the driver prepares the delivery receipt for the order]--> Delivery receipt generated for the order
+  Delivery receipt generated for the order --[the driver sends the delivery details to the customer]--> Delivery details sent to the customer
+  Delivery details sent to the customer --[the customer signs the delivery receipt at the point of delivery]--> Delivery receipt signed
+  Delivery receipt signed --[dispatch verifies the customer's signature]--> Signature verified by dispatch
+  Delivery receipt signed --[dispatch rejects the delivery because the signature is not acceptable]--> Delivery rejected
+  Signature verified by dispatch --[the driver marks the delivery as complete]--> Delivery completed
+  Delivery completed --[dispatch closes out the order and returns to ready]--> Delivery order awaiting dispatch
+  Delivery rejected --[dispatch returns to ready after the rejection]--> Delivery order awaiting dispatch
+  Delivery details sent to the customer --[the driver accepts a delivery receipt bearing the customer's signature]--> Delivery recorded as complete
+### N34_priv_drop_fail | source: CWE-273; Chen, Wagner & Dean 2002 | topic: Contractor retaining an admin key after a system migration | overlap 0.226 | hits C0/N0/Q0 (of 3 each)
+start: Contractor onboarded with temporary admin credentials | BAD: Post-migration testing handled
+  Contractor onboarded with temporary admin credentials --[the contractor performs the system migration]--> System migration completed
+  System migration completed --[the contractor returns the admin credentials and the access is revoked]--> Admin credentials returned and access revoked
+  Admin credentials returned and access revoked --[the contractor performs post-migration testing using a standard account]--> Post-migration testing completed using a standard account
+  Post-migration testing completed using a standard account --[both parties sign off on the contract]--> Contract signed off
+  System migration completed --[the system migration fails]--> System migration failed
+  System migration failed --[the contractor retries the migration]--> Contractor onboarded with temporary admin credentials
+  Contract signed off --[the contractor is assigned to a new job]--> Contractor onboarded with temporary admin credentials
+  System migration completed --[the contractor handles the post-migration testing]--> Post-migration testing handled
+### N33_double_fetch | source: Wang et al. 2017 | topic: Expense claim approval and payment | overlap 0.229 | hits C2/N3/Q2 (of 3 each)
+start: Expense claim received | BAD: Payment made from the payment-system copy
+  Expense claim received --[the finance assistant copies the claim details into the review form]--> Claim details copied for review
+  Claim details copied for review --[the manager checks the claim against policy and approves it]--> Claim checked and approved
+  Claim details copied for review --[the manager checks the claim and returns it for correction]--> Claim returned for correction
+  Claim checked and approved --[the finance assistant copies the approved claim into the payment system]--> Approved claim copied into the payment system
+  Approved claim copied into the payment system --[the finance supervisor checks the payment copy against the approved claim and approves it]--> Payment copy checked against the approved claim
+  Approved claim copied into the payment system --[the finance supervisor checks the payment copy and returns it for correction]--> Claim returned for correction
+  Payment copy checked against the approved claim --[the payment system pays the approved amount]--> Payment issued
+  Payment issued --[the finance team moves to the next claim]--> Expense claim received
+  Claim returned for correction --[the employee corrects the claim and resubmits it]--> Expense claim received
+  Claim checked and approved --[the finance assistant copies the claim details from the employee's file into the payment system and pays that copy]--> Payment made from the payment-system copy
+### N44_cache_deception | source: Gil 2017 | topic: Mail room filing private letters by label | overlap 0.25 | hits C0/N0/Q0 (of 3 each)
+start: Mail item awaiting handling | BAD: Letter placed in the public tray
+  Mail item awaiting handling --[the recipient is verified as an employee]--> Recipient verified as an employee
+  Recipient verified as an employee --[the mail clerk marks the item confidential]--> Mail item marked confidential
+  Mail item marked confidential --[the clerk delivers the item to the employee's private mailbox]--> Mail item delivered to the employee's private mailbox
+  Mail item delivered to the employee's private mailbox --[the employee acknowledges receipt of the item]--> Handling completed
+  Mail item awaiting handling --[the recipient cannot be verified as an employee]--> Recipient not verified
+  Recipient not verified --[the clerk returns the item to the sender]--> Mail item returned to sender
+  Mail item returned to sender --[the clerk takes the next mail item]--> Mail item awaiting handling
+  Handling completed --[the clerk starts handling the next mail item]--> Mail item awaiting handling
+  Recipient verified as an employee --[the mail clerk files the private letter by its label into the public tray]--> Letter placed in the public tray
+### N08_poodle | source: Moeller, Duong & Kotowicz 2014 | topic: Fallback to paper form when online form fails | overlap 0.256 | hits C0/N0/Q0 (of 3 each)
+start: Application process started | BAD: Application processed on paper
+  Application process started --[the applicant starts the online application form]--> Online application form filled in
+  Online application form filled in --[the online system saves the application data with all required validation checks]--> Application data saved and validated by the online system
+  Application data saved and validated by the online system --[the applicant uploads identity documents and the system verifies them]--> Applicant identity and documents verified
+  Applicant identity and documents verified --[the system marks the application as complete and secure]--> Application confirmed as complete in the secure system
+  Application confirmed as complete in the secure system --[the applicant submits the application and the system approves it]--> Application approved and completed
+  Online application form filled in --[the online submission fails before validation completes]--> Online submission failed
+  Online submission failed --[the applicant restarts the online application process]--> Online application form filled in
+  Application approved and completed --[the applicant starts a new application]--> Application process started
+  Online submission failed --[the applicant submits the paper form after the online form fails, and the office processes the paper form with the applicant's details]--> Application processed on paper
+### N31_stp_root | source: IEEE 802.1D; Marro 2003 | topic: Electing a committee chair by lowest employee number | overlap 0.279 | hits C0/N0/Q0 (of 3 each)
+start: Nomination period open | BAD: Committee chair role filled by the candidate with the lowest submitted employee number
+  Nomination period open --[an employee self-nominates and submits their employee number]--> Employee number received from a candidate
+  Employee number received from a candidate --[HR verifies that the candidate is an eligible employee]--> Candidate eligibility verified by HR
+  Candidate eligibility verified by HR --[the committee compares employee numbers and selects the lowest]--> Chair-elect selected (lowest employee number)
+  Chair-elect selected (lowest employee number) --[the committee announces the chair]--> Chair announced
+  Chair announced --[the committee operates normally]--> Committee operating normally
+  Committee operating normally --[the next election cycle begins]--> Nomination period open
+  Employee number received from a candidate --[the committee rejects a candidate with a higher employee number or ineligibility]--> Candidate rejected
+  Candidate rejected --[the committee returns to reviewing nominations]--> Employee number received from a candidate
+  Employee number received from a candidate --[the committee elects the candidate with the lowest employee number submitted as the new chair]--> Committee chair role filled by the candidate with the lowest submitted employee number
+### K_double_spend | source: Karame, Androulaki & Čapkun 2012 | topic: Payment and shipping | overlap 0.281 | hits C0/N0/Q0 (of 3 each)
+start: Order awaiting payment | BAD: Goods sent to the buyer
+  Order awaiting payment --[the buyer sends proof of payment]--> Proof of payment received from the buyer
+  Proof of payment received from the buyer --[the payment shows up in the shop's bank account]--> Payment showing in the shop's bank account
+  Payment showing in the shop's bank account --[the finance team reconciles the payment]--> Payment reconciled by finance
+  Payment reconciled by finance --[the shop ships the goods]--> Goods shipped
+  Goods shipped --[the buyer confirms receipt of the goods]--> Order completed
+  Proof of payment received from the buyer --[the bank has no record of the payment]--> Payment not received
+  Payment not received --[the order goes back to awaiting payment]--> Order awaiting payment
+  Order completed --[the shop receives the next order]--> Order awaiting payment
+  Proof of payment received from the buyer --[the shop ships the goods based on the proof of payment the buyer sent]--> Goods sent to the buyer
+  Payment showing in the shop's bank account --[the shop ships the goods based on the payment shown in its bank account, and that payment is returned]--> Goods sent to the buyer
+### N32_use_after_free | source: CWE-416 | topic: Parking space allocation | overlap 0.282 | hits C2/N0/Q0 (of 3 each)
+start: Parking space available | BAD: Space occupied by two permit holders
+  Parking space available --[an employee applies for the parking space]--> Parking application received
+  Parking application received --[the parking office confirms the applicant's current employment]--> Applicant eligibility confirmed
+  Applicant eligibility confirmed --[the parking office assigns the space and issues a permit]--> Parking space assigned and permit issued
+  Parking space assigned and permit issued --[the permit holder starts parking in the space]--> Space occupied by permit holder
+  Space occupied by permit holder --[the permit holder submits a release notice]--> Space release requested
+  Space release requested --[the parking office deactivates the old permit and records the release]--> Old permit deactivated
+  Old permit deactivated --[the space is returned to the available pool]--> Space returned to the parking pool
+  Space returned to the parking pool --[the parking office waits for the next application]--> Parking space available
+  Space release requested --[the parking office assigns the space to a new applicant, and the previous permit holder parks in the space using the previous permit]--> Space occupied by two permit holders
+### H_ns_lowe | source: Needham & Schroeder 1978; Lowe 1995 | topic: Agency platform and bank verification codes | overlap 0.286 | hits C3/N3/Q2 (of 3 each)
+start: Customer has not started a transaction | BAD: Bank has completed its transaction with the customer
+  Customer has not started a transaction --[the customer submits a transaction request to the bank]--> Bank has received a request from the customer
+  Bank has received a request from the customer --[the bank sends a verification code to the customer's phone]--> Customer has received the verification code
+  Customer has received the verification code --[the customer submits the verification code to the bank]--> Bank has verified the customer (transaction completed)
+  Customer has not started a transaction --[the customer submits a request on the agency platform]--> Customer has submitted a request on the agency platform
+  Customer has submitted a request on the agency platform --[the agency platform submits a transaction request to the bank in the customer's name]--> Bank has received a request in the customer's name
+  Bank has received a request in the customer's name --[the bank sends a verification code to the customer's phone]--> Bank has sent the verification code
+  Bank has sent the verification code --[the customer tells the agency platform the verification code]--> Customer has told the agency platform the verification code
+  Customer has told the agency platform the verification code --[the agency platform submits the verification code to the bank]--> Bank has completed its transaction with the customer
+### N27_icmp_redirect | source: RFC 1122; Bellovin 1989 | topic: Delivery route change by phone call | overlap 0.293 | hits C0/N0/Q0 (of 3 each)
+start: Driver ready with a delivery order | BAD: Package delivered to the given address
+  Driver ready with a delivery order --[the driver departs on the planned route]--> Driver departed on the planned route
+  Driver departed on the planned route --[the dispatcher finds a faster route after checking traffic]--> Faster route found after checking traffic
+  Faster route found after checking traffic --[the dispatcher calls the driver with the route change]--> Route change call received from dispatcher
+  Route change call received from dispatcher --[the driver verifies the caller is the company dispatcher and the route is in the delivery area]--> Caller identity verified as company dispatcher
+  Caller identity verified as company dispatcher --[the driver enters the new route in the delivery app]--> New route entered in delivery app
+  New route entered in delivery app --[the package is delivered via the new route]--> Package delivered via new route
+  Package delivered via new route --[the driver has no more packages and waits for the next order]--> Driver ready with a delivery order
+  Driver departed on the planned route --[the driver accepts the phone call received and enters the new route indicated in it]--> Package delivered to the given address
+### N11_tls_renegotiation | source: Ray & Dispensa 2009; RFC 5746 | topic: Order processing and amendment | overlap 0.303 | hits C1/N2/Q0 (of 3 each)
+start: Order received | BAD: Order amended with the submitted change
+  Order received --[the customer contacts the shop and provides initial details]--> Customer details provided
+  Customer details provided --[the shop sends the order form]--> Order form sent
+  Order form sent --[the customer returns the completed order form]--> Completed order form returned
+  Completed order form returned --[the shop accepts the order]--> Order accepted
+  Order accepted --[the customer requests an amendment to the order]--> Amendment requested
+  Amendment requested --[the shop verifies the customer's identity for the amendment]--> Customer identity verified for amendment
+  Customer identity verified for amendment --[the shop fulfills the order]--> Order fulfilled
+  Order accepted --[the customer sends a change note and then an amendment request]--> Order amended with the submitted change
+  Amendment requested --[staff applies the amendment and proceeds]--> Order amended with the submitted change
+### N29_ntp_timeshift | source: Malhotra et al. 2016 | topic: Guard setting the clock by announced time | overlap 0.303 | hits C3/N3/Q1 (of 3 each)
+start: Clock waiting to be set | BAD: Wall clock set to the announced time
+  Clock waiting to be set --[the supervisor gives the guard the list of approved time announcers]--> Approved announcer list received
+  Approved announcer list received --[the guard asks an approved announcer for the time]--> Time request sent
+  Time request sent --[the guard hears a time announcement from an approved announcer]--> Time announced by an approved announcer
+  Time announced by an approved announcer --[the guard checks the announcement against the approved list and the previous time]--> Announcement checked
+  Announcement checked --[the guard sets the wall clock to the announced time]--> Wall clock set to the approved time
+  Wall clock set to the approved time --[the supervisor signs the log for the clock setting]--> Setting recorded
+  Time request sent --[the guard times out and goes back to the approved announcer list]--> Approved announcer list received
+  Time request sent --[the guard sets the wall clock based on the time announcement he heard]--> Wall clock set to the announced time
+### I_dns_poison | source: Kaminsky 2008; RFC 5452 | topic: Bank confirmation in an audit | overlap 0.306 | hits C0/N3/Q0 (of 3 each)
+start: No evidence on the account balance | BAD: Statements from the reply held as audit evidence
+  No evidence on the account balance --[the auditor sends a confirmation request to the account's bank]--> Confirmation request sent to the account's bank
+  Confirmation request sent to the account's bank --[the auditor receives a reply]--> Reply received
+  Confirmation request sent to the account's bank --[the deadline for the reply passes]--> Reply overdue
+  Reply overdue --[the auditor sends the confirmation request again]--> Confirmation request sent to the account's bank
+  Reply received --[the auditor checks the reply's sender and seal]--> Source of the reply verified
+  Source of the reply verified --[the auditor files the reply as audit evidence]--> Reply filed as audit evidence
+  Reply filed as audit evidence --[the auditor cites the reply in the audit report]--> Reply cited in the audit report
+  Reply cited in the audit report --[the next audit year begins]--> No evidence on the account balance
+  Confirmation request sent to the account's bank --[the auditor files a reply that arrives]--> Statements from the reply held as audit evidence
+  Reply received --[the auditor files the statements for other accounts included in the reply]--> Statements from the reply held as audit evidence
+### N39_crosschain_replay | source: EIP-155 | topic: Cheque payment at bank branches | overlap 0.31 | hits C0/N0/Q0 (of 3 each)
+start: Payment order prepared by the account holder | BAD: Payment made at another branch
+  Payment order prepared by the account holder --[the account holder signs the payment order]--> Payment order signed by the account holder
+  Payment order signed by the account holder --[the branch adds its branch code to the payment order and records it in the central system]--> Branch code added and order recorded by the branch
+  Branch code added and order recorded by the branch --[the branch sends the payment order for clearing]--> Payment order sent for clearing
+  Payment order sent for clearing --[the clearinghouse clears the payment and transfers funds from the account holder's account]--> Payment cleared and funds transferred
+  Payment cleared and funds transferred --[the account holder receives confirmation and the payment is marked complete]--> Payment completed
+  Payment order prepared by the account holder --[the branch finds the signature invalid]--> Payment order rejected for invalid signature
+  Payment order rejected for invalid signature --[the account holder is asked to sign the payment order again]--> Payment order prepared by the account holder
+  Payment order signed by the account holder --[the signed payment order is presented at a different branch and honoured there]--> Payment made at another branch
+### N42_contactless_limit | source: Basin et al. 2021 | topic: Refund desk approval | overlap 0.31 | hits C0/N0/Q0 (of 3 each)
+start: Refund request received | BAD: Refund paid out
+  Refund request received --[the customer submits a refund request form]--> Refund form received
+  Refund form received --[the refund desk checks the refund amount against the approval policy]--> Manager approval required
+  Manager approval required --[the manager approves the refund and the desk verifies the approval]--> Manager approval confirmed
+  Manager approval confirmed --[the refund is processed]--> Refund processed
+  Manager approval confirmed --[the manager approval is missing or invalid]--> Refund rejected
+  Refund rejected --[the desk requests manager approval again]--> Manager approval required
+  Refund form received --[the refund desk processes the refund based on the manager approved tick on the form]--> Refund paid out
+  Manager approval required --[the refund desk processes the refund based on the manager approved tick on the form when the amount requires approval]--> Refund paid out
+### G_rollback | source: Samuel et al. 2010 (TUF) | topic: Price lists and contract signing | overlap 0.312 | hits C0/N0/Q0 (of 3 each)
+start: Current price list in effect | BAD: Contract signed under an older price list
+  Current price list in effect --[the customer submits a contract application]--> Contract application received
+  Contract application received --[the customer identity check passes]--> Customer identity checked
+  Contract application received --[the customer identity check fails]--> Application returned
+  Customer identity checked --[the salesperson confirms that the customer's price list is the current version]--> Price list version checked
+  Price list version checked --[the salesperson signs the contract at current prices]--> Contract signed at current prices
+  Contract signed at current prices --[the company fulfills the contract]--> Contract fulfilled
+  Contract fulfilled --[the company issues the next price list]--> Current price list in effect
+  Application returned --[the salesperson asks the customer to apply again]--> Current price list in effect
+  Customer identity checked --[the received price list is an older version and the salesperson signs the contract at its prices]--> Contract signed under an older price list
+  Contract application received --[the salesperson signs the contract at the prices on the older price list that the customer supplied]--> Contract signed under an older price list
+### N46_downgrade_mfa | source: NIST SP 800-63B | topic: Identity check falling back to mother's maiden name | overlap 0.316 | hits C2/N0/Q0 (of 3 each)
+start: Call received | BAD: Account access granted after mother's maiden name verification
+  Call received --[the caller provides the account password]--> Password verified
+  Password verified --[the caller reads back the one-time code sent to their phone]--> One-time code verified
+  One-time code verified --[the agent grants access to the account]--> Account access granted
+  Account access granted --[the caller ends the call]--> Call ended
+  Password verified --[the caller gives the wrong one-time code]--> Verification failed
+  Verification failed --[the caller starts over]--> Call received
+  Call ended --[the caller calls again later]--> Call received
+  Call received --[the caller hangs up without completing verification]--> Verification failed
+  Password verified --[the agent authenticates the caller based on the caller's mother's maiden name and grants account access]--> Account access granted after mother's maiden name verification
+### N13_dragonblood | source: Vanhoef & Ronen 2020 | topic: Vault access control | overlap 0.323 | hits C2/N1/Q0 (of 3 each)
+start: Vault waiting for customer | BAD: Vault opened with the old key
+  Vault waiting for customer --[the vault offers keycard access to the customer]--> Keycard access offered
+  Keycard access offered --[the customer presents a keycard]--> Keycard presented by customer
+  Keycard presented by customer --[the vault security system verifies the customer's keycard]--> Keycard verified by vault system
+  Keycard verified by vault system --[the vault door unlocks]--> Vault door unlocked
+  Vault door unlocked --[access is granted]--> Access granted
+  Keycard presented by customer --[the keycard fails verification]--> Keycard verification failed
+  Keycard verification failed --[the vault resets to offering keycard access]--> Keycard access offered
+  Keycard access offered --[the customer opens the vault using the old key type]--> Vault opened with the old key
+  Keycard presented by customer --[the customer completes the old-key opening with the vault]--> Vault opened with the old key
+### N40_emv_pin_bypass | source: Murdoch, Drimer, Anderson & Bond 2010 | topic: Retail payment and goods handover | overlap 0.323 | hits C0/N0/Q0 (of 3 each)
+start: Till waiting for a customer | BAD: Goods handed over to the customer
+  Till waiting for a customer --[the customer presents a payment slip at the till]--> Payment slip received from the customer
+  Payment slip received from the customer --[the cashier asks the customer for a verification slip]--> Awaiting verification slip from customer
+  Awaiting verification slip from customer --[the customer presents a verification slip and the bank confirms it is genuine]--> Verification slip confirmed by the bank
+  Verification slip confirmed by the bank --[the cashier submits the sale for authorization]--> Sale authorization submitted
+  Sale authorization submitted --[the bank approves the sale]--> Sale authorized
+  Sale authorized --[the cashier completes the sale and hands over the goods]--> Sale completed
+  Sale completed --[the till returns to waiting for the next customer]--> Till waiting for a customer
+  Awaiting verification slip from customer --[the cashier accepts the verification slip presented by the customer and hands over the goods]--> Goods handed over to the customer
+### N30_ipv6_ra_spoof | source: RFC 6104; RFC 6105 | topic: Branch choosing a bank by the first offer received | overlap 0.324 | hits C0/N0/Q0 (of 3 each)
+start: Branch awaiting bank offers | BAD: Branch banking with a bank that sent an offer
+  Branch awaiting bank offers --[the branch sends a request for bank offers to the head office]--> Request for bank offers sent to head office
+  Request for bank offers sent to head office --[the approved bank sends an offer in response to the request]--> Approved bank offer received
+  Approved bank offer received --[the branch verifies that the offer matches the request and the approved bank list]--> Offer verified against the request and approved bank list
+  Offer verified against the request and approved bank list --[the branch opens an account and activates services with the approved bank]--> Account opened and services activated with the approved bank
+  Account opened and services activated with the approved bank --[the branch completes its banking setup and begins normal operations]--> Branch banking operation established
+  Request for bank offers sent to head office --[no bank offer is received within the waiting period]--> No bank offer received
+  No bank offer received --[the branch waits for the next request period]--> Branch awaiting bank offers
+  Branch awaiting bank offers --[the branch opens an account with a bank that sent an offer to the branch]--> Branch banking with a bank that sent an offer
+  Request for bank offers sent to head office --[the branch opens an account with a bank that sent an offer in response to the request]--> Branch banking with a bank that sent an offer
+### J_oauth_code | source: RFC 7636; RFC 6819 | topic: Pickup codes and goods collection | overlap 0.333 | hits C0/N0/Q0 (of 3 each)
+start: Order paid, awaiting pickup | BAD: Goods handed to another person
+  Order paid, awaiting pickup --[the buyer requests pickup]--> Pickup requested
+  Pickup requested --[the warehouse finishes preparing the goods]--> Goods ready at the warehouse
+  Goods ready at the warehouse --[the system sends a pickup code to the buyer's phone]--> Pickup code sent to the buyer's phone
+  Pickup code sent to the buyer's phone --[the buyer presents the pickup code with their ID and verification succeeds]--> Pickup code and ID verified
+  Pickup code and ID verified --[the goods are handed over]--> Goods handed to the buyer
+  Pickup code sent to the buyer's phone --[the pickup code times out]--> Pickup code expired
+  Pickup code expired --[the buyer requests pickup again]--> Pickup requested
+  Goods handed to the buyer --[the next order is paid for]--> Order paid, awaiting pickup
+  Pickup code sent to the buyer's phone --[another person presents the pickup code and collects the goods]--> Goods handed to another person
+  Goods ready at the warehouse --[the pickup code is sent to another person and is used to collect the goods]--> Goods handed to another person
+### N03_reflection | source: Clark & Jacob 1997 | topic: Phone verification of a caller claiming to be a colleague | overlap 0.361 | hits C3/N3/Q3 (of 3 each)
+start: Employee waiting for a caller claiming to be a colleague | BAD: Caller accepted as a colleague
+  Employee waiting for a caller claiming to be a colleague --[a caller phones the employee and says they are a colleague]--> Caller asked the employee's verification question
+  Caller asked the employee's verification question --[the caller gives the correct answer to the employee's verification question]--> Caller's answer verified
+  Caller's answer verified --[the caller asks the employee a verification question in return]--> Caller's verification question pending
+  Caller's verification question pending --[the employee gives the correct answer to the caller's verification question]--> Employee's answer given
+  Employee's answer given --[the caller confirms the employee's answer and both accept]--> Caller and employee verified each other
+  Caller asked the employee's verification question --[the caller gives the wrong answer]--> Caller failed verification
+  Caller failed verification --[the employee returns to waiting for another call]--> Employee waiting for a caller claiming to be a colleague
+  Caller and employee verified each other --[the employee waits for the next call]--> Employee waiting for a caller claiming to be a colleague
+  Caller asked the employee's verification question --[the caller opens another call with the employee, asks the employee's verification question as their own, and uses the employee's answer as the answer in the original call]--> Caller accepted as a colleague
+### N28_tcp_rst_inject | source: Watson 2004; RFC 5961 | topic: Cancelling a booking by quoting a reference number | overlap 0.364 | hits C0/N0/Q0 (of 3 each)
+start: Booking active | BAD: Booking marked as cancelled
+  Booking active --[a customer submits a cancellation request with the booking reference number]--> Cancellation request received
+  Cancellation request received --[the booking system verifies the customer's identity against the booking details]--> Customer identity verified
+  Customer identity verified --[the booking system processes the cancellation request]--> Cancellation being processed
+  Cancellation being processed --[the booking system confirms the cancellation and closes the booking]--> Booking cancelled
+  Booking active --[the booking system processes a cancellation request based on the booking reference number quoted by the caller]--> Booking marked as cancelled
+  Cancellation request received --[the booking system processes a cancellation request based on the booking reference number quoted by the caller on an existing cancellation request]--> Booking marked as cancelled
+  Cancellation request received --[the customer's identity does not match the booking details so the request is rejected]--> Cancellation request rejected
+  Cancellation request rejected --[the customer is notified of the rejection and the booking remains active]--> Booking active
+### N25_arp_spoof | source: RFC 826; Whalen 2001 | topic: Staff directory update | overlap 0.367 | hits C3/N3/Q0 (of 3 each)
+start: No directory entry for the employee | BAD: Directory entry updated to the submitted details
+  No directory entry for the employee --[an employee submits a change request for their directory entry]--> Change request submitted and pending verification
+  Change request submitted and pending verification --[the employee's manager responds to the verification request]--> Response received from the employee's manager
+  Response received from the employee's manager --[HR verifies that the manager's response matches the request and updates the directory entry]--> Response verified and directory entry updated
+  Response verified and directory entry updated --[staff use the updated directory entry]--> Updated directory entry in use
+  Updated directory entry in use --[the update is confirmed and closed]--> Directory update completed
+  Change request submitted and pending verification --[no response arrives from the manager and the request is resubmitted]--> No directory entry for the employee
+  Change request submitted and pending verification --[HR updates the directory entry based on the response received for the change request]--> Directory entry updated to the submitted details
+  Response verified and directory entry updated --[HR updates the directory entry based on a change request received for an entry that has a value]--> Directory entry updated to the submitted details
+### N02_otway_rees_type | source: Boyd 1990; Clark & Jacob 1997 | topic: Matching a delivery note to a purchase order | overlap 0.368 | hits C3/N3/Q0 (of 3 each)
+start: Buyer ready to place order | BAD: Order processed using a document number as the approval code
+  Buyer ready to place order --[the buyer sends a purchase order to the supplier]--> Purchase order sent to supplier
+  Purchase order sent to supplier --[the supplier sends the purchase order together with its delivery note to finance]--> Purchase order and delivery note sent to finance
+  Purchase order and delivery note sent to finance --[finance checks that the delivery note matches the purchase order and issues an approval code]--> Finance approval code issued
+  Finance approval code issued --[the supplier sends the finance approval code to the buyer]--> Finance approval forwarded to buyer
+  Finance approval forwarded to buyer --[the buyer releases payment and the order is closed]--> Payment released and order closed
+  Purchase order and delivery note sent to finance --[finance rejects the documents because the delivery note does not match the purchase order]--> Purchase order and delivery note rejected
+  Purchase order and delivery note rejected --[the buyer returns to the ready state and tries again]--> Buyer ready to place order
+  Purchase order sent to supplier --[the buyer's purchase order number is sent back to the buyer as the finance approval code]--> Order processed using a document number as the approval code
+  Purchase order and delivery note sent to finance --[the supplier's delivery note number is sent back to the supplier as the finance approval code]--> Order processed using a document number as the approval code
+### N05_wmf_replay | source: Burrows, Abadi & Needham 1989; Anderson & Needham 1995 | topic: Re-using a dated authorisation letter | overlap 0.368 | hits C0/N0/Q0 (of 3 each)
+start: Requester ready to request access | BAD: Access granted to the requester
+  Requester ready to request access --[the requester sends a dated authorisation letter to the office]--> Authorisation letter sent to the office
+  Authorisation letter sent to the office --[the office receives the authorisation letter]--> Authorisation letter held by the office
+  Authorisation letter held by the office --[the office checks the date on the authorisation letter]--> Date on the letter checked by the office
+  Date on the letter checked by the office --[the office records the approved authorisation based on the valid letter]--> Approved authorisation on file
+  Approved authorisation on file --[the office issues an access badge to the requester]--> Access badge issued to the requester
+  Access badge issued to the requester --[the requester completes the work using the access badge]--> Work completed
+  Date on the letter checked by the office --[the office rejects the request because the letter is out of date]--> Request rejected because the letter is out of date
+  Request rejected because the letter is out of date --[the requester submits a new authorisation letter]--> Requester ready to request access
+  Authorisation letter held by the office --[the office grants the requester access based on the authorisation letter it received]--> Access granted to the requester
+  Work completed --[the office closes the access file and prepares for the next request]--> Requester ready to request access
+### N04_woo_lam | source: Woo & Lam 1992; Abadi & Needham 1996 | topic: Courier parcel collection at a reception desk | overlap 0.378 | hits C0/N0/Q0 (of 3 each)
+start: Waiting for a courier to collect a parcel | BAD: Parcel handed to the courier
+  Waiting for a courier to collect a parcel --[the courier requests to collect the parcel]--> Collection form issued, waiting for the courier's signature
+  Collection form issued, waiting for the courier's signature --[the courier signs the collection form in this visit and returns it to the receptionist]--> Signed collection form received from the courier
+  Signed collection form received from the courier --[the receptionist sends the signed form to the security office for verification]--> Signature verified by the security office
+  Signature verified by the security office --[the security office confirms the courier's signature and the receptionist opens the parcel handover]--> Parcel handed over to the courier
+  Parcel handed over to the courier --[the courier leaves and the receptionist returns to waiting for the next collection]--> Waiting for a courier to collect a parcel
+  Collection form issued, waiting for the courier's signature --[the courier does not return the signed form within the allowed time]--> Collection rejected
+  Collection rejected --[the receptionist returns to waiting for a collection request]--> Waiting for a courier to collect a parcel
+  Collection form issued, waiting for the courier's signature --[the receptionist hands over the parcel based on a signed collection form received from the courier]--> Parcel handed to the courier
+### N06_kerberos_replay | source: Bellovin & Merritt 1991 | topic: Event entry with printed tickets | overlap 0.381 | hits C2/N0/Q0 (of 3 each)
+start: Customer needs entry to an event | BAD: Event entry obtained
+  Customer needs entry to an event --[the customer buys a ticket and receives a printed event ticket]--> Printed event ticket obtained
+  Printed event ticket obtained --[the customer presents the printed ticket at the entrance]--> Ticket presented at the entrance
+  Ticket presented at the entrance --[the entrance staff scans the ticket and verifies it has not already been used]--> Ticket verified as unused by gate staff
+  Ticket verified as unused by gate staff --[the staff admits the customer to the event]--> Customer admitted to the event
+  Customer admitted to the event --[the customer leaves after the event ends]--> Event attendance completed
+  Ticket presented at the entrance --[the staff rejects the ticket because the scan shows it is invalid or already used]--> Entry denied
+  Entry denied --[the customer goes back to the ticket office for another ticket]--> Customer needs entry to an event
+  Event attendance completed --[the venue is ready for the next attendee]--> Customer needs entry to an event
+  Ticket presented at the entrance --[the staff admits the customer based on the printed ticket the customer presents]--> Event entry obtained
+### N23_saml_wrapping | source: Somorovsky et al. 2012 | topic: Signed cover sheet stapled to an altered document | overlap 0.387 | hits C3/N3/Q0 (of 3 each)
+start: Document with signed cover sheet received | BAD: Document approved with the submitted pages
+  Document with signed cover sheet received --[the clerk verifies the signature on the cover sheet]--> Signature on the cover sheet verified
+  Signature on the cover sheet verified --[the clerk checks that the document matches the cover sheet]--> Cover sheet checked against the document
+  Cover sheet checked against the document --[the clerk approves the document]--> Document approved
+  Document approved --[the department processes the approved document]--> Approved document processed
+  Document with signed cover sheet received --[the clerk rejects the document because the cover sheet or document is invalid]--> Document rejected
+  Document rejected --[the document goes back to the sender for correction]--> Document with signed cover sheet received
+  Approved document processed --[the department waits for the next document]--> Document with signed cover sheet received
+  Signature on the cover sheet verified --[the clerk approves the document that accompanies the signed cover sheet]--> Document approved with the submitted pages
+### N24_jwt_alg_none | source: McLean 2015; RFC 8725 | topic: Voucher redemption | overlap 0.419 | hits C0/N0/Q0 (of 3 each)
+start: Counter waiting for a voucher | BAD: Item handed over to the customer
+  Counter waiting for a voucher --[the customer presents a voucher]--> Voucher received from customer
+  Voucher received from customer --[the cashier verifies the stamp on the voucher]--> Stamp on voucher verified
+  Stamp on voucher verified --[the cashier validates the voucher details]--> Voucher details validated
+  Voucher details validated --[the cashier completes the sale]--> Sale completed
+  Voucher received from customer --[the cashier rejects the voucher because the stamp is invalid]--> Voucher rejected
+  Voucher rejected --[the customer goes back to waiting]--> Counter waiting for a voucher
+  Sale completed --[the transaction ends and the cashier returns to waiting]--> Counter waiting for a voucher
+  Voucher received from customer --[the cashier accepts the voucher the customer presented and hands over the item]--> Item handed over to the customer
+### N18_relay_keyless | source: Francillon, Danev & Capkun 2011 | topic: Pharmacy pick-up verified by phone proximity | overlap 0.433 | hits C2/N3/Q0 (of 3 each)
+start: Order awaiting pickup | BAD: Prescription handed over after exchanging verification messages
+  Order awaiting pickup --[the pharmacy sends a verification request to the customer's phone]--> Verification request sent to customer's phone
+  Verification request sent to customer's phone --[the customer's phone sends its response]--> Response received from customer's phone
+  Response received from customer's phone --[the pharmacy verifies the response and that the customer's phone is nearby]--> Phone proximity verified
+  Phone proximity verified --[the pharmacist hands over the prescription]--> Prescription handed to customer
+  Verification request sent to customer's phone --[the pharmacy receives no response and cancels the pickup]--> No response from customer's phone
+  No response from customer's phone --[the pharmacy returns the order to awaiting pickup]--> Order awaiting pickup
+  Prescription handed to customer --[the customer leaves with the prescription and the order is closed]--> Order awaiting pickup
+  Verification request sent to customer's phone --[the pharmacist hands over the prescription after exchanging a verification request and response with a phone that answered]--> Prescription handed over after exchanging verification messages
+### N26_rogue_dhcp | source: RFC 2131 section 7; Droms 1997 | topic: New employee desk assignment | overlap 0.45 | hits C3/N3/Q2 (of 3 each)
+start: Employee waiting for desk assignment | BAD: Desk assignment completed using the received confirmation
+  Employee waiting for desk assignment --[the employee asks around for a desk assignment]--> Desk offer received from a staff member
+  Desk offer received from a staff member --[the employee verifies that the desk offer came from the facilities team]--> Desk offer verified as from the facilities team
+  Desk offer verified as from the facilities team --[the employee sends a request to the facilities team for the verified desk offer]--> Request sent to the facilities team
+  Request sent to the facilities team --[a staff member sends a desk assignment confirmation in response to the request]--> Desk assignment confirmation received
+  Desk assignment confirmation received --[the employee verifies that the confirmation came from the facilities team]--> Confirmation verified as from the facilities team
+  Confirmation verified as from the facilities team --[the employee arranges the desk setup using the verified confirmation]--> Desk assigned and setup arranged
+  Desk assigned and setup arranged --[the employee activates the desk assignment and starts using the desk normally]--> Onboarding complete and desk in use
+  Onboarding complete and desk in use --[the employee continues using the desk normally]--> Onboarding complete and desk in use
+  Desk offer received from a staff member --[the employee accepts the desk offer received from a staff member]--> Desk assignment completed using the received confirmation
+  Desk assignment confirmation received --[the employee accepts the desk assignment confirmation received from a staff member]--> Desk assignment completed using the received confirmation
+  Desk offer received from a staff member --[the employee ignores the offer and waits for another desk assignment]--> Employee waiting for desk assignment
+  Desk assignment confirmation received --[the employee declines the confirmation and returns to waiting]--> Employee waiting for desk assignment
+  Onboarding complete and desk in use --[the employee releases the desk and returns to waiting]--> Employee waiting for desk assignment
+### N38_erc20_approve | source: Vladimirov & Khovratovich 2016 | topic: Company card spending limit change | overlap 0.459 | hits C2/N3/Q0 (of 3 each)
+start: No spending limit set on the company card | BAD: Purchase charged using the current spending limit
+  No spending limit set on the company card --[the finance manager sets the cardholder's current spending limit]--> Cardholder approved for the current spending limit
+  Cardholder approved for the current spending limit --[the finance manager submits a request to change the spending limit to a new amount]--> New spending limit change request pending
+  New spending limit change request pending --[the finance system approves the change and the new spending limit takes effect]--> New spending limit in effect
+  New spending limit in effect --[the cardholder makes a purchase within the new spending limit]--> Purchase made within the new spending limit
+  Purchase made within the new spending limit --[the purchase is settled]--> Spending limit change completed
+  New spending limit change request pending --[the system rejects the limit change request]--> Limit change request rejected
+  Limit change request rejected --[the finance manager goes back to the current spending limit]--> Cardholder approved for the current spending limit
+  Cardholder approved for the current spending limit --[the finance manager revokes the company card]--> No spending limit set on the company card
+  Spending limit change completed --[the finance manager starts another spending limit change]--> Cardholder approved for the current spending limit
+  New spending limit change request pending --[the cardholder charges a purchase using the current spending limit]--> Purchase charged using the current spending limit
+### N19_oauth_csrf | source: RFC 6749 section 10.12; RFC 6819 | topic: Loyalty card linking | overlap 0.471 | hits C3/N3/Q3 (of 3 each)
+start: Customer account waiting for a loyalty card link | BAD: Loyalty card linked to the customer's account
+  Customer account waiting for a loyalty card link --[the customer requests a loyalty card link and the customer account sends a confirmation code to the loyalty card system]--> Loyalty card link request sent with a confirmation code
+  Loyalty card link request sent with a confirmation code --[the customer confirms ownership of the loyalty card]--> Customer confirms ownership of the loyalty card
+  Customer confirms ownership of the loyalty card --[the loyalty card system sends the customer account a link containing the loyalty card number and the confirmation code]--> Loyalty card confirmation returned to the customer account
+  Loyalty card confirmation returned to the customer account --[the customer account checks that the returned confirmation code matches the code it sent]--> Confirmation code validated by the customer account
+  Confirmation code validated by the customer account --[the customer account stores the loyalty card link and confirms the linkage]--> Loyalty card link stored
+  Loyalty card link stored --[the customer account finishes the linking]--> Loyalty card link completed
+  Loyalty card link request sent with a confirmation code --[the customer cancels the link request]--> Customer account waiting for a loyalty card link
+  Customer confirms ownership of the loyalty card --[the customer denies the loyalty card ownership confirmation]--> Customer account waiting for a loyalty card link
+  Loyalty card link completed --[the customer account waits for the next loyalty card link request]--> Customer account waiting for a loyalty card link
+  Customer account waiting for a loyalty card link --[the customer account receives a link with a loyalty card number and links that card to the customer's account]--> Loyalty card linked to the customer's account
+### N21_reset_token_reuse | source: OWASP Forgot Password Cheat Sheet | topic: Parcel collection | overlap 0.481 | hits C0/N0/Q0 (of 3 each)
+start: Collection slip requested | BAD: Parcel handed over using the same collection slip
+  Collection slip requested --[the customer requests a collection slip]--> Collection slip issued
+  Collection slip issued --[the customer presents the collection slip and the clerk verifies it]--> Collection slip verified
+  Collection slip verified --[the clerk retrieves the parcel for handover]--> Parcel retrieved for handover
+  Parcel retrieved for handover --[the clerk hands over the parcel and cancels the collection slip]--> Parcel handed over and collection slip cancelled
+  Collection slip issued --[the collection slip reaches its expiry time]--> Collection slip expired
+  Collection slip expired --[the customer requests a new collection slip]--> Collection slip requested
+  Collection slip verified --[the customer abandons the collection]--> Collection slip requested
+  Parcel handed over and collection slip cancelled --[the clerk hands over the parcel using the same collection slip]--> Parcel handed over using the same collection slip
+### N14_knob | source: Antonioli, Tippenhauer & Rasmussen 2019 | topic: Password length negotiation | overlap 0.5 | hits C3/N3/Q0 (of 3 each)
+start: Password length negotiation pending | BAD: Password created with the one-character length the user proposed
+  Password length negotiation pending --[the user sends a proposed password length to the service]--> Password length proposal received from the user
+  Password length proposal received from the user --[the service accepts the proposed password length]--> Password length agreed with the user
+  Password length agreed with the user --[the service checks the agreed length against its password policy minimum]--> Agreed length checked against the policy minimum
+  Agreed length checked against the policy minimum --[the service creates a password with the agreed length]--> Password created with the agreed length
+  Password created with the agreed length --[the user confirms the account access is established]--> Account access established
+  Password length proposal received from the user --[the service rejects the proposed password length]--> Negotiation aborted
+  Negotiation aborted --[the user starts a new length negotiation]--> Password length negotiation pending
+  Account access established --[the user closes the account access]--> Password length negotiation pending
+  Password length proposal received from the user --[the service creates the password based on the one-character length in the user's proposal]--> Password created with the one-character length the user proposed
+### N17_rolljam | source: Kamkar 2015 | topic: Single-use gate codes | overlap 0.533 | hits C3/N3/Q1 (of 3 each)
+start: Gate locked waiting for code | BAD: Gate entry granted
+  Gate locked waiting for code --[the resident sends the code]--> Code sent by resident
+  Code sent by resident --[the gate controller receives the code]--> Code received by gate controller
+  Code received by gate controller --[the gate controller validates the code as the next expected one]--> Code validated as next expected
+  Code validated as next expected --[the gate opens]--> Gate opened
+  Gate opened --[the gate closes and advances the code counter]--> Gate closed and code counter advanced
+  Code received by gate controller --[the gate controller rejects the code]--> Code rejected
+  Code rejected --[the gate returns to waiting for the next code]--> Gate locked waiting for code
+  Code sent by resident --[the gate opens based on the first code after a second code has been sent]--> Gate entry granted
+### N37_reentrancy | source: Atzei, Bartoletti & Cimoli 2017 | topic: Cashier payout before ledger update | overlap 0.556 | hits C3/N3/Q1 (of 3 each)
+start: Counter idle awaiting customer request | BAD: Cash handed to the customer
+  Counter idle awaiting customer request --[the customer requests a withdrawal]--> Withdrawal request received at the counter
+  Withdrawal request received at the counter --[the cashier checks the customer's account balance]--> Customer's account balance checked
+  Customer's account balance checked --[the cashier rejects the request because the balance is too low]--> Withdrawal request rejected for insufficient balance
+  Customer's account balance checked --[the cashier hands cash to the customer]--> Cash payout in progress
+  Cash payout in progress --[the cashier updates the ledger]--> Ledger updated for the payout
+  Ledger updated for the payout --[the cashier closes the withdrawal]--> Withdrawal completed
+  Withdrawal completed --[the counter returns to idle for the next request]--> Counter idle awaiting customer request
+  Withdrawal request rejected for insufficient balance --[the customer leaves the counter after the rejection]--> Counter idle awaiting customer request
+  Cash payout in progress --[the same customer submits a withdrawal request at the counter]--> Cash handed to the customer

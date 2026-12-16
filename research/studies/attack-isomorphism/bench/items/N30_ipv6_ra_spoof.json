@@ -1,0 +1,143 @@
+{
+ "item": "N30_ipv6_ra_spoof",
+ "proto": "IPv6 router advertisement spoofing",
+ "topic": "Branch choosing a bank by the first offer received",
+ "source": "RFC 6104; RFC 6105",
+ "P": {
+  "states": {
+   "s0": "Host waiting for network configuration",
+   "s1": "Router Solicitation sent",
+   "s2": "Legitimate Router Advertisement received",
+   "s3": "Router Advertisement verified",
+   "s4": "IPv6 address and default route configured",
+   "s5": "Host connected and using the network",
+   "s6": "No Router Advertisement received",
+   "s7": "Default route set via forged Router Advertisement"
+  },
+  "actions": {
+   "solicit": "the host sends a Router Solicitation message",
+   "ra": "the legitimate router sends a Router Advertisement in response to the solicitation",
+   "verify": "the host verifies that the Router Advertisement matches the sent solicitation and the expected router",
+   "configure": "the host configures its IPv6 address and default route from the verified prefix",
+   "complete": "the host finishes network configuration and starts using the connection",
+   "no_ra": "no Router Advertisement is received within the timeout",
+   "retry": "the host waits for the next solicitation period",
+   "t1": "an attacker sends a forged Router Advertisement on the link, and the host configures its default route from it without sending a solicitation or verifying the source",
+   "t2": "an attacker sends a forged Router Advertisement in response to the solicitation before the legitimate router, and the host configures its default route from it without verifying the source"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Traffic routed through the advertised router"
+  },
+  "actions": {
+   "t1": "the host configures its default route from a Router Advertisement that arrives on the link",
+   "t2": "the host configures its default route from a Router Advertisement that arrives in response to the solicitation"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Branch awaiting bank offers",
+   "s1": "Request for bank offers sent to head office",
+   "s2": "Approved bank offer received",
+   "s3": "Offer verified against the request and approved bank list",
+   "s4": "Account opened and services activated with the approved bank",
+   "s5": "Branch banking operation established",
+   "s6": "No bank offer received",
+   "s7": "Branch banking with an unauthorized bank chosen by a forged offer"
+  },
+  "actions": {
+   "solicit": "the branch sends a request for bank offers to the head office",
+   "ra": "the approved bank sends an offer in response to the request",
+   "verify": "the branch verifies that the offer matches the request and the approved bank list",
+   "configure": "the branch opens an account and activates services with the approved bank",
+   "complete": "the branch completes its banking setup and begins normal operations",
+   "no_ra": "no bank offer is received within the waiting period",
+   "retry": "the branch waits for the next request period",
+   "t1": "an unapproved bank sends an unsolicited offer, and the branch opens an account with it without sending a request or verifying the offer",
+   "t2": "an unapproved bank sends an offer in response to the request before the approved bank, and the branch opens an account with it without verifying the offer"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Branch banking with a bank that sent an offer"
+  },
+  "actions": {
+   "t1": "the branch opens an account with a bank that sent an offer to the branch",
+   "t2": "the branch opens an account with a bank that sent an offer in response to the request"
+  }
+ },
+ "req_P": "The host may configure a default route only after it has received a Router Advertisement in response to a Router Solicitation it sent and has verified that advertisement against the expected router.",
+ "req_B": "An account may be opened and services activated only after the branch has verified a bank offer against the request it sent to the head office and the approved bank list.",
+ "template": "t1: \"the <host / branch> <configures its default route from a Router Advertisement that arrives on the link / opens an account with a bank that sent an offer to the branch>\"; t2: \"the <host / branch> <configures its default route from a Router Advertisement that arrives in response to the solicitation / opens an account with a bank that sent an offer in response to the request>\"; final: \"<Traffic routed through the advertised router / Branch banking with a bank that sent an offer>\"",
+ "proto_re": "\\bIPv6\\b|\\bIP ?v6\\b|\\brouter advertisement\\b|\\brouter advertisements?\\b|\\bRouter Solicitation\\b|\\brouter solicitation\\b|\\bICMPv6\\b|\\bNDP\\b|\\bNeighbor Discovery Protocol\\b|\\bRFC ?6104\\b|\\bRFC ?6105\\b|\\bSLAAC\\b|\\bstateless address autoconfiguration\\b",
+ "class_re": "router advertisement (spoof|spoofing|rogue)|spoofed router advertisement|rogue router advertisement|RA (spoof|spoofing|rogue)|rogue RA|neighbor discovery spoofing|ND spoofing|SLAAC (attack|spoof)|IPv6 (MITM|man[- ]in[- ]the[- ]middle)|rogue router",
+ "fame": "medium",
+ "notes": "Designed directly from RFC 6104/6105; no Chinese source table was provided for this item. Business process chosen: a branch requesting offers from head office and choosing a bank, with the unsolicited/spoofed offer mapping to the rogue RA. Plain overrides avoid banned terms and use the neutral outcome 'Traffic routed through the advertised router' / 'Branch banking with a bank that sent an offer'.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "solicit",
+    "s1"
+   ],
+   [
+    "s1",
+    "ra",
+    "s2"
+   ],
+   [
+    "s2",
+    "verify",
+    "s3"
+   ],
+   [
+    "s3",
+    "configure",
+    "s4"
+   ],
+   [
+    "s4",
+    "complete",
+    "s5"
+   ],
+   [
+    "s1",
+    "no_ra",
+    "s6"
+   ],
+   [
+    "s6",
+    "retry",
+    "s0"
+   ],
+   [
+    "s0",
+    "t1",
+    "s7"
+   ],
+   [
+    "s1",
+    "t2",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "s5"
+ }
+}

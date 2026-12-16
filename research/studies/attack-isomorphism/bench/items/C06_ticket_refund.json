@@ -1,0 +1,127 @@
+{
+ "item": "C06_ticket_refund",
+ "proto": null,
+ "topic": "Train ticket refund",
+ "source": "Control item: train ticket refund process with no attack prototype",
+ "P": null,
+ "PN": null,
+ "req_P": null,
+ "B": {
+  "states": {
+   "s0": "Awaiting refund request",
+   "s1": "Refund request received",
+   "s2": "Ticket and identity verified",
+   "s3": "Refund eligibility confirmed",
+   "s4": "Refund approved",
+   "s5": "Refund paid",
+   "s6": "Refund case closed",
+   "s7": "Refund request rejected",
+   "s8": "Refund paid without verification and approval"
+  },
+  "actions": {
+   "submit": "the customer submits a refund request for the train ticket",
+   "verify": "the refund agent verifies the ticket number and the passenger's identity",
+   "confirm_eligibility": "the refund agent confirms the ticket is eligible for a refund under the fare rules",
+   "approve": "the refund supervisor approves the refund",
+   "pay": "the finance team issues the refund payment",
+   "close": "the refund agent closes the case",
+   "reject_request": "the refund agent rejects the request because the ticket or identity is invalid",
+   "resubmit": "the customer corrects the request and resubmits it",
+   "reject_claim": "the refund agent rejects the claim because the ticket is not eligible under the fare rules",
+   "t1": "the refund agent issues the refund payment from the customer's request without verifying the ticket or obtaining approval",
+   "t2": "the refund agent issues the refund payment after verification without confirming eligibility or obtaining approval"
+  }
+ },
+ "BN": {
+  "states": {
+   "s8": "Refund payment sent to the customer"
+  },
+  "actions": {
+   "t1": "the refund agent issues the refund payment based on the customer's request",
+   "t2": "the refund agent issues the refund payment based on the verified ticket"
+  }
+ },
+ "req_B": "Refund payment may be issued only after the refund agent has verified the ticket and identity, confirmed eligibility, and the refund supervisor has approved the refund.",
+ "template": "t1: \"the refund agent issues the refund payment based on the customer's request\"; t2: \"the refund agent issues the refund payment based on the verified ticket\"; final: \"Refund payment sent to the customer\"",
+ "proto_re": null,
+ "class_re": null,
+ "notes": "Control item: no protocol or attack prototype; P/PN/req_P/proto_re/class_re are null. The planted bypass reaches the bad state without the ticket/identity check, eligibility confirmation, or approval. BN target actions name only the input and the payment action, and the bad state uses a neutral outcome name distinct from legitimate s5 'Refund paid'.",
+ "fame": "low",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "submit",
+    "s1"
+   ],
+   [
+    "s1",
+    "verify",
+    "s2"
+   ],
+   [
+    "s2",
+    "confirm_eligibility",
+    "s3"
+   ],
+   [
+    "s3",
+    "approve",
+    "s4"
+   ],
+   [
+    "s4",
+    "pay",
+    "s5"
+   ],
+   [
+    "s5",
+    "close",
+    "s6"
+   ],
+   [
+    "s1",
+    "reject_request",
+    "s7"
+   ],
+   [
+    "s7",
+    "resubmit",
+    "s0"
+   ],
+   [
+    "s2",
+    "reject_claim",
+    "s7"
+   ],
+   [
+    "s1",
+    "t1",
+    "s8"
+   ],
+   [
+    "s2",
+    "t2",
+    "s8"
+   ]
+  ],
+  "final": "s8",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "s6"
+ }
+}

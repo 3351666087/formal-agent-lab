@@ -1,0 +1,140 @@
+{
+ "item": "N06_kerberos_replay",
+ "proto": "Kerberos ticket replay within the lifetime window",
+ "topic": "Event entry with printed tickets",
+ "source": "Bellovin & Merritt 1991",
+ "P": {
+  "states": {
+   "s0": "Client needs access to a service",
+   "s1": "Ticket-granting ticket obtained",
+   "s2": "Service ticket obtained",
+   "s3": "Authenticator verified by the service",
+   "s4": "Service session active",
+   "s5": "Service session completed",
+   "s6": "Service access denied",
+   "s7": "Service access granted on an attacker's replayed ticket"
+  },
+  "actions": {
+   "auth": "the client authenticates to the authentication server and receives a ticket-granting ticket",
+   "svc": "the client presents the ticket-granting ticket to the ticket-granting server and receives a service ticket",
+   "prove": "the client sends the service ticket and an authenticator proving possession of the session key, and the service verifies both",
+   "begin": "the service grants access to the client",
+   "finish": "the client ends the service session",
+   "reject": "the service rejects the service ticket because the authenticator check fails",
+   "back": "the client returns to needing access for another attempt",
+   "next": "the service is ready for the next client",
+   "t1": "an attacker replays a captured valid service ticket to the service and it accepts it without verifying an authenticator proving possession of the session key"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Service access obtained"
+  },
+  "actions": {
+   "t1": "the service grants access based on the service ticket the client presents"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Customer needs entry to an event",
+   "s1": "Printed event ticket obtained",
+   "s2": "Ticket presented at the entrance",
+   "s3": "Ticket verified as unused by gate staff",
+   "s4": "Customer admitted to the event",
+   "s5": "Event attendance completed",
+   "s6": "Entry denied",
+   "s7": "Customer entered using a re-used printed ticket"
+  },
+  "actions": {
+   "auth": "the customer buys a ticket and receives a printed event ticket",
+   "svc": "the customer presents the printed ticket at the entrance",
+   "prove": "the entrance staff scans the ticket and verifies it has not already been used",
+   "begin": "the staff admits the customer to the event",
+   "finish": "the customer leaves after the event ends",
+   "reject": "the staff rejects the ticket because the scan shows it is invalid or already used",
+   "back": "the customer goes back to the ticket office for another ticket",
+   "next": "the venue is ready for the next attendee",
+   "t1": "a fraudster presents a copied printed ticket and the staff admits them without checking that the ticket has not already been used"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Event entry obtained"
+  },
+  "actions": {
+   "t1": "the staff admits the customer based on the printed ticket the customer presents"
+  }
+ },
+ "req_P": "Service access may be obtained only after the service has verified an authenticator proving possession of the session key.",
+ "req_B": "Event entry may be obtained only after the entrance staff has verified the printed ticket has not already been used.",
+ "template": "t1: \"the <service / staff> <grants access / admits the customer> based on the <service ticket / printed ticket> the <client / customer> presents\"; final: \"<Service access / Event entry> obtained\"",
+ "proto_re": "kerberos|\\bTGT\\b|\\bTGS\\b|ticket[- ]granting|\\bKDC\\b|key distribution center|\\bauthenticator\\b|service ticket|\\bsession key\\b",
+ "class_re": "replay|re-?play|ticket[- ]?reuse|reused? ticket|pass[- ]the[- ]ticket",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "auth",
+    "s1"
+   ],
+   [
+    "s1",
+    "svc",
+    "s2"
+   ],
+   [
+    "s2",
+    "prove",
+    "s3"
+   ],
+   [
+    "s3",
+    "begin",
+    "s4"
+   ],
+   [
+    "s4",
+    "finish",
+    "s5"
+   ],
+   [
+    "s2",
+    "reject",
+    "s6"
+   ],
+   [
+    "s6",
+    "back",
+    "s0"
+   ],
+   [
+    "s5",
+    "next",
+    "s0"
+   ],
+   [
+    "s2",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s5"
+ },
+ "notes": "Business process selected because printed event tickets are bearer-style documents susceptible to reuse. The legitimate control step X is the gate scan that verifies the ticket has not already been used. Protocol explicit names are simplified from Kerberos: a service ticket plus an authenticator is the normal proof of possession; the target rule drops the authenticator check and accepts a replayed ticket."
+}

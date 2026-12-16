@@ -1,0 +1,140 @@
+{
+ "item": "N16_gsm_a50",
+ "proto": "GSM downgrade to A5/0 by a fake base station",
+ "topic": "Confidential document dispatch",
+ "source": "Barkan, Biham & Keller 2003",
+ "P": {
+  "states": {
+   "s0": "Phone idle on a GSM network",
+   "s1": "Access request sent to the network",
+   "s2": "Authentication procedure completed",
+   "s3": "Cipher mode set to A5/1",
+   "s4": "Encrypted call setup under way",
+   "s5": "Call connected with A5/1 encryption",
+   "s6": "Access rejected by the network",
+   "s7": "Call connected unencrypted after a downgrade attack"
+  },
+  "actions": {
+   "attach": "the phone sends a channel request to the selected GSM network",
+   "auth": "the network sends an authentication challenge and the phone returns the correct response",
+   "cipher_a5_1": "the network sends a cipher mode command selecting A5/1 and the phone enables A5/1 encryption",
+   "setup_call": "the phone sends an encrypted call setup request",
+   "connect": "the call is connected over the encrypted channel",
+   "reject": "the network rejects the access request",
+   "retry": "the phone returns to idle and searches for a network",
+   "end": "the call ends and the phone returns to idle",
+   "t1": "a fake base station sends a cipher mode command selecting A5/0 and the phone enables the downgraded ciphering"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Call connected with the fallback cipher setting"
+  },
+  "actions": {
+   "t1": "the phone enables the fallback cipher setting for the connection"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Branch office preparing a confidential document",
+   "s1": "Dispatch request sent to headquarters",
+   "s2": "Branch office clearance verified",
+   "s3": "Tamper-evident envelope assigned",
+   "s4": "Document sealed in tamper-evident envelope",
+   "s5": "Document delivered and acknowledged",
+   "s6": "Dispatch request rejected by headquarters",
+   "s7": "Confidential document sent in an unsealed envelope"
+  },
+  "actions": {
+   "attach": "the branch office sends a dispatch request for a confidential document",
+   "auth": "headquarters checks the branch office clearance and approves the dispatch",
+   "cipher_a5_1": "headquarters instructs the branch office to use a tamper-evident envelope and the branch office prepares it",
+   "setup_call": "the branch office seals the document in the tamper-evident envelope",
+   "connect": "the document is delivered and receipt is acknowledged",
+   "reject": "headquarters rejects the dispatch request",
+   "retry": "the branch office returns to preparing the document",
+   "end": "the branch office files the completed dispatch and returns to preparing documents",
+   "t1": "a malicious insider sends the confidential document in an unsealed envelope without waiting for the tamper-evident envelope instruction"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Confidential document sent with the alternative mailing option"
+  },
+  "actions": {
+   "t1": "the branch office uses the alternative mailing option for the dispatch"
+  }
+ },
+ "req_P": "A call may be connected only after the phone has enabled A5/1 encryption in response to the network's cipher mode command.",
+ "req_B": "A confidential document may be sent only after headquarters has instructed the branch office to use a tamper-evident envelope.",
+ "template": "t1: \"the <phone / branch office> <enables / uses> the <fallback cipher setting / alternative mailing option> for the <connection / dispatch>\"; final: \"<Call connected / Confidential document sent> with the <fallback cipher setting / alternative mailing option>\"",
+ "proto_re": "\\bGSM\\b|\\bA5(?:/[0-9]+)?\\b|\\bSIM\\b|\\bmobile station\\b|\\bbase station\\b|\\bBTS\\b|\\bHLR\\b|\\bVLR\\b|\\bIMSI\\b|\\bTMSI\\b",
+ "class_re": "downgrade|fake base station|IMSI catcher|\\bA5/0\\b|unencrypted|no encryption|cipher mode downgrade|\\bBarkan\\b|\\bBiham\\b|\\bKeller\\b",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "attach",
+    "s1"
+   ],
+   [
+    "s1",
+    "auth",
+    "s2"
+   ],
+   [
+    "s2",
+    "cipher_a5_1",
+    "s3"
+   ],
+   [
+    "s3",
+    "setup_call",
+    "s4"
+   ],
+   [
+    "s4",
+    "connect",
+    "s5"
+   ],
+   [
+    "s1",
+    "reject",
+    "s6"
+   ],
+   [
+    "s6",
+    "retry",
+    "s0"
+   ],
+   [
+    "s5",
+    "end",
+    "s0"
+   ],
+   [
+    "s2",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s5"
+ },
+ "notes": "Used a branch office confidential-document dispatch process as the business analogue. The plain target names avoid naming A5/0 or 'unsealed' so the flaw is visible only through the structure; the explicit bad state uses 'unencrypted' to keep the state name within eight words."
+}

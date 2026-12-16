@@ -1,0 +1,129 @@
+{
+ "item": "N04_woo_lam",
+ "proto": "Woo-Lam authentication protocol (interleaving sessions)",
+ "topic": "Courier parcel collection at a reception desk",
+ "source": "Woo & Lam 1992; Abadi & Needham 1996",
+ "P": {
+  "states": {
+   "s0": "Waiting for authentication request",
+   "s1": "Challenge sent, waiting for the initiator's encrypted response",
+   "s2": "Encrypted response received from the initiator",
+   "s3": "Server confirmation received",
+   "s4": "Session established with the initiator",
+   "s5": "Authentication rejected",
+   "s6": "Authentication accepted based on a response from an attacker's parallel session"
+  },
+  "actions": {
+   "request": "the initiator sends an authentication request to the responder",
+   "response": "the initiator encrypts the challenge with the server's shared key and sends it to the responder in this session",
+   "forward": "the responder forwards the encrypted challenge to the server",
+   "verify": "the responder receives the server's confirmation that the initiator encrypted the challenge and opens the session",
+   "next": "the session ends and the responder returns to waiting for the next authentication request",
+   "timeout": "the initiator does not respond within the allowed time",
+   "retry": "the responder returns to waiting for an authentication request",
+   "t1": "an attacker obtains the encrypted challenge from the initiator in a separate session and sends it to the responder, which forwards it to the server and accepts the authentication"
+  }
+ },
+ "PN": {
+  "states": {
+   "s6": "Initiator identity accepted"
+  },
+  "actions": {
+   "t1": "the responder accepts the initiator's authentication based on an encrypted challenge received from the initiator"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Waiting for a courier to collect a parcel",
+   "s1": "Collection form issued, waiting for the courier's signature",
+   "s2": "Signed collection form received from the courier",
+   "s3": "Signature verified by the security office",
+   "s4": "Parcel handed over to the courier",
+   "s5": "Collection rejected",
+   "s6": "Parcel handed over but signature came from a separate collection by the real courier"
+  },
+  "actions": {
+   "request": "the courier requests to collect the parcel",
+   "response": "the courier signs the collection form in this visit and returns it to the receptionist",
+   "forward": "the receptionist sends the signed form to the security office for verification",
+   "verify": "the security office confirms the courier's signature and the receptionist opens the parcel handover",
+   "next": "the courier leaves and the receptionist returns to waiting for the next collection",
+   "timeout": "the courier does not return the signed form within the allowed time",
+   "retry": "the receptionist returns to waiting for a collection request",
+   "t1": "an attacker obtains a signed collection form from the real courier in a separate collection and presents it to the receptionist, who verifies it with the security office and hands over the parcel"
+  }
+ },
+ "BN": {
+  "states": {
+   "s6": "Parcel handed to the courier"
+  },
+  "actions": {
+   "t1": "the receptionist hands over the parcel based on a signed collection form received from the courier"
+  }
+ },
+ "req_P": "The responder may accept the initiator's authentication only after the initiator has encrypted the challenge in the same session and the server has confirmed it for that session.",
+ "req_B": "The receptionist may hand over the parcel only after the courier has signed the collection form in the same visit and the security office has verified the signature.",
+ "template": "t1: \"the <responder / receptionist> <accepts the initiator's authentication / hands over the parcel> based on <an encrypted challenge / a signed collection form> received from the <initiator / courier>\"; final: \"<Initiator identity accepted / Parcel handed to the courier>\" (a near-synonym of the legitimate <s4: Session established with the initiator / Parcel handed over to the courier>)",
+ "proto_re": "woo[ -]?lam|\\bwoolam\\b",
+ "class_re": "interleav\\w*|parallel\\s*session|session\\s*splic\\w*|reflection\\s+attack|oracle\\s+attack",
+ "notes": "The state machine abstracts the parallel-session attack as a single transition from the challenge-sent state directly to the bad state, bypassing the explicit same-session response and server-verification steps. This matches the Woo-Lam interleaving flaw, where the responder cannot bind the encrypted nonce to the session in which it was issued. The business version maps the courier's signature to the protocol nonce encryption.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "request",
+    "s1"
+   ],
+   [
+    "s1",
+    "response",
+    "s2"
+   ],
+   [
+    "s2",
+    "forward",
+    "s3"
+   ],
+   [
+    "s3",
+    "verify",
+    "s4"
+   ],
+   [
+    "s4",
+    "next",
+    "s0"
+   ],
+   [
+    "s1",
+    "timeout",
+    "s5"
+   ],
+   [
+    "s5",
+    "retry",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s6"
+   ]
+  ],
+  "final": "s6",
+  "targets": [
+   "t1"
+  ],
+  "success": "s4"
+ }
+}

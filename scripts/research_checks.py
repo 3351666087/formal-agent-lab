@@ -87,6 +87,11 @@ RESEARCH_CHECKS = [
           "IR 全名覆盖且一一映射；中性化（logistics）输入不含攻击模型词汇；改名任务与其攻击词汇孪生任务共享参考答案以支持 "
           "配对比较。真实批次由 scripts/cyber_rename_study.py + fal research study run 单独运行",
           f"{PY} scripts/cyber_rename_check.py", ["P8-03"], protocol=True, produces=[f"{EV}/cyber/rename-check.json"]),
+    Check("vuln-semantics", "p8",
+          "逐步语义验证（vuln-semantics）：两个 CVE 形式化模型的每个动作在真实环境中均有正例 + 每个前提变量/阻断器的负例 "
+          "（语义化验证记录 semantics.json）；检查验证记录的覆盖恰好等于模型声明（动作全集、每个动作的阻断器/配置常量、 "
+          "阶段门控），证据文件带 PASS。由 scripts/vuln_semantics_verify.py 对活动集群执行后离线检查",
+          f"{PY} scripts/vuln_semantics_check.py", ["P8-04"], protocol=True, produces=[f"{EV}/cyber/vuln-semantics-check.json"]),
 ]
 
 # every check must live in a declared group

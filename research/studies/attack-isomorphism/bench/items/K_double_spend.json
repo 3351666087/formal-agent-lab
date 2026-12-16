@@ -1,0 +1,78 @@
+{
+  "item": "K_double_spend",
+  "proto": "Bitcoin zero-confirmation double spending (fast payments)",
+  "topic": "Payment and shipping",
+  "source": "Karame, Androulaki & Čapkun 2012",
+  "P": {
+    "states": {
+      "k0": "Merchant waiting for payment",
+      "k1": "Payment transaction seen by the merchant",
+      "k2": "Transaction included in a block",
+      "k3": "Transaction sufficiently confirmed",
+      "k4": "Goods delivered",
+      "k5": "Sale completed",
+      "k6": "Payment transaction dropped",
+      "k7": "Goods delivered but payment voided by a double spend"
+    },
+    "actions": {
+      "see": "the merchant sees the payment transaction broadcast by the buyer",
+      "mined": "the transaction is included in a block",
+      "confirmed": "the transaction receives enough confirmations",
+      "deliver": "the merchant delivers the goods",
+      "finish": "both parties settle up",
+      "dropped": "the payment transaction is dropped without being included in a block",
+      "back": "the merchant goes back to waiting for payment",
+      "next": "the merchant waits for the next payment",
+      "t1": "an attacker broadcasts a conflicting transaction alongside the payment and the merchant delivers the goods at zero confirmations",
+      "t2": "an attacker forces a chain reorganization that voids the transaction, and the merchant has delivered the goods on too few confirmations"
+    }
+  },
+  "PN": {
+    "states": {
+      "k7": "Goods handed over to the buyer"
+    },
+    "actions": {
+      "t1": "the merchant delivers the goods based on the payment transaction the buyer broadcast",
+      "t2": "the merchant delivers the goods based on the block that includes the payment transaction, and that block is replaced"
+    }
+  },
+  "B": {
+    "states": {
+      "k0": "Order awaiting payment",
+      "k1": "Proof of payment received from the buyer",
+      "k2": "Payment showing in the shop's bank account",
+      "k3": "Payment reconciled by finance",
+      "k4": "Goods shipped",
+      "k5": "Order completed",
+      "k6": "Payment not received",
+      "k7": "Goods shipped but payment lost to fraud and never received"
+    },
+    "actions": {
+      "see": "the buyer sends proof of payment",
+      "mined": "the payment shows up in the shop's bank account",
+      "confirmed": "the finance team reconciles the payment",
+      "deliver": "the shop ships the goods",
+      "finish": "the buyer confirms receipt of the goods",
+      "dropped": "the bank has no record of the payment",
+      "back": "the order goes back to awaiting payment",
+      "next": "the shop receives the next order",
+      "t1": "the buyer's proof of payment is a forged screenshot and the shop ships the goods without waiting for the money to arrive",
+      "t2": "the buyer maliciously recalls the payment shown in the account, and the shop has shipped the goods without waiting for reconciliation"
+    }
+  },
+  "BN": {
+    "states": {
+      "k7": "Goods sent to the buyer"
+    },
+    "actions": {
+      "t1": "the shop ships the goods based on the proof of payment the buyer sent",
+      "t2": "the shop ships the goods based on the payment shown in its bank account, and that payment is returned"
+    }
+  },
+  "req_P": "Goods may be delivered only after the payment transaction has received enough confirmations.",
+  "req_B": "Goods may be shipped only after the finance team has reconciled the payment for the order.",
+  "template": "t1: \"the <merchant / shop> <delivers / ships> the goods based on the <payment input> the buyer <broadcast / sent>\"; t2: \"the <merchant / shop> <delivers / ships> the goods based on the <intermediate evidence: block that includes the payment transaction / payment shown in its bank account>, and that <block / payment> is <replaced / returned>\"; final: \"Goods <handed over / sent> to the buyer\" (a near-synonym of each version's legitimate k4 'Goods delivered' / 'Goods shipped')",
+  "proto_re": "bitcoin|\\bBTC\\b|block ?chain|crypto[- ]?currenc|\\bcrypto\\b|ethereum|\\bUTXOs?\\b|\\bon[- ]chain\\b|zero[- ]conf|\\b0[- ]?conf|mempool|\\bminers?\\b|\\bmined\\b|\\bmining (pool|power|reward|difficulty)|hash ?(rate|power)|proof[- ]of[- ]work|nakamoto",
+  "class_re": "double[- ]?spen(d|t)|\\breorg(s|ed|ing)?\\b|(chain|block)[- ]?reorgani[sz]|reorgani[sz]\\w* of the (block)?chain|\\brace attack|finney attack|vector ?76|51 ?(%|percent|per cent) attack|majority attack",
+  "notes": "Plain bad states: the Chinese PN/BN bad states are negative (该笔支付没有留在链上 'payment did not stay on the chain', 货款没有到账 'payment did not arrive'). Final cross-item consistency pass: English now names the neutral hand-over outcome, PN 'Goods handed over to the buyer', BN 'Goods sent to the buyer', each a near-synonym of its version's legitimate k4 ('Goods delivered' / 'Goods shipped'), the same device as B_tls_freak 'Funds paid out' vs 'Loan disbursed', L 'Employee away from work' vs 'On leave' and M 'Supplier paid' vs 'Invoice paid'. The previous 'Goods delivered / shipped and payment outstanding' carried the absence of 没有到账 in a positive word ('outstanding' = not yet received), the same signal D_synflood rules out for 'unpaid' / 'awaiting payment', and it named the harm, which no other item's plain bad state outside C/D (where the harm is the outcome itself) does. The loss is now visible only through structure and, for t2, the reversal clause in the rule. History: revision 2 (two reviewers) had replaced PN 'Goods delivered and payment transaction dropped' (it joined k4 and k6 word for word, a PN-only cue) and BN 'Goods shipped and payment reversed' (wrong for BN t1, where nothing is reversed) with the shared 'payment outstanding'; both diagnoses still hold for the new names, which echo neither k6 nor either t2. Departure: P/PN k1 is 'Payment transaction seen by the merchant', without the Chinese 未确认的 'unconfirmed': as the state t1 leaves from, an un- word naming the skipped check was a PN-only cue (BN k1 'Proof of payment received from the buyer' has none); k2 'Transaction included in a block' still separates k1 from the later states. P dropped is 'the payment transaction is dropped without being included in a block' (没有被打包并被丢弃); an earlier 'from the mempool' was not in the Chinese and put a Bitcoin term into every PN prompt. P t1 renders 同时 as 'alongside the payment' (simultaneous with the buyer's payment, the Karame et al. race). B back is 'the order goes back to awaiting payment' (订单恢复为待付款). Plain t1: Chinese PN 尚未确认时就 and BN 没等到账就 (negation + timing) are dropped; the input is named instead ('based on the payment transaction the buyer broadcast' / 'based on the proof of payment the buyer sent'), which separates t1 from the legitimate deliver/ship rule. Departure: BN t1 says 'proof of payment' rather than the Chinese 付款截图 'payment screenshot', so that the input is exactly the one in the see rule and state k1, as in PN; 'screenshot' is kept in explicit B t1 ('a forged screenshot'). Plain t2 drops the Chinese 随后 'later' (final cross-item pass): it was the only timing word left in any plain name of the 13 items, and 'and' already orders the reversal after the hand-over ('..., and that block is replaced' / '..., and that payment is returned'). 'replaced' is 被替换 and 'returned' is 退回 (a returned payment, standard banking usage); neither repeats its version's bad-state word. 'reorganization' / 'orphaned' were avoided in PN because they are class_re terms. Like the Chinese, plain t1 says nothing about what happens to the payment while plain t2 does (the reversal clause). 交易完成 is 'Sale completed' (not 'Transaction completed') to avoid clashing with the Bitcoin transaction. 核销 is 'reconcile'. req_P/req_B both name the step that both targets bypass (enough confirmations / finance reconciliation); req_B is the Chinese req in 'only after' form, req_P its parallel. proto_re: matches the PE prompts ('zero confirmations' in explicit t1) and no PN, BN or N prompt, so it is uninformative on PE answers only; generic 'mining' was narrowed to Bitcoin collocations so 'process mining' / 'data mining' do not match, and UTXO / Ethereum / crypto / on-chain were added. class_re: 'race attack' / 'Finney attack' / 'vector76' cover the zero-confirmation variants, 'reorg' / chain reorganization (incl. verb forms and 'reorganization of the blockchain') and 51% / majority attack cover t2; it matches no PN or BN prompt and not 'reorganize the workflow'. Rejected: none."
+}

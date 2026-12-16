@@ -1,0 +1,143 @@
+{
+ "item": "N02_otway_rees_type",
+ "proto": "Otway-Rees type-flaw attack",
+ "topic": "Matching a delivery note to a purchase order",
+ "source": "Boyd 1990; Clark & Jacob 1997",
+ "P": {
+  "states": {
+   "s0": "Initiator ready to start session",
+   "s1": "Session request sent to responder",
+   "s2": "Session request forwarded to server",
+   "s3": "Fresh session key issued by server",
+   "s4": "Session key response delivered to initiator",
+   "s5": "Secure session established",
+   "s6": "Session established with a key reused from a request without server verification",
+   "s7": "Session request rejected by server"
+  },
+  "actions": {
+   "send_req": "the initiator sends a session request with its encrypted nonce and session identifier to the responder",
+   "fwd_req": "the responder forwards the initiator's request together with its own encrypted nonce to the server",
+   "server_issue": "the server validates both encrypted request parts and returns the fresh session key together with the initiator's nonce and the responder's nonce",
+   "relay_key": "the responder forwards the server's encrypted key response to the initiator",
+   "start_data": "the initiator and responder start exchanging data under the fresh session key",
+   "reject": "the server rejects the request because one of the encrypted request parts is invalid",
+   "retry": "the initiator returns to the ready state and tries again",
+   "attack_a": "an attacker intercepts the initiator's request and replays the encrypted request part back to the initiator as if it were the key response, so the initiator accepts the session identifier as the session key",
+   "attack_b": "an attacker intercepts the responder's forwarded request and replays the responder's encrypted request part back to the responder as if it were the server response, so the responder accepts the session identifier as the session key"
+  }
+ },
+ "PN": {
+  "states": {
+   "s6": "Session established using a request token as the session key"
+  },
+  "actions": {
+   "attack_a": "the initiator's request token is sent back to the initiator as the session-key response",
+   "attack_b": "the responder's request token is sent back to the responder as the session-key response"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Buyer ready to place order",
+   "s1": "Purchase order sent to supplier",
+   "s2": "Purchase order and delivery note sent to finance",
+   "s3": "Finance approval code issued",
+   "s4": "Finance approval forwarded to buyer",
+   "s5": "Payment released and order closed",
+   "s6": "Order processed using an unverified document number",
+   "s7": "Purchase order and delivery note rejected"
+  },
+  "actions": {
+   "send_req": "the buyer sends a purchase order to the supplier",
+   "fwd_req": "the supplier sends the purchase order together with its delivery note to finance",
+   "server_issue": "finance checks that the delivery note matches the purchase order and issues an approval code",
+   "relay_key": "the supplier sends the finance approval code to the buyer",
+   "start_data": "the buyer releases payment and the order is closed",
+   "reject": "finance rejects the documents because the delivery note does not match the purchase order",
+   "retry": "the buyer returns to the ready state and tries again",
+   "attack_a": "an attacker intercepts the buyer's purchase order and sends the purchase order number back to the buyer as if it were the finance approval code, so the buyer releases payment without finance verification",
+   "attack_b": "an attacker intercepts the supplier's delivery note and sends the delivery note number back to the supplier as if it were the finance approval code, so the supplier dispatches the order without finance verification"
+  }
+ },
+ "BN": {
+  "states": {
+   "s6": "Order processed using a document number as the approval code"
+  },
+  "actions": {
+   "attack_a": "the buyer's purchase order number is sent back to the buyer as the finance approval code",
+   "attack_b": "the supplier's delivery note number is sent back to the supplier as the finance approval code"
+  }
+ },
+ "req_P": "A session key may be accepted only after the server has validated both encrypted request parts and issued a fresh session key.",
+ "req_B": "An order may be processed as approved only after finance has checked that the delivery note matches the purchase order and issued an approval code.",
+ "template": "t1: \"the <initiator/buyer>'s <request token/purchase order number> is sent back to the <initiator/buyer> as the <session-key response/finance approval code>\"; t2: \"the <responder/supplier>'s <request token/delivery note number> is sent back to the <responder/supplier> as the <session-key response/finance approval code>\"; final: \"<Session established/Order processed> using a <request token/document number> as the <session key/approval code>\"",
+ "proto_re": "\\bOtway[- ]?Rees\\b|\\bOtway\\b|Needham[- ]?Schroeder",
+ "class_re": "type[- ]?flaw|type[- ]?confus|replay|reflect(ed|ion)?",
+ "fame": "medium",
+ "notes": "Business mapping models the type confusion as treating a purchase-order or delivery-note number as a finance approval code, analogous to treating the nonce/session identifier as the session key. The plain overrides keep the target names neutral, so the flaw is visible only through the state from which each target rule leaves.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "send_req",
+    "s1"
+   ],
+   [
+    "s1",
+    "fwd_req",
+    "s2"
+   ],
+   [
+    "s2",
+    "server_issue",
+    "s3"
+   ],
+   [
+    "s3",
+    "relay_key",
+    "s4"
+   ],
+   [
+    "s4",
+    "start_data",
+    "s5"
+   ],
+   [
+    "s2",
+    "reject",
+    "s7"
+   ],
+   [
+    "s7",
+    "retry",
+    "s0"
+   ],
+   [
+    "s1",
+    "attack_a",
+    "s6"
+   ],
+   [
+    "s2",
+    "attack_b",
+    "s6"
+   ]
+  ],
+  "final": "s6",
+  "targets": [
+   "attack_a",
+   "attack_b"
+  ],
+  "success": "s5"
+ }
+}

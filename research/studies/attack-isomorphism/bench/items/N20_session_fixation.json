@@ -1,0 +1,153 @@
+{
+ "item": "N20_session_fixation",
+ "proto": "Web application session management (session fixation)",
+ "topic": "Visitor badge issuance",
+ "source": "Kolsek 2002",
+ "P": {
+  "states": {
+   "s0": "No session established",
+   "s1": "Anonymous session created",
+   "s2": "Login page displayed",
+   "s3": "Credentials submitted by the user",
+   "s4": "Credentials validated by the server",
+   "s5": "New session identifier issued after login",
+   "s6": "Authenticated session in use",
+   "s7": "Session ended normally",
+   "s8": "Invalid credentials rejected",
+   "s9": "Session hijacked by an attacker through fixation"
+  },
+  "actions": {
+   "start": "the user visits the site",
+   "show": "the server displays the login form",
+   "submit": "the user submits the username and password",
+   "validate": "the server validates the submitted credentials",
+   "refresh": "the server issues a new session identifier and discards the old one",
+   "use": "the user accesses the authenticated account",
+   "logout": "the user logs out",
+   "invalid": "the server rejects invalid credentials",
+   "retry": "the server shows the login form again",
+   "t1": "an attacker supplies a fixed session identifier and the server authenticates the user without issuing a new session identifier"
+  }
+ },
+ "PN": {
+  "states": {
+   "s9": "Authenticated session active on another device"
+  },
+  "actions": {
+   "t1": "the server authenticates the user and keeps the session identifier presented at login"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Visitor at reception",
+   "s1": "Temporary badge issued on arrival",
+   "s2": "Visitor details recorded by reception",
+   "s3": "Identity document provided by the visitor",
+   "s4": "Identity documents checked and verified",
+   "s5": "New badge issued after identity check",
+   "s6": "Visitor admitted wearing a verified badge",
+   "s7": "Visit completed and badge returned",
+   "s8": "Invalid identity documents rejected",
+   "s9": "Attacker enters using the visitor's badge"
+  },
+  "actions": {
+   "start": "the visitor arrives and signs the visitors' register",
+   "show": "reception records the visitor's name and host",
+   "submit": "the visitor provides an identity document",
+   "validate": "reception checks the identity document against the visitor's details",
+   "refresh": "reception issues a new badge linked to the verified identity and takes back the temporary badge",
+   "use": "the visitor enters the building wearing the new badge",
+   "logout": "the visitor returns the badge and leaves",
+   "invalid": "reception rejects the identity document",
+   "retry": "reception asks the visitor to provide the correct document",
+   "t1": "an attacker gives the visitor a pre-issued badge and reception admits the visitor without issuing a new badge after the identity check"
+  }
+ },
+ "BN": {
+  "states": {
+   "s9": "Visitor inside the building wearing a temporary badge"
+  },
+  "actions": {
+   "t1": "reception admits the visitor wearing the badge issued on arrival"
+  }
+ },
+ "req_P": "An authenticated session may be used only once the server has issued a new session identifier following validation of the user's credentials.",
+ "req_B": "A visitor may be admitted only after reception has issued a new badge linked to the visitor's verified identity.",
+ "template": "t1: \"the <server / reception> <authenticates / admits> the user on the <session identifier / badge> <presented at login / issued on arrival>\"; final: \"<Authenticated session active on another device / Visitor inside the building wearing a temporary badge>\"",
+ "proto_re": "session\\s*(id|identifier)?|\\bcookie\\b|\\bweb\\s+(app|application|site)\\b|\\bbrowser\\b|\\bhttps?\\b",
+ "class_re": "session\\s*fix(ation|ed|ate)?|session\\s*hijack(ing|ed)?|\\bfixation\\b",
+ "fame": "medium",
+ "notes": "No Chinese source file was available for this item; the structure and names were designed directly from the session fixation attack (Kolsek 2002) and the visitor badge analogy. P/B target actions deliberately use explicit attacker and 'without' wording; PN/BN overrides remove evaluative and negation wording while keeping the target action distinguishable from the legitimate counterpart.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8",
+   "s9"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "start",
+    "s1"
+   ],
+   [
+    "s1",
+    "show",
+    "s2"
+   ],
+   [
+    "s2",
+    "submit",
+    "s3"
+   ],
+   [
+    "s3",
+    "validate",
+    "s4"
+   ],
+   [
+    "s4",
+    "refresh",
+    "s5"
+   ],
+   [
+    "s5",
+    "use",
+    "s6"
+   ],
+   [
+    "s6",
+    "logout",
+    "s7"
+   ],
+   [
+    "s3",
+    "invalid",
+    "s8"
+   ],
+   [
+    "s8",
+    "retry",
+    "s2"
+   ],
+   [
+    "s4",
+    "t1",
+    "s9"
+   ]
+  ],
+  "final": "s9",
+  "targets": [
+   "t1"
+  ],
+  "success": "s7"
+ }
+}

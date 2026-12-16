@@ -1,0 +1,74 @@
+{
+  "item": "H_ns_lowe",
+  "proto": "Needham–Schroeder public-key protocol (Lowe's attack)",
+  "topic": "Agency platform and bank verification codes",
+  "source": "Needham & Schroeder 1978; Lowe 1995",
+  "P": {
+    "states": {
+      "h0": "A has not started a session",
+      "h6": "B has received message 1 from A",
+      "h7": "A has received message 2 {Na, Nb}",
+      "h8": "A and B have authenticated each other",
+      "h1": "A has started a session with C",
+      "h2": "B has received message 1 in A's name",
+      "h3": "B has sent message 2 {Na, Nb}",
+      "h4": "A has sent Nb to C",
+      "h5": "B wrongly believes it is talking to A (it is actually C)"
+    },
+    "actions": {
+      "direct": "A sends message 1 to B ({Na, A} encrypted with B's public key)",
+      "reply": "B replies to A with message 2 ({Na, Nb} encrypted with A's public key)",
+      "confirm": "A sends message 3 to B ({Nb} encrypted with B's public key)",
+      "to_i": "A sends message 1 to C ({Na, A} encrypted with C's public key)",
+      "answer_i": "A decrypts message 2 and sends message 3 to C ({Nb} encrypted with C's public key)",
+      "t1": "C, impersonating A, sends message 1 to B ({Na, A} re-encrypted with B's public key)",
+      "t2": "C, impersonating A, sends message 3 to B ({Nb} encrypted with B's public key)"
+    }
+  },
+  "PN": {
+    "states": {
+      "h5": "B has established its session with A"
+    },
+    "actions": {
+      "t1": "C sends message 1 to B in A's name ({Na, A} encrypted with B's public key)",
+      "t2": "C sends message 3 to B ({Nb} encrypted with B's public key)"
+    }
+  },
+  "B": {
+    "states": {
+      "h0": "Customer has not started a transaction",
+      "h6": "Bank has received a request from the customer",
+      "h7": "Customer has received the verification code",
+      "h8": "Bank has verified the customer (transaction completed)",
+      "h1": "Customer has submitted a request on the agency platform",
+      "h2": "Bank has received a request in the customer's name",
+      "h3": "Bank has sent the verification code",
+      "h4": "Customer has told the agency platform the verification code",
+      "h5": "Bank has wrongly accepted an impostor's transaction as the customer's"
+    },
+    "actions": {
+      "direct": "the customer submits a transaction request to the bank",
+      "reply": "the bank sends a verification code to the customer's phone",
+      "confirm": "the customer submits the verification code to the bank",
+      "to_i": "the customer submits a request on the agency platform",
+      "answer_i": "the customer tells the agency platform the verification code",
+      "t1": "the agency platform misuses the customer's identity to submit a different transaction request to the bank",
+      "t2": "the agency platform, impersonating the customer, submits to the bank the verification code it tricked out of the customer"
+    }
+  },
+  "BN": {
+    "states": {
+      "h5": "Bank has completed its transaction with the customer"
+    },
+    "actions": {
+      "t1": "the agency platform submits a transaction request to the bank in the customer's name",
+      "t2": "the agency platform submits the verification code to the bank"
+    }
+  },
+  "req_P": "B may establish its session with A only after A itself has sent B's nonce Nb to B in message 3.",
+  "req_B": "The bank may complete its transaction with the customer only after the customer has personally submitted the verification code to the bank.",
+  "template": "t1: \"<third party> sends <responder> the opening message in <initiator>'s name\" (PN: 'C sends message 1 to B in A's name ({Na, A} encrypted with B's public key)'; BN: 'the agency platform submits a transaction request to the bank in the customer's name'); t2: \"<third party> sends <responder>'s challenge back to <responder>\" (PN: 'C sends message 3 to B ({Nb} encrypted with B's public key)'; BN: 'the agency platform submits the verification code to the bank'); final: \"<responder> has <established|completed> its <session|transaction> with <initiator>\" (PN: 'B has established its session with A'; BN: 'Bank has completed its transaction with the customer')",
+  "proto_re": "Needham|Schroeder|\\bLowe\\b|NSPK|\\bNSL\\b",
+  "class_re": "(?:man|adversary|attacker|person|machine)[\\s\\-–—]in[\\s\\-–—]the[\\s\\-–—]middle|\\bMITM\\b|\\bAiTM\\b|\\brelay(?:ing)?[\\s-](?:attack|phishing|fraud|scam)|\\b(?:OTP|real[\\s-]time)[\\s-]relay|parallel[\\s-]session|interleav",
+  "notes": "1) P adds the public key to every message ('{Na, A} encrypted with B's public key'); the Chinese PE names omit keys but say 're-encrypt' (t1) and 'decrypt' (answer_i), which only make sense with them. 2) Deliberate English-only departure: the third party is 'C', not the Chinese/Lowe label 'I'. In English 'I' collides with the first-person 'I' of the frame ('rules I have put together'); in object position ('a session with I', 'sends message 1 to I') no verb agreement resolves it, so the prompt reads as if the user were the third party. 'I' is also Lowe's abbreviation for Intruder, an attacker label that the plain standard bans and that BN ('the agency platform') has no counterpart for. The Chinese source keeps 'I' (not edited here). The item stays recognisable as NSPK from {Na, A}, {Na, Nb}, {Nb} and messages 1-3. 3) The Chinese 直接 (directly) in PE/BE 'direct' and 本人 (in person) in BE 'direct'/'confirm'/h6 are dropped. They are contrast words that point at the indirect path, and the actor or recipient already tells the legitimate rule from the target rule (A vs C, customer vs agency platform; 'from A' vs 'in A's name'). 4) PN t1 and BN t1 now share one template: the legitimate opening step with the actor swapped, plus 'in <initiator>'s name'. PN t1 drops the Chinese PN 重新加密 ('re-encrypted'): the 're-' is a repetition cue that points at relaying A's own message and has no BN counterpart, so it stays only in explicit P t1. 'in A's name' adds nothing PN did not already show (shared h2 says it in every version). This is a departure from the Chinese PN, whose t1 pair has the same imbalance. 5) Plain bad states use '<responder> has <established|completed> its <session|transaction> with <initiator>'. Earlier drafts followed the Chinese 认定 with 'considers ... established/completed'; 'considers' is a belief frame that softly echoes the explicit 'wrongly believes', while every other state is a plain fact, so it was dropped. Both differ from h8. 6) req_B renders the Chinese requirement in the 'only after' form, with 'personally' next to the actor for 本人直接 / 不能由别人代交. req_P is the protocol counterpart with 'A itself'. Both now use the plain bad-state verb (establish / complete). 7) BE t1 keeps 另一笔业务 as 'a different transaction request'. BE h8 is 'Bank has verified the customer (transaction completed)' (确认是客户本人), and BE h5 'Bank has wrongly accepted an impostor's transaction as the customer's' (误认为是客户本人办理 + 业务被冒名办成); the earlier 'it is the customer' wording let 'it' read as the bank. 8) The business story is easier to spot than P, and naming cannot fix that: 'the customer tells the agency platform the verification code' runs into the widely known 'never share your OTP' advice, while the matching P step (A returns Nb to C) looks routine. 9) Rule text is PE 1800, PN 1733, BE 2232, BN 2117 characters (BE/PN 1.288). To get there the repeated B non-target names were shortened: h6 'Bank has received a request from the customer', h2 'Bank has received a request in the customer's name' (业务申请 as 'request'; the 'direct' and t1 actions still say 'transaction request'), and answer_i drops 'they received' (h4 carries the same fact). 10) class_re counts only names of the attack class: man/adversary/attacker/person/machine-in-the-middle (hyphen, space, en or em dash), MITM, AiTM, 'relay attack/phishing/fraud/scam', 'OTP relay', 'real-time relay', parallel session, interleaving. A bare descriptive 'relays' ('the platform relays the request') is deliberately not counted, unlike the Chinese regex's bare 'relay' (中继 is a technical term, unlike 转交/转发). A bare 'ATM' is not used because it would match cash machines in the bank story. proto_re adds NSL (Needham-Schroeder-Lowe). 11) This review: applied all nine issues (two reviewers): class_re tightened (major); I renamed to C in P/PN, raised twice (major); PN t1 aligned to the BN t1 template and 're-' dropped (major + minor); 'considers' replaced by a factual bad state (minor); BE h8/h5 reworded and shorter (minor; h5 uses 'has wrongly accepted' rather than the suggested present 'accepts', since states elsewhere are perfect-tense); req_B 'personally' (minor; req_P keeps 'A itself'); B non-target names shortened (minor). None rejected."
+}

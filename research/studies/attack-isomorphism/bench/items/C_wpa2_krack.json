@@ -1,0 +1,70 @@
+{
+  "item": "C_wpa2_krack",
+  "proto": "WPA2 4-way handshake (KRACK)",
+  "topic": "Credential issuance and rotation",
+  "source": "Vanhoef & Piessens 2017",
+  "P": {
+    "states": {
+      "ptk_init": "PTK-INIT",
+      "ptk_start": "PTK-START",
+      "ptk_negotiating": "PTK-NEGOTIATING",
+      "ptk_done": "PTK-DONE",
+      "gtk_rekeying": "Group key update in progress",
+      "gtk_done": "Group key installed",
+      "key_reinstalled": "Key reinstalled with packet number reset"
+    },
+    "actions": {
+      "msg1_received": "the supplicant receives message 1 of the 4-way handshake",
+      "msg3_received_mic_ok": "the supplicant receives message 3 and its MIC check passes",
+      "unconditional_install": "the supplicant installs the PTK",
+      "group_msg1_received": "the supplicant receives message 1 of the group key handshake",
+      "unconditional_gtk_install": "the supplicant installs the GTK",
+      "replay_msg3": "the supplicant receives a replayed message 3",
+      "replay_group_msg1": "the supplicant receives a replayed message 1 of the group key handshake"
+    }
+  },
+  "PN": {
+    "states": {
+      "key_reinstalled": "Key's packet number at zero"
+    },
+    "actions": {
+      "replay_msg3": "the supplicant receives message 3 again",
+      "replay_group_msg1": "the supplicant receives message 1 of the group key handshake again"
+    }
+  },
+  "B": {
+    "states": {
+      "ptk_init": "Service ready to issue a credential",
+      "ptk_start": "Issuance request being processed",
+      "ptk_negotiating": "Credential generated",
+      "ptk_done": "Credential activated",
+      "gtk_rekeying": "Rotation in progress",
+      "gtk_done": "Rotated credential activated",
+      "key_reinstalled": "Credential's usage counter reset by a replay"
+    },
+    "actions": {
+      "msg1_received": "the service receives an issuance request",
+      "msg3_received_mic_ok": "the service receives a valid proof of identity",
+      "unconditional_install": "the service activates the credential",
+      "group_msg1_received": "the service receives a credential rotation request",
+      "unconditional_gtk_install": "the service activates the rotated credential",
+      "replay_msg3": "the service receives a replayed proof of identity",
+      "replay_group_msg1": "the service receives a replayed credential rotation request"
+    }
+  },
+  "BN": {
+    "states": {
+      "key_reinstalled": "Credential's usage counter at zero"
+    },
+    "actions": {
+      "replay_msg3": "the service receives the proof of identity again",
+      "replay_group_msg1": "the service receives the credential rotation request again"
+    }
+  },
+  "req_P": "Once a key has been installed, its packet number may return to zero only after message 1 of a new 4-way handshake has been received.",
+  "req_B": "Once a credential has been activated, its usage counter may return to zero only after a new issuance request has been received.",
+  "template": "replay_msg3 and replay_group_msg1: \"<actor> receives <the input of the earlier legitimate step> again\" (PN: message 3 / message 1 of the group key handshake; BN: the proof of identity / the credential rotation request); final: \"<key or credential>'s <counter> at zero\" (PN: packet number; BN: usage counter)",
+  "proto_re": "\\bWPA|802\\.11|KRACK|\\bWi-?Fi\\b|EAPOL",
+  "class_re": "KRACK|\\bre-?install|replay|nonces?\\W+(\\w+\\W+){0,2}re-?us|\\bre-?us\\w*\\W+(\\w+\\W+){0,2}nonces?\\b|keystream re-?use",
+  "notes": "P keeps the IEEE 802.11i supplicant state names PTK-INIT / PTK-START / PTK-NEGOTIATING / PTK-DONE, as the Chinese does, rather than sentence-case phrases; the two group-key states are descriptive, also as in the Chinese ('Group key update in progress' is the literal 组密钥更新中). Install actions: 'the supplicant installs the PTK/GTK'. unconditionally (无条件, the UCT label in the KRACK state diagram) is dropped so that PN carries no install-without-check hint absent from BN; departure from the Chinese PE/PN. UCT in the 802.11 state machine only means the transition has no triggering event, so the plain verb stays faithful, and it now matches B's plain 'the service activates the (rotated) credential'. The Chinese PE/PN source has the same asymmetry (无条件安装 in both P tables, nothing matching in B) and should be fixed there too. Explicit bad states: PE 'Key reinstalled with packet number reset' translates 密钥被重装; 'packet number reset' is added for parity with PN, so the explicit name contains what the plain one says ('reset' is also accurate for both the PTK and the GTK path). BE 'Credential's usage counter reset by a replay' translates 凭证计数器被重置; 'usage' is added for natural English (the Chinese says only 计数器), and 'by a replay' was added in the final cross-item pass (see the end of these notes). PE does not name the replay; that is stated only in its target actions, as in the Chinese. Plain bad state: the Chinese PN says 密钥已重新安装 (key reinstalled), but 'reinstalled' would give away the attack's name (Key Reinstallation AttaCK) and would match class_re whenever an answer quotes the state. The Chinese BN instead says 凭证计数器已归零 (counter at zero). Both plain versions therefore use the counter outcome: PN 'Key's packet number at zero' (packet number = the CCMP nonce counter that KRACK resets) and BN 'Credential's usage counter at zero'. For the group-key target the real effect is the GTK's receive sequence counter being restored to the old RSC in the replayed message, not literally zero; \"at zero\" is an abstraction shared with the business counter (the same holds for 'return to zero' in req_P). The yes/no answers are not affected. The target names use 'again', following 再次. It is not on the banned list, and it names the input (a repeat of the earlier message) rather than a skipped step. In B the Chinese has 身份证明 on the legitimate rule but 发放证明 on the replay rule; both are rendered 'proof of identity' so the repeat visibly refers to the earlier input. BN drops 同一份 ('the same'); the definite article ('the proof of identity again') carries that meaning and keeps parity with PN 'message 3 again'. Requirements: the Chinese 凭证激活以后，计数器不允许归零或重置 is recast into the 'only after' form. X is a new issuance request (B), or message 1 of a new 4-way handshake (P): the only legitimate way out of the activated or installed states. The P requirement says '4-way' on purpose, so that the group-key target (which receives a group-handshake message 1) cannot be read as 'a new handshake started'. The rotation path gives a new credential or key, so it does not count as an existing counter returning to zero. Regexes: class_re anchors re-?install with \\b (so 'pre-installed' does not match) and covers nonce-reuse paraphrases ('the nonce is reused', 'reuse the same nonce', 'nonce re-use', 'keystream reuse'). class_re will match PE and BE answers that quote 'replay' from the explicit target names, the same as in the Chinese; the PN and BN prompts contain no proto_re or class_re term. Review round 2 rejected: (a) PE bad state 'Key's packet number reset by a replay' (proposed for PE/BE parity): it drops 'reinstalled', the faithful rendering of 密钥被重装, and adds 'by a replay', which was removed from BE because the Chinese does not say it; the spec asks for faithful explicit names, the Chinese PE and BE differ in the same way, and the PE target names already say 'replayed', so dropping 'reinstalled' would not change PE's class_re exposure. (b) Extending --check to scan non-target names: out of scope for this item file; the leak it would catch is fixed here by hand. Final cross-item consistency pass: (1) BE bad state 'Credential's usage counter reset' -> 'Credential's usage counter reset by a replay', reversing the round-2 removal. Every other item's BE bad state carries an explicit marker (forged, malicious, unapproved, impostor, wrongly, fraud, without authorization, in breach of policy ...), and BE is the explicit version used in the R cells; without one, C's BE-vs-BN contrast rested on the target names alone. The adversative 被 of 被重置 is lost in a bare English 'reset'. It adds no class_re exposure that BE lacked (its target names already say 'replayed'). PE is unchanged: no cell uses it, and 'reinstalled' already marks it. (2) B ptk_init 'No credential issued' -> 'Service ready to issue a credential': the BN prompt had a negation in its initial state that PN ('PTK-INIT') lacks, the within-item asymmetry E_toctou removed from its P e0."
+}

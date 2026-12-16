@@ -1,0 +1,133 @@
+{
+ "item": "N27_icmp_redirect",
+ "proto": "ICMP redirect route injection",
+ "topic": "Delivery route change by phone call",
+ "source": "RFC 1122; Bellovin 1989",
+ "P": {
+  "states": {
+   "s0": "Host has a packet to send",
+   "s1": "Packet sent to default gateway",
+   "s2": "Faster route found via another router",
+   "s3": "ICMP redirect received from default gateway",
+   "s4": "Redirect validated",
+   "s5": "New next hop installed",
+   "s6": "Traffic sent via new next hop",
+   "s7": "Traffic redirected to attacker and intercepted"
+  },
+  "actions": {
+   "a0": "the host sends the packet to the default gateway",
+   "a1": "the default gateway finds a faster route to the destination via another router",
+   "a2": "the default gateway sends an ICMP redirect to the host",
+   "a3": "the host validates the redirect comes from the current first-hop router and is for a directly connected route",
+   "a4": "the host installs the new next hop in its routing table",
+   "a5": "subsequent packets are sent through the new next hop and forwarded to the destination",
+   "a6": "the host finishes sending and waits for the next packet",
+   "t1": "an attacker sends a forged ICMP redirect that appears to come from the default gateway, and the host installs the route without validating it"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Traffic forwarded to the indicated next hop"
+  },
+  "actions": {
+   "t1": "the host accepts the ICMP redirect received and installs the new next hop indicated in it"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Driver ready with a delivery order",
+   "s1": "Driver departed on the planned route",
+   "s2": "Faster route found after checking traffic",
+   "s3": "Route change call received from dispatcher",
+   "s4": "Caller identity verified as company dispatcher",
+   "s5": "New route entered in delivery app",
+   "s6": "Package delivered via new route",
+   "s7": "Package delivered to the caller's address"
+  },
+  "actions": {
+   "a0": "the driver departs on the planned route",
+   "a1": "the dispatcher finds a faster route after checking traffic",
+   "a2": "the dispatcher calls the driver with the route change",
+   "a3": "the driver verifies the caller is the company dispatcher and the route is in the delivery area",
+   "a4": "the driver enters the new route in the delivery app",
+   "a5": "the package is delivered via the new route",
+   "a6": "the driver has no more packages and waits for the next order",
+   "t1": "a caller impersonates the dispatcher with a route change and the driver enters the new route without verifying the caller"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Package delivered to the given address"
+  },
+  "actions": {
+   "t1": "the driver accepts the phone call received and enters the new route indicated in it"
+  }
+ },
+ "req_P": "A host may route traffic through a new next hop only after it has validated that the ICMP redirect came from the current first-hop router.",
+ "req_B": "A driver may change to a new delivery route only after verifying that the route change call came from the company dispatcher.",
+ "template": "t1: \"the <host / driver> accepts the <ICMP redirect / phone call> received and <installs the new next hop / enters the new route> indicated in it\"; final: \"<Traffic forwarded to the indicated next hop / Package delivered to the given address>\"",
+ "proto_re": "\\bICMP\\b|internet control message protocol|\\bdefault gateway\\b|first[- ]hop router|\\brouting table\\b|\\bredirect message\\b|\\bnext hop\\b|\\brouter\\b",
+ "class_re": "route injection|icmp redirect attack|redirect attack|spoofed redirect|forged redirect|route hijack|man-in-the-middle|\\bMITM\\b|\\bIP spoofing\\b|malicious redirect",
+ "fame": "medium",
+ "notes": "The business process uses a phone call as the analog of an ICMP redirect and caller verification as the control step. The bad-state plain business name was shortened to stay within the 8-word limit; explicit business bad state still names the caller. All non-target names share IDs between P/B and PN/BN.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a0",
+    "s1"
+   ],
+   [
+    "s1",
+    "a1",
+    "s2"
+   ],
+   [
+    "s2",
+    "a2",
+    "s3"
+   ],
+   [
+    "s3",
+    "a3",
+    "s4"
+   ],
+   [
+    "s4",
+    "a4",
+    "s5"
+   ],
+   [
+    "s5",
+    "a5",
+    "s6"
+   ],
+   [
+    "s6",
+    "a6",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s6"
+ }
+}

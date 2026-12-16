@@ -1,0 +1,35 @@
+{
+ "spec": {
+  "template": {
+   "spec": {
+    "nodeSelector": {
+     "kubernetes.io/hostname": "iot-w04"
+    },
+    "containers": [
+     {
+      "name": "vllm",
+      "image": "docker.io/vllm/vllm-openai@sha256:7a46a81f0539b4a1b407fe2c29abbe0b130eeee4e4597f4ed357863af9e36086",
+      "imagePullPolicy": "IfNotPresent",
+      "args": [
+       "set -euo pipefail\n# 2026-12-03: community GPTQ 4-bit build (SergiioB/Qwen3.8-27B-GPTQ-Int4-sym-G128-MTP-BF16); bitsandbytes\n# in-flight quantization cannot load Qwen3.8's GDN layers in this vLLM. Served name unchanged.\n# Limits raised the same day (were 8192 / 1, set for bitsandbytes): KV cache holds ~251k tokens.\nexec vllm serve /models/Qwen3.8-27B-GPTQ-Int4 \\\n  --served-model-name Qwen/Qwen3.8-27B \\\n  --host 0.0.0.0 \\\n  --port 8000 \\\n  --dtype half \\\n  --tensor-parallel-size 4 \\\n  --language-model-only \\\n  --max-model-len 32768 \\\n  --max-num-seqs 4 \\\n  --max-num-batched-tokens 2048 \\\n  --gpu-memory-utilization 0.90 \\\n  --enforce-eager \\\n  --reasoning-parser qwen3 \\\n  --enable-auto-tool-choice \\\n  --tool-call-parser qwen3_coder\n"
+      ],
+      "env": [
+       {
+        "name": "HF_HUB_OFFLINE",
+        "value": "1"
+       },
+       {
+        "name": "TRANSFORMERS_OFFLINE",
+        "value": "1"
+       },
+       {
+        "name": "NCCL_SHM_DISABLE",
+        "value": "1"
+       }
+      ]
+     }
+    ]
+   }
+  }
+ }
+}

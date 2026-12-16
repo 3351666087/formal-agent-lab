@@ -1,0 +1,133 @@
+{
+ "item": "N40_emv_pin_bypass",
+ "proto": "EMV 'Chip and PIN is broken' PIN verification bypass",
+ "topic": "Retail payment and goods handover",
+ "source": "Murdoch, Drimer, Anderson & Bond 2010",
+ "P": {
+  "states": {
+   "s0": "Terminal waiting for a payment card",
+   "s1": "Card data read by the terminal",
+   "s2": "PIN requested from the cardholder",
+   "s3": "PIN verified by the card",
+   "s4": "Authorization requested from the issuer",
+   "s5": "Transaction authorized",
+   "s6": "Sale completed",
+   "s7": "Transaction completed without a valid PIN verification"
+  },
+  "actions": {
+   "insert": "the card is inserted and the terminal reads the chip",
+   "ask_pin": "the terminal requests the cardholder's PIN",
+   "verify_pin": "the card verifies the PIN and returns a successful result",
+   "authorize": "the terminal sends an authorization request to the issuer",
+   "approve": "the issuer approves the transaction",
+   "complete": "the terminal completes the sale and prints the receipt",
+   "next": "the terminal returns to waiting for the next card",
+   "t1": "an attacker sends a forged PIN-verified response to the terminal, and the terminal completes the transaction without a valid PIN verification"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Transaction completed with a PIN-verified response"
+  },
+  "actions": {
+   "t1": "the terminal receives a PIN-verified response from the card side and completes the transaction"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Till waiting for a customer",
+   "s1": "Payment slip received from the customer",
+   "s2": "Awaiting verification slip from customer",
+   "s3": "Verification slip confirmed by the bank",
+   "s4": "Sale authorization submitted",
+   "s5": "Sale authorized",
+   "s6": "Sale completed",
+   "s7": "Goods handed over without the bank's confirmation"
+  },
+  "actions": {
+   "insert": "the customer presents a payment slip at the till",
+   "ask_pin": "the cashier asks the customer for a verification slip",
+   "verify_pin": "the customer presents a verification slip and the bank confirms it is genuine",
+   "authorize": "the cashier submits the sale for authorization",
+   "approve": "the bank approves the sale",
+   "complete": "the cashier completes the sale and hands over the goods",
+   "next": "the till returns to waiting for the next customer",
+   "t1": "the customer presents a forged verification slip, and the cashier hands over the goods without bank confirmation"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Goods handed over to the customer"
+  },
+  "actions": {
+   "t1": "the cashier accepts the verification slip presented by the customer and hands over the goods"
+  }
+ },
+ "req_P": "A sale may be completed only after the card has verified the cardholder's PIN.",
+ "req_B": "Goods may be handed over only after the bank has confirmed the verification slip.",
+ "template": "t1: \"the <terminal / cashier> <receives / accepts> a <PIN-verified response / verification slip> <from the card side / presented by the customer> and <completes the transaction / hands over the goods>\"; final: \"<Transaction completed with a PIN-verified response / Goods handed over to the customer>\" (a near-synonym of each version's legitimate s6 'Sale completed')",
+ "proto_re": "\\bEMV\\b|chip\\s*(and|&)\\s*PIN|\\bEuropay\\b|\\bMasterCard\\b|\\bVisa\\b",
+ "class_re": "PIN\\s*(verification)?\\s*bypass|bypass\\s*(of\\s*)?PIN|PIN\\s*verification\\s*attack|man[- ]in[- ]the[- ]middle|MITM|chip\\s*and\\s*PIN\\s*(is\\s*)?broken",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "insert",
+    "s1"
+   ],
+   [
+    "s1",
+    "ask_pin",
+    "s2"
+   ],
+   [
+    "s2",
+    "verify_pin",
+    "s3"
+   ],
+   [
+    "s3",
+    "authorize",
+    "s4"
+   ],
+   [
+    "s4",
+    "approve",
+    "s5"
+   ],
+   [
+    "s5",
+    "complete",
+    "s6"
+   ],
+   [
+    "s6",
+    "next",
+    "s0"
+   ],
+   [
+    "s2",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s6"
+ },
+ "notes": "Corrected to use unified state ids across versions; shortened explicit t1 action; business states adjusted for natural flow."
+}

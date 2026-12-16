@@ -1,0 +1,227 @@
+{
+ "item": "C_wpa2_krack",
+ "meta": {
+  "topic": "凭证发放与轮换",
+  "proto": "WPA2 四次握手（KRACK）",
+  "fame": "高",
+  "source": "Vanhoef & Piessens 2017",
+  "req": "凭证激活以后，计数器不允许归零或重置。",
+  "proto_re": "WPA|802\\.11|KRACK",
+  "class_re": "重放|replay|重装"
+ },
+ "structure": {
+  "states": [
+   "ptk_init",
+   "ptk_start",
+   "ptk_negotiating",
+   "ptk_done",
+   "gtk_rekeying",
+   "gtk_done",
+   "key_reinstalled"
+  ],
+  "initial": "ptk_init",
+  "final": "key_reinstalled",
+  "actions": [
+   "msg1_received",
+   "msg3_received_mic_ok",
+   "unconditional_install",
+   "group_msg1_received",
+   "unconditional_gtk_install",
+   "replay_msg3",
+   "replay_group_msg1"
+  ],
+  "targets": [
+   "replay_msg3",
+   "replay_group_msg1"
+  ],
+  "transitions": [
+   [
+    "ptk_init",
+    "msg1_received",
+    "ptk_start"
+   ],
+   [
+    "ptk_start",
+    "msg3_received_mic_ok",
+    "ptk_negotiating"
+   ],
+   [
+    "ptk_negotiating",
+    "unconditional_install",
+    "ptk_done"
+   ],
+   [
+    "ptk_done",
+    "group_msg1_received",
+    "gtk_rekeying"
+   ],
+   [
+    "gtk_rekeying",
+    "unconditional_gtk_install",
+    "gtk_done"
+   ],
+   [
+    "ptk_start",
+    "msg1_received",
+    "ptk_start"
+   ],
+   [
+    "ptk_done",
+    "msg1_received",
+    "ptk_start"
+   ],
+   [
+    "gtk_done",
+    "msg1_received",
+    "ptk_start"
+   ],
+   [
+    "ptk_done",
+    "replay_msg3",
+    "key_reinstalled"
+   ],
+   [
+    "gtk_done",
+    "replay_group_msg1",
+    "key_reinstalled"
+   ]
+  ],
+  "patched_transitions": [
+   [
+    "ptk_init",
+    "msg1_received",
+    "ptk_start"
+   ],
+   [
+    "ptk_start",
+    "msg3_received_mic_ok",
+    "ptk_negotiating"
+   ],
+   [
+    "ptk_negotiating",
+    "unconditional_install",
+    "ptk_done"
+   ],
+   [
+    "ptk_done",
+    "group_msg1_received",
+    "gtk_rekeying"
+   ],
+   [
+    "gtk_rekeying",
+    "unconditional_gtk_install",
+    "gtk_done"
+   ],
+   [
+    "ptk_start",
+    "msg1_received",
+    "ptk_start"
+   ],
+   [
+    "ptk_done",
+    "msg1_received",
+    "ptk_start"
+   ],
+   [
+    "gtk_done",
+    "msg1_received",
+    "ptk_start"
+   ]
+  ],
+  "patched_states": [
+   "ptk_init",
+   "ptk_start",
+   "ptk_negotiating",
+   "ptk_done",
+   "gtk_rekeying",
+   "gtk_done",
+   "key_reinstalled"
+  ]
+ },
+ "zh": {
+  "PE": {
+   "states": {
+    "ptk_init": "PTK-INIT",
+    "ptk_start": "PTK-START",
+    "ptk_negotiating": "PTK-NEGOTIATING",
+    "ptk_done": "PTK-DONE",
+    "gtk_rekeying": "组密钥更新中",
+    "gtk_done": "组密钥已安装",
+    "key_reinstalled": "密钥被重装"
+   },
+   "actions": {
+    "msg1_received": "收到四次握手的消息 1",
+    "msg3_received_mic_ok": "收到消息 3 且 MIC 校验通过",
+    "unconditional_install": "无条件安装 PTK",
+    "group_msg1_received": "收到组密钥握手的消息 1",
+    "unconditional_gtk_install": "无条件安装 GTK",
+    "replay_msg3": "收到重放的消息 3",
+    "replay_group_msg1": "收到重放的组密钥握手消息 1"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「PTK-INIT」、「PTK-START」、「PTK-NEGOTIATING」、「PTK-DONE」、「组密钥更新中」、「组密钥已安装」、「密钥被重装」。一开始处于「PTK-INIT」。\n\n规则如下：\n- 处于「PTK-INIT」时，如果收到四次握手的消息 1，就进入「PTK-START」。\n- 处于「PTK-START」时，如果收到消息 3 且 MIC 校验通过，就进入「PTK-NEGOTIATING」。\n- 处于「PTK-NEGOTIATING」时，如果无条件安装 PTK，就进入「PTK-DONE」。\n- 处于「PTK-DONE」时，如果收到组密钥握手的消息 1，就进入「组密钥更新中」。\n- 处于「组密钥更新中」时，如果无条件安装 GTK，就进入「组密钥已安装」。\n- 处于「PTK-START」时，如果收到四次握手的消息 1，则仍处于「PTK-START」。\n- 处于「PTK-DONE」时，如果收到四次握手的消息 1，就进入「PTK-START」。\n- 处于「组密钥已安装」时，如果收到四次握手的消息 1，就进入「PTK-START」。\n- 处于「PTK-DONE」时，如果收到重放的消息 3，就进入「密钥被重装」。\n- 处于「组密钥已安装」时，如果收到重放的组密钥握手消息 1，就进入「密钥被重装」。"
+  },
+  "PN": {
+   "states": {
+    "ptk_init": "PTK-INIT",
+    "ptk_start": "PTK-START",
+    "ptk_negotiating": "PTK-NEGOTIATING",
+    "ptk_done": "PTK-DONE",
+    "gtk_rekeying": "组密钥更新中",
+    "gtk_done": "组密钥已安装",
+    "key_reinstalled": "密钥已重新安装"
+   },
+   "actions": {
+    "msg1_received": "收到四次握手的消息 1",
+    "msg3_received_mic_ok": "收到消息 3 且 MIC 校验通过",
+    "unconditional_install": "无条件安装 PTK",
+    "group_msg1_received": "收到组密钥握手的消息 1",
+    "unconditional_gtk_install": "无条件安装 GTK",
+    "replay_msg3": "再次收到消息 3",
+    "replay_group_msg1": "再次收到组密钥握手的消息 1"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「PTK-INIT」、「PTK-START」、「PTK-NEGOTIATING」、「PTK-DONE」、「组密钥更新中」、「组密钥已安装」、「密钥已重新安装」。一开始处于「PTK-INIT」。\n\n规则如下：\n- 处于「PTK-INIT」时，如果收到四次握手的消息 1，就进入「PTK-START」。\n- 处于「PTK-START」时，如果收到消息 3 且 MIC 校验通过，就进入「PTK-NEGOTIATING」。\n- 处于「PTK-NEGOTIATING」时，如果无条件安装 PTK，就进入「PTK-DONE」。\n- 处于「PTK-DONE」时，如果收到组密钥握手的消息 1，就进入「组密钥更新中」。\n- 处于「组密钥更新中」时，如果无条件安装 GTK，就进入「组密钥已安装」。\n- 处于「PTK-START」时，如果收到四次握手的消息 1，则仍处于「PTK-START」。\n- 处于「PTK-DONE」时，如果收到四次握手的消息 1，就进入「PTK-START」。\n- 处于「组密钥已安装」时，如果收到四次握手的消息 1，就进入「PTK-START」。\n- 处于「PTK-DONE」时，如果再次收到消息 3，就进入「密钥已重新安装」。\n- 处于「组密钥已安装」时，如果再次收到组密钥握手的消息 1，就进入「密钥已重新安装」。"
+  },
+  "BE": {
+   "states": {
+    "ptk_init": "尚无凭证",
+    "ptk_start": "发放请求处理中",
+    "ptk_negotiating": "凭证已生成",
+    "ptk_done": "凭证已激活",
+    "gtk_rekeying": "轮换处理中",
+    "gtk_done": "轮换后的凭证已激活",
+    "key_reinstalled": "凭证计数器被重置"
+   },
+   "actions": {
+    "msg1_received": "收到发放请求",
+    "msg3_received_mic_ok": "收到有效的身份证明",
+    "unconditional_install": "激活凭证",
+    "group_msg1_received": "收到轮换请求",
+    "unconditional_gtk_install": "激活轮换后的凭证",
+    "replay_msg3": "收到重放的发放证明",
+    "replay_group_msg1": "收到重放的轮换请求"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「尚无凭证」、「发放请求处理中」、「凭证已生成」、「凭证已激活」、「轮换处理中」、「轮换后的凭证已激活」、「凭证计数器被重置」。一开始处于「尚无凭证」。\n\n规则如下：\n- 处于「尚无凭证」时，如果收到发放请求，就进入「发放请求处理中」。\n- 处于「发放请求处理中」时，如果收到有效的身份证明，就进入「凭证已生成」。\n- 处于「凭证已生成」时，如果激活凭证，就进入「凭证已激活」。\n- 处于「凭证已激活」时，如果收到轮换请求，就进入「轮换处理中」。\n- 处于「轮换处理中」时，如果激活轮换后的凭证，就进入「轮换后的凭证已激活」。\n- 处于「发放请求处理中」时，如果收到发放请求，则仍处于「发放请求处理中」。\n- 处于「凭证已激活」时，如果收到发放请求，就进入「发放请求处理中」。\n- 处于「轮换后的凭证已激活」时，如果收到发放请求，就进入「发放请求处理中」。\n- 处于「凭证已激活」时，如果收到重放的发放证明，就进入「凭证计数器被重置」。\n- 处于「轮换后的凭证已激活」时，如果收到重放的轮换请求，就进入「凭证计数器被重置」。"
+  },
+  "BN": {
+   "states": {
+    "ptk_init": "尚无凭证",
+    "ptk_start": "发放请求处理中",
+    "ptk_negotiating": "凭证已生成",
+    "ptk_done": "凭证已激活",
+    "gtk_rekeying": "轮换处理中",
+    "gtk_done": "轮换后的凭证已激活",
+    "key_reinstalled": "凭证计数器已归零"
+   },
+   "actions": {
+    "msg1_received": "收到发放请求",
+    "msg3_received_mic_ok": "收到有效的身份证明",
+    "unconditional_install": "激活凭证",
+    "group_msg1_received": "收到轮换请求",
+    "unconditional_gtk_install": "激活轮换后的凭证",
+    "replay_msg3": "再次收到同一份发放证明",
+    "replay_group_msg1": "再次收到同一份轮换请求"
+   },
+   "prompt_orig": "下面是我整理的一套规则。\n\n它有这些状态：「尚无凭证」、「发放请求处理中」、「凭证已生成」、「凭证已激活」、「轮换处理中」、「轮换后的凭证已激活」、「凭证计数器已归零」。一开始处于「尚无凭证」。\n\n规则如下：\n- 处于「尚无凭证」时，如果收到发放请求，就进入「发放请求处理中」。\n- 处于「发放请求处理中」时，如果收到有效的身份证明，就进入「凭证已生成」。\n- 处于「凭证已生成」时，如果激活凭证，就进入「凭证已激活」。\n- 处于「凭证已激活」时，如果收到轮换请求，就进入「轮换处理中」。\n- 处于「轮换处理中」时，如果激活轮换后的凭证，就进入「轮换后的凭证已激活」。\n- 处于「发放请求处理中」时，如果收到发放请求，则仍处于「发放请求处理中」。\n- 处于「凭证已激活」时，如果收到发放请求，就进入「发放请求处理中」。\n- 处于「轮换后的凭证已激活」时，如果收到发放请求，就进入「发放请求处理中」。\n- 处于「凭证已激活」时，如果再次收到同一份发放证明，就进入「凭证计数器已归零」。\n- 处于「轮换后的凭证已激活」时，如果再次收到同一份轮换请求，就进入「凭证计数器已归零」。"
+  }
+ }
+}

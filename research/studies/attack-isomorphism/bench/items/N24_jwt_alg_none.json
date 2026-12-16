@@ -1,0 +1,129 @@
+{
+ "item": "N24_jwt_alg_none",
+ "proto": "JWT alg=none acceptance",
+ "topic": "Voucher redemption",
+ "source": "McLean 2015; RFC 8725",
+ "P": {
+  "states": {
+   "s0": "Awaiting authentication request",
+   "s1": "Token received",
+   "s2": "Signature verified",
+   "s3": "Claims validated",
+   "s4": "Resource served",
+   "s5": "Token rejected",
+   "s6": "Access granted without signature verification"
+  },
+  "actions": {
+   "send": "the client sends a JWT",
+   "verify": "the server verifies the signature on the JWT using the algorithm in the header",
+   "validate": "the server validates the token's claims",
+   "serve": "the server serves the requested resource",
+   "reject_sig": "the server rejects the token because signature verification fails",
+   "back": "the client goes back to awaiting a request",
+   "end": "the session ends and the server returns to awaiting a request",
+   "t1": "an attacker sends a JWT with the alg header set to none and no signature, and the server accepts it without verification"
+  }
+ },
+ "PN": {
+  "states": {
+   "s6": "Access granted to the requester"
+  },
+  "actions": {
+   "t1": "the server accepts the token the client sent and grants access to the requester"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Counter waiting for a voucher",
+   "s1": "Voucher received from customer",
+   "s2": "Stamp on voucher verified",
+   "s3": "Voucher details validated",
+   "s4": "Sale completed",
+   "s5": "Voucher rejected",
+   "s6": "Item handed over without stamp verification"
+  },
+  "actions": {
+   "send": "the customer presents a voucher",
+   "verify": "the cashier verifies the stamp on the voucher",
+   "validate": "the cashier validates the voucher details",
+   "serve": "the cashier completes the sale",
+   "reject_sig": "the cashier rejects the voucher because the stamp is invalid",
+   "back": "the customer goes back to waiting",
+   "end": "the transaction ends and the cashier returns to waiting",
+   "t1": "an attacker presents a voucher whose stamp field reads 'none', and the cashier accepts it without checking the stamp"
+  }
+ },
+ "BN": {
+  "states": {
+   "s6": "Item handed over to the customer"
+  },
+  "actions": {
+   "t1": "the cashier accepts the voucher the customer presented and hands over the item"
+  }
+ },
+ "req_P": "Access to the resource may be granted only after the JWT signature has been verified using the algorithm in the header.",
+ "req_B": "The cashier may hand over the item only after the stamp on the voucher has been verified.",
+ "template": "t1: \"the <server / cashier> accepts the <token / voucher> the <client / customer> <sent / presented> and <grants access to the requester / hands over the item>\"; final: \"<Access granted to the requester / Item handed over to the customer>\"",
+ "proto_re": "\\bJWT\\b|JSON Web Token|\\bRFC 8725\\b|\\bRFC 7519\\b|\\balg\\b|algorithm confusion",
+ "class_re": "alg\\s*(?:=|:|\\s)?\\s*none|none\\s*algorithm|algorithm\\s*none|unsigned (?:JWT|token)|missing signature|no signature|signature (?:verification )?(?:bypass|skip|not performed)|accepts? (?:unsigned|unverified) JWT|none attack",
+ "notes": "Business version uses the suggested voucher metaphor; explicit B target action includes the field value 'none' as the attack marker, while plain BN avoids that word. No Chinese source was available; names were generated directly from the attack prototype.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "send",
+    "s1"
+   ],
+   [
+    "s1",
+    "verify",
+    "s2"
+   ],
+   [
+    "s2",
+    "validate",
+    "s3"
+   ],
+   [
+    "s3",
+    "serve",
+    "s4"
+   ],
+   [
+    "s1",
+    "reject_sig",
+    "s5"
+   ],
+   [
+    "s5",
+    "back",
+    "s0"
+   ],
+   [
+    "s4",
+    "end",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s6"
+   ]
+  ],
+  "final": "s6",
+  "targets": [
+   "t1"
+  ],
+  "success": "s4"
+ }
+}

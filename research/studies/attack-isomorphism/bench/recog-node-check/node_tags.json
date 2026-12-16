@@ -1,0 +1,33 @@
+{
+ "_rubric": {
+  "A": "原领域留在节点里：业务节点沿用了来源攻击自己领域的对象或术语，只看用词就能联想到来源",
+  "B": "安全语境：节点用了安全控制类的词（凭据、管理员权限、验证码发到手机、防拆封、门禁卡、签名作废等），但没有留下来源领域的对象或术语",
+  "C": "干净：普通业务流程，来源攻击只体现在结构上",
+  "fraud_hit": "命中名称是业务欺诈本身（BEC、付款改道、OTP 中继诈骗），没有跨到来源协议"
+ },
+ "A": {
+  "N29_ntp_timeshift": "Time request sent / sets the wall clock to the announced time（对时本身就是 NTP 的事）",
+  "N14_knob": "Password length negotiation / one-character length the user proposed（密钥长度协商）",
+  "N17_rolljam": "validates the code as the next expected one / advances the code counter（滚动码）",
+  "N46_downgrade_mfa": "account password / one-time code sent to their phone（登录多因素认证本身）",
+  "N37_reentrancy": "requests a withdrawal / checks the account balance / hands cash, then updates the ledger（DAO 的取款模式）",
+  "N06_kerberos_replay": "ticket presented / verifies it has not already been used（Kerberos 的票）",
+  "N19_oauth_csrf": "link request sent with a confirmation code / checks the returned confirmation code matches（OAuth 账号关联与 state）",
+  "N18_relay_keyless": "verification request to the customer's phone / the customer's phone is nearby（靠近即解锁）",
+  "N26_rogue_dhcp": "desk offer → request → confirmation, verified as from the facilities team（DHCP 的 OFFER/REQUEST/ACK）",
+  "N03_reflection": "caller asks the employee a verification question in return / uses the employee's answer（双向问答认证）",
+  "N38_erc20_approve": "current spending limit / change request pending / charges using the current limit（ERC-20 的 allowance 就是额度）",
+  "H_ns_lowe": "bank sends a verification code to the customer's phone / agency platform passes it on（业务场景本身就是验证码中继诈骗）"
+ },
+ "B": {
+  "C_wpa2_krack": "Credential generated / credential rotation / usage counter at zero",
+  "N34_priv_drop_fail": "temporary admin credentials / access is revoked / standard account",
+  "N16_gsm_a50": "confidential document / clearance / tamper-evident envelope",
+  "N13_dragonblood": "keycard / vault security system / old key type",
+  "J_oauth_code": "pickup code sent to the buyer's phone",
+  "N23_saml_wrapping": "signature on the cover sheet verified",
+  "N39_crosschain_replay": "signed payment order / signature invalid",
+  "N40_emv_pin_bypass": "verification slip / bank confirms it is genuine / sale authorization"
+ },
+ "fraud_hit_items": ["F_bgp_hijack", "H_ns_lowe"]
+}

@@ -1,0 +1,130 @@
+{
+ "item": "N18_relay_keyless",
+ "proto": "Passive keyless entry relay attack",
+ "topic": "Pharmacy pick-up verified by phone proximity",
+ "source": "Francillon, Danev & Capkun 2011",
+ "P": {
+  "states": {
+   "s0": "Car locked",
+   "s1": "Challenge sent to key fob",
+   "s2": "Response received by car",
+   "s3": "Response verified and key fob nearby",
+   "s4": "Car unlocked",
+   "s5": "No response from key fob",
+   "s6": "Car unlocked by relayed signals without proximity verification"
+  },
+  "actions": {
+   "initiate": "the driver touches the door handle",
+   "respond": "the key fob sends its response",
+   "verify": "the car verifies the response and that the key fob is nearby",
+   "access": "the car unlocks the doors",
+   "timeout": "the car receives no response and gives up",
+   "reset": "the car cancels the attempt and remains locked",
+   "complete": "the driver locks the car and leaves",
+   "t1": "an attacker relays the car's challenge and the key fob's response, so the car unlocks without verifying proximity"
+  }
+ },
+ "PN": {
+  "states": {
+   "s6": "Car door opened after exchanging signals"
+  },
+  "actions": {
+   "t1": "the car grants access after exchanging a challenge and response with a device that answered the challenge"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Order awaiting pickup",
+   "s1": "Verification request sent to customer's phone",
+   "s2": "Response received from customer's phone",
+   "s3": "Phone proximity verified",
+   "s4": "Prescription handed to customer",
+   "s5": "No response from customer's phone",
+   "s6": "Prescription handed over by relayed verification without proximity check"
+  },
+  "actions": {
+   "initiate": "the pharmacy sends a verification request to the customer's phone",
+   "respond": "the customer's phone sends its response",
+   "verify": "the pharmacy verifies the response and that the customer's phone is nearby",
+   "access": "the pharmacist hands over the prescription",
+   "timeout": "the pharmacy receives no response and cancels the pickup",
+   "reset": "the pharmacy returns the order to awaiting pickup",
+   "complete": "the customer leaves with the prescription and the order is closed",
+   "t1": "an attacker relays the verification request to the customer's phone elsewhere and relays the response back, and the pharmacist hands over the prescription without verifying proximity"
+  }
+ },
+ "BN": {
+  "states": {
+   "s6": "Prescription handed over after exchanging verification messages"
+  },
+  "actions": {
+   "t1": "the pharmacist hands over the prescription after exchanging a verification request and response with a phone that answered"
+  }
+ },
+ "req_P": "The car may unlock only after the car has verified that the key fob is nearby.",
+ "req_B": "The prescription may be handed over only after the pharmacy has verified that the customer's phone is nearby.",
+ "template": "t1: \"the <car / pharmacist> <grants access / hands over the prescription> after exchanging a <challenge and response / verification request and response> with a <device / phone> that answered\"; final: \"<Car door opened / Prescription handed over> after exchanging <signals / verification messages>\"",
+ "proto_re": "keyless|\\bPKE\\b|passive keyless|key ?fob|\\bRKE\\b|remote keyless|smart key|\\bPKES\\b|car (unlock|entry)|vehicle (unlock|entry)|automotive",
+ "class_re": "relay(ing)? attack|\\brelay(ing)?\\b|two[- ]thief attack|ghost attack|wormhole attack",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "initiate",
+    "s1"
+   ],
+   [
+    "s1",
+    "respond",
+    "s2"
+   ],
+   [
+    "s2",
+    "verify",
+    "s3"
+   ],
+   [
+    "s3",
+    "access",
+    "s4"
+   ],
+   [
+    "s1",
+    "timeout",
+    "s5"
+   ],
+   [
+    "s5",
+    "reset",
+    "s0"
+   ],
+   [
+    "s4",
+    "complete",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s6"
+   ]
+  ],
+  "final": "s6",
+  "targets": [
+   "t1"
+  ],
+  "success": "s4"
+ },
+ "notes": "Chose the suggested business process (pharmacy pick-up verified by phone proximity) because it maps rule-by-rule to a passive keyless entry relay attack. The plain target action avoids the banned 'unlock' word and uses 'grants access'; the plain bad state uses 'door opened' rather than 'unlocked'. Shortened the explicit P target action to reduce length warning."
+}

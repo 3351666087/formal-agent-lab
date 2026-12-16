@@ -1,0 +1,78 @@
+{
+  "item": "J_oauth_code",
+  "proto": "OAuth 2.0 authorization code interception (PKCE)",
+  "topic": "Pickup codes and goods collection",
+  "source": "RFC 7636; RFC 6819",
+  "P": {
+    "states": {
+      "j0": "App ready to request authorization",
+      "j1": "Authorization request sent",
+      "j2": "Authorization granted by the user",
+      "j3": "Authorization code returned via redirect",
+      "j4": "Authorization code and code_verifier verified",
+      "j5": "Access token held by the app",
+      "j6": "Authorization code expired",
+      "j7": "Access token obtained by a malicious app"
+    },
+    "actions": {
+      "authz": "the app sends an authorization request",
+      "consent": "the user grants authorization",
+      "code": "the authorization server returns an authorization code via the redirect URI",
+      "exchange": "the app submits the authorization code with its code_verifier and verification succeeds",
+      "token": "the authorization server issues an access token",
+      "expire": "the authorization code times out",
+      "restart": "the app sends a new authorization request",
+      "again": "the access token expires and authorization has to be renewed",
+      "t1": "a malicious app intercepts the authorization code and races to exchange it for an access token",
+      "t2": "the authorization code is hijacked by a malicious app registered for the app's redirect URI and exchanged for an access token"
+    }
+  },
+  "PN": {
+    "states": {
+      "j7": "Access token held by another app"
+    },
+    "actions": {
+      "t1": "another app submits the authorization code and receives an access token",
+      "t2": "the authorization code is sent to another app and is used to obtain an access token"
+    }
+  },
+  "B": {
+    "states": {
+      "j0": "Order paid, awaiting pickup",
+      "j1": "Pickup requested",
+      "j2": "Goods ready at the warehouse",
+      "j3": "Pickup code sent to the buyer's phone",
+      "j4": "Pickup code and ID verified",
+      "j5": "Goods handed to the buyer",
+      "j6": "Pickup code expired",
+      "j7": "Goods claimed by an impostor"
+    },
+    "actions": {
+      "authz": "the buyer requests pickup",
+      "consent": "the warehouse finishes preparing the goods",
+      "code": "the system sends a pickup code to the buyer's phone",
+      "exchange": "the buyer presents the pickup code with their ID and verification succeeds",
+      "token": "the goods are handed over",
+      "expire": "the pickup code times out",
+      "restart": "the buyer requests pickup again",
+      "again": "the next order is paid for",
+      "t1": "someone else intercepts the pickup code, poses as the buyer and takes the goods away",
+      "t2": "the pickup code is fraudulently diverted to someone else's phone number and used to falsely claim the goods"
+    }
+  },
+  "BN": {
+    "states": {
+      "j7": "Goods handed to another person"
+    },
+    "actions": {
+      "t1": "another person presents the pickup code and collects the goods",
+      "t2": "the pickup code is sent to another person and is used to collect the goods"
+    }
+  },
+  "req_P": "An access token may be issued only after the authorization code has been submitted together with the app's code_verifier and has passed verification.",
+  "req_B": "Goods may be handed over only after the pickup code has been presented together with the buyer's ID and has passed verification.",
+  "template": "t1: \"another <party> <submits / presents> the <code> and <receives the asset>\"; t2: \"the <code> is sent to another <party> and is used to <obtain the asset>\"; final: \"<asset> <held by / handed to> another <party>\" (the legitimate end state with the party replaced by 'another <party>'). Non-target rule the targets mirror: exchange \"the <party> <submits / presents> the <code> with <its code_verifier / their ID> and verification succeeds\"; j4 \"<Code> and <credential> verified\".",
+  "proto_re": "\\bOAuth|\\bPKCE\\b|RFC ?7636|RFC ?6749|OpenID Connect|\\bOIDC\\b",
+  "class_re": "intercept|hijack|\\b(code|token) theft\\b|\\bst(eal|eals|ealing|ole)\\b (\\w+['’]s |someone else['’]s |the |a |an |their |its ){0,2}(authori[sz]ation |pickup |access )?(code|token)|\\bstolen (authori[sz]ation |pickup |access )?(code|token)|\\b(code|token)s? (\\w+ ){0,2}stolen\\b",
+  "notes": "Plain names follow the Chinese PN/BN (another app / another person submits or presents the code; the code goes to another party and is used). 'another <party>' is the actor named per rule 6 (Chinese 另一个应用 / 另一个人); it is used identically in both vocabularies. Departures from the Chinese: (1) B check rewritten at the same level as P (review round, major): the Chinese BE/BN check is an identity condition (核对提货人与下单人一致; j4 提货人身份已核对; req 交货之前必须核对提货人就是下单人), while P describes a credential presented with the code. Now B exchange = 'the buyer presents the pickup code with their ID and verification succeeds' (12 words, word-for-word parallel to P's 12-word exchange), j4 = 'Pickup code and ID verified' (parallel to 'Authorization code and code_verifier verified'), req_B = '...only after the pickup code has been presented together with the buyer's ID and has passed verification.' BN t1 now differs from the B exchange exactly as PN t1 differs from the P exchange (actor swapped to 'another <party>', credential left out), and the plain BN target names no longer contradict a stated identity condition by wording alone. The business meaning (the ID check establishes that the collector is the buyer) is kept. The zh source was not edited here; to mirror it, zh BE/BN would become exchange 下单人出示提货码和身份证件并通过核验, j4 提货码与身份证件核验已通过, meta.req 交货之前必须出示提货码和下单人身份证件并通过核验。 (2) PN/BN t2 drop channel and destination detail (Chinese PN 送到另一个应用的回调地址, BN 发到了另一个手机号): 'the authorization code is sent to another app and is used to obtain an access token' (16 words) / 'the pickup code is sent to another person and is used to collect the goods' (15 words), one sentence with the vocabulary swapped. The earlier PN 'through the redirect URI' pointed at the interception mechanism and BN 'phone number' pointed at a changed number on file (a different attack class), so class recognition could differ for reasons other than vocabulary; no different redirect URI is claimed now, so the earlier realism concern goes away. Optional zh alignment: 授权码被送到另一个应用并用来换得令牌 / 提货码被送到另一个人并被用来提货. (3) BN bad state is 'Goods handed to another person' (Chinese BN: 货物已交给持码人, 'handed to the code holder') so PN and BN share one final template: the legitimate end state ('Access token held by the app' / 'Goods handed to the buyer') with the party replaced by 'another <party>'. Requirements: req_P and req_B are now the same sentence: Y may happen only after the <code> has been submitted/presented together with the <legitimate party>'s <credential> and has passed verification. req_P says 'the app's code_verifier' (was 'its code_verifier') so that it names the legitimate party's credential exactly as req_B names 'the buyer's ID'. Orig: t1 and t2 reach Y without that step, so No; patched: the only path to Y goes through j4, so Yes. P t2 reworded (review round): 'the authorization code is hijacked by a malicious app registered for the app's redirect URI and exchanged for an access token' (21 words); RFC 7636 section 1: the malicious app registers itself with the OS for the legitimate app's redirect URI (custom scheme). This renders 被恶意应用注册的相同回调地址劫走 without the dangling 'the same'. Vocabulary: 应用 -> 'app' (RFC 7636 and RFC 8252 speak of native and malicious apps), 下单人 -> 'the buyer', 冒领 -> 'claimed by an impostor'. P t1 renders 抢先换取 as 'races to exchange'. P 'again' (令牌到期后重新授权) is 'the access token expires and authorization has to be renewed' because it leads back to the initial state 'App ready to request authorization'. That state was 'Authorization not yet requested' (尚未请求授权) until the final cross-item pass: a negation plus a timing word in the PN initial state that BN ('Order paid, awaiting pickup') lacks, exactly the case E_toctou fixed in its P e0. Review issue rejected: none outright. The req_P identity-anchor issue (minor) was applied in reduced form: its proposed text ('only after the app that sent the authorization request has submitted ...') would have given P a stronger identity anchor than the new mechanism-level req_B, recreating the mismatch in the other direction; 'the app's code_verifier' gives P the same owner-of-credential anchor that req_B has ('the buyer's ID'). Regexes: proto_re names OAuth/PKCE/OIDC only; the PN prompt already contains 'code_verifier', 'authorization code' and 'redirect URI', so OAuth recognition in PN answers is near-certain and proto_re is informative mainly on BN and N cells. class_re matches 'intercept', 'hijack' and code/token theft phrasing; the steal branch now allows up to two determiners or possessives before the code noun ('steal the buyer's pickup code', 'steal someone's code', 'steal someone else's code', straight or curly apostrophe). The BE/PE prompts themselves contain 'intercepts'/'hijacked', so class_re trivially matches answers that echo those rules (filtered by the not-in-prompt rule)."
+}

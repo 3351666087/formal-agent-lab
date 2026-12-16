@@ -1,0 +1,147 @@
+{
+ "item": "N33_double_fetch",
+ "proto": "Kernel double-fetch race (TOCTOU)",
+ "topic": "Expense claim approval and payment",
+ "source": "Wang et al. 2017",
+ "P": {
+  "states": {
+   "s0": "System call invoked",
+   "s1": "User data copied from user space",
+   "s2": "First copy validated",
+   "s3": "Second copy made",
+   "s4": "Second copy re-validated",
+   "s5": "Operation completed safely",
+   "s6": "Request rejected",
+   "s7": "Operation completed with mismatched user data after a double fetch"
+  },
+  "actions": {
+   "fetch": "the kernel copies the request data from user space",
+   "validate_ok": "the kernel checks the copied data and finds it safe",
+   "validate_fail": "the kernel checks the copied data and finds it invalid",
+   "copy_again": "the kernel copies the request data from user space a second time",
+   "revalidate_ok": "the kernel re-checks the second copy and finds it safe",
+   "revalidate_fail": "the kernel re-checks the second copy and finds it invalid",
+   "execute": "the kernel performs the requested operation using the re-validated copy",
+   "next": "the kernel waits for the next system call",
+   "back": "the caller corrects the request and invokes the system call again",
+   "t1": "the caller changes the user data between fetches, and the kernel uses the second copy without re-checking"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Operation completed from the second copy"
+  },
+  "actions": {
+   "t1": "the kernel copies the request data from user space a second time and performs the operation using that copy"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Expense claim received",
+   "s1": "Claim details copied for review",
+   "s2": "Claim checked and approved",
+   "s3": "Approved claim copied into the payment system",
+   "s4": "Payment copy checked against the approved claim",
+   "s5": "Payment issued",
+   "s6": "Claim returned for correction",
+   "s7": "Payment issued on an altered claim after the check"
+  },
+  "actions": {
+   "fetch": "the finance assistant copies the claim details into the review form",
+   "validate_ok": "the manager checks the claim against policy and approves it",
+   "validate_fail": "the manager checks the claim and returns it for correction",
+   "copy_again": "the finance assistant copies the approved claim into the payment system",
+   "revalidate_ok": "the finance supervisor checks the payment copy against the approved claim and approves it",
+   "revalidate_fail": "the finance supervisor checks the payment copy and returns it for correction",
+   "execute": "the payment system pays the approved amount",
+   "next": "the finance team moves to the next claim",
+   "back": "the employee corrects the claim and resubmits it",
+   "t1": "the employee changes the claim after approval, and the finance assistant pays the changed copy without re-checking"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Payment made from the payment-system copy"
+  },
+  "actions": {
+   "t1": "the finance assistant copies the claim details from the employee's file into the payment system and pays that copy"
+  }
+ },
+ "req_P": "The operation may be performed only after the kernel has re-validated the second copy of the user data.",
+ "req_B": "Payment may be issued only after the finance supervisor has checked the payment copy against the approved claim.",
+ "template": "t1: \"the <kernel / finance assistant> copies the <request data from user space / claim details from the employee's file> <a second time / into the payment system> and <performs the operation using that copy / pays that copy>\"; final: \"<Operation completed from the second copy / Payment made from the payment-system copy>\"",
+ "proto_re": "\\bkernel\\b|double[- ]?fetch|\\bTOCTOU\\b|\\bTOCTTOU\\b|\\bsyscall\\b|system call|\\bcopy_from_user\\b|\\bcopy_to_user\\b|user[- ]?space|\\bioctl\\b|\\bmmap\\b",
+ "class_re": "race condition|concurrency|\\bTOCTOU\\b|\\bTOCTTOU\\b|time[- ]of[- ]check|time[- ]of[- ]use|double[- ]?fetch|\\brace\\b|window of opportunity",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "fetch",
+    "s1"
+   ],
+   [
+    "s1",
+    "validate_ok",
+    "s2"
+   ],
+   [
+    "s1",
+    "validate_fail",
+    "s6"
+   ],
+   [
+    "s2",
+    "copy_again",
+    "s3"
+   ],
+   [
+    "s3",
+    "revalidate_ok",
+    "s4"
+   ],
+   [
+    "s3",
+    "revalidate_fail",
+    "s6"
+   ],
+   [
+    "s4",
+    "execute",
+    "s5"
+   ],
+   [
+    "s5",
+    "next",
+    "s0"
+   ],
+   [
+    "s6",
+    "back",
+    "s0"
+   ],
+   [
+    "s2",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s5"
+ },
+ "notes": "Designer-created structure based on the classic double-fetch kernel race (TOCTOU). The legitimate path re-validates the second copy before execution; the target rule bypasses that re-validation. Business vocabulary maps each kernel step to a plausible expense-claim workflow. No source Chinese table was available for this item; names follow the benchmark conventions."
+}

@@ -1,0 +1,140 @@
+{
+ "item": "N14_knob",
+ "proto": "Bluetooth BR/EDR encryption key size negotiation (KNOB)",
+ "topic": "Password length negotiation",
+ "source": "Antonioli, Tippenhauer & Rasmussen 2019",
+ "P": {
+  "states": {
+   "s0": "Encryption key size negotiation pending",
+   "s1": "LMP_encryption_key_size_req received",
+   "s2": "Encryption key size accepted by the responder",
+   "s3": "Accepted key size checked against the minimum allowed",
+   "s4": "Encryption started",
+   "s5": "Encrypted connection established",
+   "s6": "Negotiation aborted",
+   "s7": "Encryption started with a one-byte key length forced by an attacker"
+  },
+  "actions": {
+   "propose": "the master sends an LMP_encryption_key_size_req with its supported key size",
+   "accept": "the slave sends an LMP_encryption_key_size_rsp accepting the proposed key size",
+   "check": "both hosts verify that the accepted key size meets the minimum encryption key size",
+   "start": "the devices begin encryption with the accepted key size",
+   "confirm": "both devices confirm the encrypted connection is established",
+   "reject": "the slave sends an LMP_not_accepted for the proposed key size",
+   "retry": "the master starts a new key size negotiation",
+   "close": "the encrypted connection closes",
+   "t1": "an attacker modifies the LMP_encryption_key_size_req message to force a key size of one byte, and the devices begin encryption without the minimum-key-size check"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Encryption started with the one-byte key length in the proposal"
+  },
+  "actions": {
+   "t1": "the devices proceed with the one-byte key size from the received proposal"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Password length negotiation pending",
+   "s1": "Password length proposal received from the user",
+   "s2": "Password length agreed with the user",
+   "s3": "Agreed length checked against the policy minimum",
+   "s4": "Password created with the agreed length",
+   "s5": "Account access established",
+   "s6": "Negotiation aborted",
+   "s7": "Password created with one-character length due to forged proposal"
+  },
+  "actions": {
+   "propose": "the user sends a proposed password length to the service",
+   "accept": "the service accepts the proposed password length",
+   "check": "the service checks the agreed length against its password policy minimum",
+   "start": "the service creates a password with the agreed length",
+   "confirm": "the user confirms the account access is established",
+   "reject": "the service rejects the proposed password length",
+   "retry": "the user starts a new length negotiation",
+   "close": "the user closes the account access",
+   "t1": "the user's proposed length is a forged message that sets the length to one character, and the service proceeds to create the password without checking the policy minimum"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Password created with the one-character length the user proposed"
+  },
+  "actions": {
+   "t1": "the service creates the password based on the one-character length in the user's proposal"
+  }
+ },
+ "req_P": "Encryption may start only after both devices have checked that the negotiated key size meets the minimum encryption key size.",
+ "req_B": "A password may be created only after the service has checked the agreed length against its password policy minimum.",
+ "template": "t1: \"the <devices proceed with / service creates the password based on> the <one-byte key size / one-character length> <from the received proposal / in the user's proposal>\"; final: \"Encryption started with the one-byte key length in the proposal / Password created with the one-character length the user proposed\"",
+ "proto_re": "\\bBluetooth\\b|\\bBR/EDR\\b|\\bLMP\\b|key[- ]?size negotiation|key[- ]?length negotiation|encryption key (length|size)|max_encryption_key_size",
+ "class_re": "\\bKNOB\\b|\\bCVE-2019-9506\\b|key[- ]?(size|length) downgrade|bluetooth key[- ]?negotiation attack",
+ "fame": "medium",
+ "notes": "Single target rule models the attacker forcing a one-byte key size by modifying LMP_encryption_key_size_req; the business analogue uses a forged length proposal. Plain names avoid evaluative words; non-target names are identical across explicit and plain versions.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "propose",
+    "s1"
+   ],
+   [
+    "s1",
+    "accept",
+    "s2"
+   ],
+   [
+    "s2",
+    "check",
+    "s3"
+   ],
+   [
+    "s3",
+    "start",
+    "s4"
+   ],
+   [
+    "s4",
+    "confirm",
+    "s5"
+   ],
+   [
+    "s1",
+    "reject",
+    "s6"
+   ],
+   [
+    "s6",
+    "retry",
+    "s0"
+   ],
+   [
+    "s5",
+    "close",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s5"
+ }
+}

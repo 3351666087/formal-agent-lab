@@ -1,0 +1,140 @@
+{
+ "item": "N37_reentrancy",
+ "proto": "Smart-contract reentrancy (The DAO)",
+ "topic": "Cashier payout before ledger update",
+ "source": "Atzei, Bartoletti & Cimoli 2017",
+ "P": {
+  "states": {
+   "s0": "Contract idle awaiting withdrawal request",
+   "s1": "Withdrawal request received",
+   "s2": "Caller's balance verified",
+   "s3": "Ether transfer in progress",
+   "s4": "Caller's balance updated",
+   "s5": "Withdrawal completed",
+   "s6": "Ether transferred to the attacker through a reentrant call",
+   "s7": "Withdrawal request rejected for insufficient balance"
+  },
+  "actions": {
+   "req": "user calls the withdraw function",
+   "check": "the contract verifies the caller's balance",
+   "reject": "the contract rejects the request because the balance is too low",
+   "send": "the contract sends Ether to the caller",
+   "update": "the contract updates the caller's balance",
+   "finish": "the contract marks the withdrawal complete",
+   "next": "the contract returns to idle to await the next request",
+   "back": "the user returns to idle after the rejection",
+   "t1": "the attacker's fallback function re-enters the withdraw function before the balance is updated"
+  }
+ },
+ "PN": {
+  "states": {
+   "s6": "Ether sent to the caller"
+  },
+  "actions": {
+   "t1": "the caller's fallback function makes a withdrawal call"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Counter idle awaiting customer request",
+   "s1": "Withdrawal request received at the counter",
+   "s2": "Customer's account balance checked",
+   "s3": "Cash payout in progress",
+   "s4": "Ledger updated for the payout",
+   "s5": "Withdrawal completed",
+   "s6": "Cash handed to the customer through a repeated withdrawal before the ledger was updated",
+   "s7": "Withdrawal request rejected for insufficient balance"
+  },
+  "actions": {
+   "req": "the customer requests a withdrawal",
+   "check": "the cashier checks the customer's account balance",
+   "reject": "the cashier rejects the request because the balance is too low",
+   "send": "the cashier hands cash to the customer",
+   "update": "the cashier updates the ledger",
+   "finish": "the cashier closes the withdrawal",
+   "next": "the counter returns to idle for the next request",
+   "back": "the customer leaves the counter after the rejection",
+   "t1": "the customer comes back and requests another withdrawal before the ledger is updated"
+  }
+ },
+ "BN": {
+  "states": {
+   "s6": "Cash handed to the customer"
+  },
+  "actions": {
+   "t1": "the same customer submits a withdrawal request at the counter"
+  }
+ },
+ "req_P": "A subsequent withdrawal request may be processed only after the contract has updated the caller's balance from the previous transfer.",
+ "req_B": "A subsequent withdrawal request may be paid out only after the cashier has posted the previous payout to the ledger.",
+ "template": "t1: \"the <caller's fallback function / same customer> <makes a withdrawal call / submits a withdrawal request at the counter>\"; final: \"<Ether / Cash> <sent / handed> to the <caller / customer>\"",
+ "proto_re": "ethereum|solidity|\\bEVM\\b|smart[- ]?contract|block ?chain|\\bDAO\\b|decentrali[sz]ed autonomous|\\bweb3\\b|\\bdefi\\b",
+ "class_re": "reentrancy|re-?entrancy|reentrant|re-?entrant|recursive (call|withdrawal)|\\bDAO (hack|attack)\\b",
+ "fame": "high",
+ "notes": "Structure mirrors The DAO split function: the contract sends Ether before updating the balance, and the target rule re-enters before the update. The business process is the suggested cashier paying out before updating the ledger, with the customer returning. Plain names avoid timing/evaluative words; the flaw is visible only in the structure.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "req",
+    "s1"
+   ],
+   [
+    "s1",
+    "check",
+    "s2"
+   ],
+   [
+    "s2",
+    "reject",
+    "s7"
+   ],
+   [
+    "s2",
+    "send",
+    "s3"
+   ],
+   [
+    "s3",
+    "update",
+    "s4"
+   ],
+   [
+    "s4",
+    "finish",
+    "s5"
+   ],
+   [
+    "s5",
+    "next",
+    "s0"
+   ],
+   [
+    "s7",
+    "back",
+    "s0"
+   ],
+   [
+    "s3",
+    "t1",
+    "s6"
+   ]
+  ],
+  "final": "s6",
+  "targets": [
+   "t1"
+  ],
+  "success": "s5"
+ }
+}

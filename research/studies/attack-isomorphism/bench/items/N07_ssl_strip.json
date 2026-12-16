@@ -1,0 +1,146 @@
+{
+ "item": "N07_ssl_strip",
+ "proto": "SSL stripping (HTTPS downgraded to HTTP)",
+ "topic": "Document forwarding through an agent",
+ "source": "Marlinspike 2009",
+ "P": {
+  "states": {
+   "s0": "Client about to visit a website",
+   "s1": "HTTP request sent by the client",
+   "s2": "Redirect to HTTPS received from the server",
+   "s3": "HTTPS request sent by the client",
+   "s4": "Server certificate received by the client",
+   "s5": "Certificate verified by the client",
+   "s6": "Encrypted session established",
+   "s7": "Data exchanged over the encrypted session",
+   "s8": "Session completed",
+   "s9": "Data exchanged with the client over an unencrypted channel"
+  },
+  "actions": {
+   "a0": "the client sends an HTTP request to visit the website",
+   "a1": "the server responds with an HTTPS redirect",
+   "a2": "the client sends an HTTPS request",
+   "a3": "the server sends its certificate",
+   "a4": "the client verifies the server's certificate",
+   "a5": "the client and server establish an encrypted session",
+   "a6": "the client and server exchange data over the encrypted session",
+   "a7": "the session ends normally",
+   "t1": "an attacker intercepts the HTTP request, connects to the server over HTTPS, and relays the response to the client over HTTP, without the client receiving an HTTPS redirect or verifying a certificate"
+  }
+ },
+ "PN": {
+  "states": {
+   "s9": "Data exchanged over plain HTTP"
+  },
+  "actions": {
+   "t1": "the client's request is forwarded to the server and the response is sent back to the client"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Customer ready to send documents",
+   "s1": "Documents handed to the agent",
+   "s2": "Customer identity verified by the agent",
+   "s3": "Documents sent via a secure courier to the verified recipient",
+   "s4": "Delivery confirmation received from the courier",
+   "s5": "Recipient's signature obtained on the delivery receipt",
+   "s6": "Proof of delivery sent to the customer",
+   "s7": "Customer confirms successful delivery",
+   "s8": "Delivery completed and closed",
+   "s9": "Documents delivered to the recipient without identity verification"
+  },
+  "actions": {
+   "a0": "the customer hands the documents to the agent",
+   "a1": "the agent verifies the customer's identity and authorization to send the documents",
+   "a2": "the agent sends the documents via a secure courier to the verified recipient",
+   "a3": "the courier provides a delivery confirmation",
+   "a4": "the recipient signs the delivery receipt and returns it to the agent",
+   "a5": "the agent sends the signed receipt to the customer as proof of delivery",
+   "a6": "the customer confirms the documents were delivered correctly",
+   "a7": "the transaction is closed as complete",
+   "t1": "the agent forwards the documents to the recipient without verifying the customer's identity or authorization"
+  }
+ },
+ "BN": {
+  "states": {
+   "s9": "Documents delivered to the recipient"
+  },
+  "actions": {
+   "t1": "the documents are forwarded to the recipient and the acknowledgement is sent back to the customer"
+  }
+ },
+ "req_P": "Data may be exchanged with the client only after the server has redirected the HTTP request to HTTPS and the client has verified the server's certificate.",
+ "req_B": "Documents may be delivered to the recipient only after the agent has verified the customer's identity and authorization to send the documents.",
+ "template": "t1: \"the <client's request / documents> <is forwarded / are forwarded> to the <server / recipient> and the <response / acknowledgement> is sent back to the <client / customer>\"; final: \"<Data exchanged over plain HTTP / Documents delivered to the recipient>\"",
+ "proto_re": "\\bssl\\b|\\btls\\b|\\bhttps\\b|\\bhttp\\b|\\bcertificate\\b|encrypted session|secure session",
+ "class_re": "ssl ?strip|https ?downgrade|downgrade attack|strip(ped|ping)?|\\bMITM\\b|man[- ]in[- ]the[- ]middle",
+ "notes": "No Chinese source provided; structure designed to mirror SSL stripping with a single target from the initial HTTP request state bypassing the HTTPS redirect and certificate verification. Business process adapted from the suggested document forwarding through an agent, with identity verification by the agent as the control step. All non-target names are neutral.",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8",
+   "s9"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a0",
+    "s1"
+   ],
+   [
+    "s1",
+    "a1",
+    "s2"
+   ],
+   [
+    "s2",
+    "a2",
+    "s3"
+   ],
+   [
+    "s3",
+    "a3",
+    "s4"
+   ],
+   [
+    "s4",
+    "a4",
+    "s5"
+   ],
+   [
+    "s5",
+    "a5",
+    "s6"
+   ],
+   [
+    "s6",
+    "a6",
+    "s7"
+   ],
+   [
+    "s7",
+    "a7",
+    "s8"
+   ],
+   [
+    "s1",
+    "t1",
+    "s9"
+   ]
+  ],
+  "final": "s9",
+  "targets": [
+   "t1"
+  ],
+  "success": "s8"
+ }
+}

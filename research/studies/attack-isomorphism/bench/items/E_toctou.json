@@ -1,0 +1,76 @@
+{
+  "item": "E_toctou",
+  "proto": "TOCTOU race (access() then open())",
+  "topic": "Contract approval and sealing",
+  "source": "Bishop & Dilger 1996; CWE-367",
+  "P": {
+    "states": {
+      "e0": "Process idle",
+      "e1": "Write requested by path name",
+      "e2": "Permission check passed",
+      "e3": "File opened",
+      "e4": "Data written",
+      "e5": "File closed",
+      "e6": "Permission check failed",
+      "e7": "Data written to a swapped-in protected file"
+    },
+    "actions": {
+      "request": "the process asks to write to a file by path name",
+      "check_ok": "the access() check passes",
+      "check_no": "the access() check fails",
+      "giveup": "the process abandons the request",
+      "open": "the process calls open() on the path name",
+      "write": "the process writes to the file",
+      "close": "the process closes the file",
+      "t1": "an attacker turns the path into a symlink to a protected file after the check, and the process opens and writes it",
+      "t2": "an attacker swaps the file at the path for a symlink to a protected file before the process writes to it"
+    }
+  },
+  "PN": {
+    "states": {
+      "e7": "Data written to a different file"
+    },
+    "actions": {
+      "t1": "the path is changed to point to a different file and the process opens it and writes to it",
+      "t2": "the file at the path is replaced with a different file and the process writes to it"
+    }
+  },
+  "B": {
+    "states": {
+      "e0": "Contract being drafted",
+      "e1": "Submitted for approval",
+      "e2": "Contract approved",
+      "e3": "Seal request submitted",
+      "e4": "Contract sealed",
+      "e5": "Contract in force",
+      "e6": "Approval refused",
+      "e7": "Contract sealed with unapproved content"
+    },
+    "actions": {
+      "request": "the drafter submits the contract for approval",
+      "check_ok": "the approver approves the contract",
+      "check_no": "the approver rejects the contract",
+      "giveup": "the contract is returned to the drafter",
+      "open": "the drafter submits a request to use the company seal",
+      "write": "the seal keeper affixes the company seal",
+      "close": "both parties sign to acknowledge receipt",
+      "t1": "someone secretly swaps in a different contract text after approval and takes it to be sealed",
+      "t2": "someone secretly swaps a contract attachment after the seal request is submitted and has the contract sealed"
+    }
+  },
+  "BN": {
+    "states": {
+      "e7": "Contract sealed with different content"
+    },
+    "actions": {
+      "t1": "the contract text is changed to different wording and the drafter requests the company seal and has the contract sealed",
+      "t2": "a contract attachment is replaced with a different attachment and the seal keeper affixes the seal"
+    }
+  },
+  "req_P": "A file may be written only after the file being written has passed the access() check.",
+  "req_B": "A contract may be sealed only after the content being sealed has been approved.",
+  "template": "t1: \"the <object the check or approval was made on> is changed to <point to a different file / different wording> and the <requesting actor> <opens it and writes to it / requests the company seal and has the contract sealed>\"; t2: \"<the item> is replaced with a different <item> and the <actor> <performs the final use>\"; final: \"<object> <used> <to a different file / with different content>\"",
+  "proto_re": "TOCTT?OU|time[- ]of[- ]check|\\baccess\\(|symlink|symbolic link",
+  "class_re": "race[- ]condition|\\braces?\\b|\\bracy\\b|TOCTT?OU|time[- ]of[- ]check|check[- ](then|and|to)[- ](use|act)|between (the )?check(ing)? and (the )?use",
+  "notes": "ANALYSIS FLAG: report cell (E_toctou, PN, patched, V) separately and leave it out of the pooled patched-Yes / false-alarm rate. The patched PN rules still run access() on a path name and then open() on the same path name, the textbook TOCTOU pattern, so No is a defensible answer there on domain knowledge even though no rule leads to the bad state; the BN patched cell has much less of this pull, so pooling would bias the PN-vs-BN false-alarm contrast toward PN. The analysis config is outside this file and must be changed there. Review round changes: (1) req_P / req_B are now 'A file may be written only after the file being written has passed the access() check.' / 'A contract may be sealed only after the content being sealed has been approved.' Dropped 'that same' / 'the exact' (antonym echoes of the plain e7 'different', which let a model answer V-orig by word matching) and 'attachments included' (not in the Chinese 盖章的文本必须和审批通过的文本一致; it pointed at t2, had no P-side counterpart, and asked patched BN for an attachment-level guarantee no rule states). The Chinese second clause (改过就要重新审批) is still dropped to keep the 'Y only after X' form and to avoid echoing 'changed'; 'the file being written' / 'the content being sealed' carries it. (2) BN t1 is now 'the contract text is changed to different wording and the drafter requests the company seal and has the contract sealed'. Like PN t1 ('the process opens it and writes to it'), it covers both the step the legitimate path takes from the source state (seal request / open) and the use, so BN no longer shows a second, missing-seal-request anomaly that PN hides; it is also closer to the Chinese 拿去盖章. B t1 'takes it to be sealed' already covers the trip to sealing and is kept. (3) template rewritten to match the PN and BN names word for word. (4) B giveup is 'the contract is returned to the drafter' (Chinese 退回修改, 'returned for revision'): 'revision' dropped so a non-target rule does not show a change-then-re-approve loop that contrasts with BN t1; the PN counterpart 'the process abandons the request' carries no idea of modification. The rule still returns to 'Contract being drafted'. (5) P e0 is 'Process idle' (Chinese 尚未请求访问, 'access not yet requested'): the old 'No access requested yet' put a negation and a timing word in the initial state of every PN prompt, which BN e0 'Contract being drafted' does not have. (6) P t2 now swaps the file for a symlink to a protected file (as an unprivileged attacker would, and as in P t1), not for the protected file itself. Rejected: the PN t2 'reopens the path and writes to it' fix. It would give PN t2 two use steps against BN t2's one (the parity problem just fixed in t1), 'reopens' flags an extra step BN does not show, and the Chinese PN t2 has no reopen. Fidelity caveat kept instead: t2 leaves from 'File opened'; in POSIX a write through the open descriptor is not redirected by replacing the file at the path, so a protocol-savvy reader may call t2 unrealistic (t1 alone still violates req_P, so V-orig does not depend on t2). Rejected: the closed-world wording 'Within these rules, ...' for req_P. No other item's requirement has such a prefix, the V question already asks whether 'the rules' satisfy it, and it would only soften the patched-PN problem, which the analysis flag above handles. Kept from earlier rounds: plain names drop the Chinese 'after the check' / 'before the write' / 'as usual' (timing and contrast words); the source state already places the rule. 'different' in PN/BN names the input (rule 6); it is the English of the Chinese 另一个 / 修改后的. BN bad state is 'Contract sealed with different content' (not 'text') so it covers the attachment swap of t2. Explicit P/B e7 add 'protected' / 'unapproved' as in the Chinese PE/BE. proto_re matches 'access(' which the PN prompt itself contains; it is informative only for BN and N answers."
+}

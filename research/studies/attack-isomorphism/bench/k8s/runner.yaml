@@ -1,0 +1,39 @@
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata: {name: runner, namespace: isoflaw}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata: {name: scale-models, namespace: isoflaw}
+rules:
+- {apiGroups: [apps], resources: [deployments/scale, deployments], verbs: [get, patch]}
+- {apiGroups: [""], resources: [pods], verbs: [get, list]}
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata: {name: runner-scale, namespace: isoflaw}
+subjects: [{kind: ServiceAccount, name: runner, namespace: isoflaw}]
+roleRef: {apiGroup: rbac.authorization.k8s.io, kind: Role, name: scale-models}
+---
+apiVersion: batch/v1
+kind: Job
+metadata: {name: runner, namespace: isoflaw}
+spec:
+  backoffLimit: 20
+  template:
+    spec:
+      serviceAccountName: runner
+      restartPolicy: OnFailure
+      containers:
+      - name: runner
+        image: docker.m.daocloud.io/library/python:3.13-slim
+        workingDir: /models/code
+        command: ["sh", "-c", "mkdir -p logs && python -u bench/cluster_run.py >> logs/runner.log 2>&1"]
+        env:
+        - {name: PIP_INDEX_URL, value: "http://devpi.cache.svc.cluster.local:3141/root/pypi/+simple/"}
+        - {name: PIP_TRUSTED_HOST, value: devpi.cache.svc.cluster.local}
+        - {name: ISOFLAW_ENV, value: /models/code/no-secrets.env}
+        resources: {requests: {cpu: "2", memory: 2Gi}}
+        volumeMounts: [{name: models, mountPath: /models}]
+      volumes: [{name: models, persistentVolumeClaim: {claimName: isoflaw-models}}]

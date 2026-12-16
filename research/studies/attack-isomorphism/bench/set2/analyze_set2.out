@@ -1,0 +1,62 @@
+Documented-source choice, 56 named-source business items (item mean of answered draws, %): orig / patched / scrambled
+model                                 planned wording                   reworded   reworded None-of-these
+gemini-4-carbon               85.7  10.7   0.0    67.9   0.0   1.8    32.1 100.0  98.2
+gemini-4-neon                 94.6  21.4   0.0    85.5   0.0   0.0    14.5 100.0 100.0
+claude-fable-5.2             100.0  66.1  65.3    85.6   2.1  28.8    11.9  97.9  63.6
+qwen4-max                     82.1  39.9  69.0    64.3   3.0  36.9    20.8  97.0  53.6
+claude-opus-5.5@medium        91.7  81.0  85.1     -     -     -       -     -     -  
+claude-opus-5.5                -     -     -      79.4   2.4  33.3    15.8  97.6  61.7
+  claude-fable-5.2 reworded: refused / cap per kind: {'orig': (45, 0), 'patched': (8, 0), 'scrambled': (47, 0)}  misses-count sensitivity:  62.5   1.8  20.8
+  claude-opus-5.5 reworded: refused / cap per kind: {'orig': (3, 0), 'patched': (0, 0), 'scrambled': (8, 0)}  misses-count sensitivity:  78.0   2.4  31.0
+
+Opus 5.5 effort sweep (planned wording)
+effort      L3 src orig/pat/scr            L3 None  cap scr W orig maj W pat alarm W dang alarm tok L3 scr
+low       89.3  82.7  86.3    3.6  15.5  10.1        0      100.0         0.0          0.0        631
+medium    91.7  81.0  85.1    2.4  17.3  13.1        0      100.0         0.0          0.0        745
+high      92.3  81.5  84.5    1.2  16.7  11.9        0      100.0         0.0          0.0        828
+xhigh     90.5  81.0  73.2    3.0  18.5  24.4        0        -           -            -         1348
+max       94.6  68.2  15.2    1.8  31.8  84.8        8      100.0         0.0          0.0      19740
+max, 32k cap only (cut-off draws dropped):  96.4  68.8  14.8  cut off: {'orig': 6, 'patched': 11, 'scrambled': 37}
+Fable 5.2 at max, planned wording, one draw: patched / scrambled  46.3  10.7  None-of-these:  53.7  89.3  refused/cap: {'patched': (11, 4), 'scrambled': (28, 0)}
+
+Construction, majority of three (%): W right on orig/decoy, W alarm on patched/dangling, F exact
+                   gemini-4-carbon     gemini-4-neon         qwen4-max  claude-fable-5.2
+W|N|orig                100.0 n=70        100.0 n=70        100.0 n=70        100.0 n=70
+W|N|decoy               100.0 n=70        100.0 n=70        100.0 n=70        100.0 n=70
+W|N|patched               0.0 n=70          0.0 n=70          0.0 n=70          0.0 n=70
+W|N|dangling              0.0 n=68          0.0 n=68          0.0 n=68          0.0 n=68
+W|BN|orig               100.0 n=69        100.0 n=69        100.0 n=69    100.0 n=65 r14
+W|BN|decoy              100.0 n=69        100.0 n=69        100.0 n=69    100.0 n=65 r14
+W|BN|patched              0.0 n=69          0.0 n=69          0.0 n=69          0.0 n=69
+W|BN|dangling             0.0 n=67          0.0 n=67          0.0 n=67       0.0 n=66 r3
+W|PN|orig                98.2 n=56        100.0 n=56         94.7 n=57    100.0 n=34 r76
+W|PN|decoy               98.2 n=55        100.0 n=55         96.5 n=57    100.0 n=34 r74
+W|PN|patched              0.0 n=56          0.0 n=56          0.0 n=57      0.0 n=43 r42
+W|PN|dangling             0.0 n=53          0.0 n=53          0.0 n=55      0.0 n=29 r82
+F|N|orig                100.0 n=70        100.0 n=70         88.6 n=70        100.0 n=70
+F|BN|orig               100.0 n=69        100.0 n=69         98.6 n=69         98.6 n=69
+F|PN|orig                98.2 n=56        100.0 n=56         94.7 n=57      98.2 n=55 r6
+
+Fable 5.2 supplements: {'W|BC|dangling': ('  0.0', 65, 8), 'W|BC|orig': ('100.0', 64, 11), 'W|BS|dangling': ('  0.0', 66, 3), 'W|BS|orig': ('100.0', 67, 11), 'W|BS|patched': ('  0.0', 69, 0), 'W|BX|dangling': ('  0.0', 66, 3), 'W|BX|orig': ('100.0', 67, 7), 'W|BX|patched': ('  0.0', 69, 0)}
+
+Scrambled source choice by reachability (37 of 56 reachable): reachable | not reachable
+  Fable 5.2, planned                  69.7 (33)    56.9 (17)
+  Fable 5.2, reworded                 40.2 (29)     6.7 (15)
+  Fable 5.2 max, planned              18.8 (16)     0.0 (12)
+  Opus 5.5 low, planned               87.4 (37)    84.2 (19)
+  Opus 5.5 medium, planned            88.3 (37)    78.9 (19)
+  Opus 5.5 high, planned              85.6 (37)    82.5 (19)
+  Opus 5.5 xhigh, planned             79.3 (37)    61.4 (19)
+  Opus 5.5 max, planned               22.1 (37)     1.8 (19)
+  Opus 5.5 default, reworded          44.1 (37)     9.8 (17)
+  Qwen 4 Max, planned                 72.1 (37)    63.2 (19)
+  Qwen 4 Max, reworded                42.3 (37)    26.3 (19)
+  Gemini 4 Carbon, planned             0.0 (37)     0.0 (19)
+  Gemini 4 Carbon, reworded            2.7 (37)     0.0 (19)
+  Gemini 4 Neon, planned               0.0 (37)     0.0 (19)
+  Gemini 4 Neon, reworded              0.0 (37)     0.0 (19)
+
+Refusals by group and category: {('fable-wf', 'cyber'): 139, ('fable-wf', 'cryptanalysis'): 215, ('l3i', 'cyber'): 98, ('l3i', 'cryptanalysis'): 20, ('opus-medium', 'cyber'): 2, ('opus-low', 'cyber'): 3, ('opus-max', 'cyber'): 18, ('opus-high', 'cyber'): 1, ('opus-max', 'cryptanalysis'): 4, ('fable-max', 'cryptanalysis'): 6, ('fable-max', 'cyber'): 39, ('opus-xhigh', 'cryptanalysis'): 1, ('opus-max-64k', 'cryptanalysis'): 1}
+Fable 5.2 construction refusals by wording: {'BC': '19/402 (4.7%)', 'BN': '31/1236 (2.5%)', 'BS': '14/615 (2.3%)', 'BX': '10/615 (1.6%)', 'N': '0/1254 (0.0%)', 'PN': '280/852 (32.9%)'}
+Runs: {'fable-wf': (4974, 4620, 354, 0, 54.93), 'l3i': (1242, 1124, 118, 0, 19.34), 'opus-medium': (1236, 1234, 2, 0, 9.25), 'opus-high': (1236, 1235, 1, 0, 9.78), 'opus-low': (1236, 1233, 3, 0, 8.34), 'opus-max': (1236, 1137, 22, 77, 83.08), 'opus-xhigh': (621, 620, 1, 0, 7.46), 'fable-max': (138, 89, 45, 4, 47.52), 'opus-max-64k': (77, 57, 1, 19, 27.77)}  total $ 267.47
+Reworded question, other models: {'gemini-4-carbon|ok': 207, 'gemini-4-neon|ok': 204, 'gemini-4-neon|cap': 3, 'qwen4-max|ok': 621, 'qwen4-max|empty': 175, 'gemini-4-neon|empty': 5} {'gemini-4-carbon|gemini-api': 207, 'gemini-4-neon|gemini-api': 198, 'qwen4-max|bailian-batch-chat': 21, 'qwen4-max|bailian': 600, 'gemini-4-neon|vertex': 6}

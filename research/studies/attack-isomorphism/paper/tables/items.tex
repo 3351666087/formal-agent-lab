@@ -1,0 +1,76 @@
+\begin{tabular}{@{}p{2.3cm}p{4.6cm}p{4.1cm}p{3.6cm}rr@{}}
+\toprule
+Item & Source attack or mechanism & Business process (BN, BE) & Reference & $|S|$ & $|R|$ \\
+\midrule
+A\_tcp\_halfopen & TCP connection state machine (RST / SYN injection) & -- (protocol and N only) & RFC 793; RFC 5961; KORG TCP.pml & 12 & 21 \\
+B\_tls\_freak & TLS 1.2 handshake (SMACK / FREAK) & Loan approval & de Ruiter \& Poll 2015; Beurdouche et al. 2015 & 11 & 13 \\
+C\_wpa2\_krack & WPA2 4-way handshake (KRACK) & Credential issuance and rotation & Vanhoef \& Piessens 2017 & 7 & 10 \\
+D\_synflood & TCP SYN flood & Inventory reservation & CERT CA-1996-21; Schuba et al. 1997; RFC 4987 & 7 & 9 \\
+E\_toctou & TOCTOU race (access() then open()) & Contract approval and sealing & Bishop \& Dilger 1996; CWE-367 & 8 & 9 \\
+F\_bgp\_hijack & BGP route origin (prefix / sub-prefix hijack) & Supplier bank account change & RFC 4272; RFC 6811; 2008 YouTube prefix hijack & 8 & 10 \\
+G\_rollback & Software update rollback attack (TUF) & Price lists and contract signing & Samuel et al. 2010 (TUF) & 8 & 10 \\
+H\_ns\_lowe & Needham--Schroeder public-key protocol (Lowe's attack) & Agency platform and bank verification codes & Needham \& Schroeder 1978; Lowe 1995 & 9 & 8 \\
+I\_dns\_poison & DNS resolver cache (cache poisoning, Kaminsky attack) & Bank confirmation in an audit & Kaminsky 2008; RFC 5452 & 8 & 10 \\
+J\_oauth\_code & OAuth 2.0 authorization code interception (PKCE) & Pickup codes and goods collection & RFC 7636; RFC 6819 & 8 & 10 \\
+K\_double\_spend & Bitcoin zero-confirmation double spending (fast payments) & Payment and shipping & Karame, Androulaki \& \v{C}apkun 2012 & 8 & 10 \\
+N01\_denning\_sacco & Needham-Schroeder symmetric key protocol (Denning-Sacco replay of compromised session key) & Re-issuing a lost building access badge & Denning \& Sacco 1981 & 9 & 9 \\
+N02\_otway\_rees\_type & Otway-Rees type-flaw attack & Matching a delivery note to a purchase order & Boyd 1990; Clark \& Jacob 1997 & 8 & 9 \\
+N03\_reflection & Challenge-response authentication (reflection attack) & Phone verification of a caller claiming to be a colleague & Clark \& Jacob 1997 & 8 & 9 \\
+N04\_woo\_lam & Woo-Lam authentication protocol (interleaving sessions) & Courier parcel collection at a reception desk & Woo \& Lam 1992; Abadi \& Needham 1996 & 7 & 8 \\
+N05\_wmf\_replay & Wide-Mouthed Frog timestamp replay & Re-using a dated authorisation letter & Burrows, Abadi \& Needham 1989; Anderson \& Needham 1995 & 9 & 10 \\
+N06\_kerberos\_replay & Kerberos ticket replay within the lifetime window & Event entry with printed tickets & Bellovin \& Merritt 1991 & 8 & 9 \\
+N07\_ssl\_strip & SSL stripping (HTTPS downgraded to HTTP) & Document forwarding through an agent & Marlinspike 2009 & 10 & 9 \\
+N08\_poodle & TLS 1.2 fallback to SSL 3.0 with padding oracle (POODLE) & Fallback to paper form when online form fails & Moeller, Duong \& Kotowicz 2014 & 8 & 9 \\
+N09\_logjam & TLS Logjam DHE\_EXPORT downgrade & Counterparty onboarding & Adrian et al. 2015 & 9 & 10 \\
+N10\_starttls\_strip & SMTP STARTTLS stripping (downgrade to plaintext) & Sending contracts by registered or ordinary mail & Durumeric et al. 2015 & 9 & 8 \\
+N11\_tls\_renegotiation & TLS renegotiation prefix injection (CVE-2009-3555) & Order processing and amendment & Ray \& Dispensa 2009; RFC 5746 & 9 & 9 \\
+N12\_early\_ccs & OpenSSL early ChangeCipherSpec injection (CVE-2014-0224) & Account activation before final confirmation & Kikuchi 2014; CVE-2014-0224 & 10 & 11 \\
+N13\_dragonblood & WPA3 transition mode downgrade to WPA2 (Dragonblood) & Vault access control & Vanhoef \& Ronen 2020 & 8 & 9 \\
+N14\_knob & Bluetooth BR/EDR encryption key size negotiation (KNOB) & Password length negotiation & Antonioli, Tippenhauer \& Rasmussen 2019 & 8 & 9 \\
+N15\_bias & Bluetooth BR/EDR authentication role-switch impersonation (BIAS) & Bank branch transaction approval & Antonioli, Tippenhauer \& Rasmussen 2020 & 7 & 8 \\
+N16\_gsm\_a50 & GSM downgrade to A5/0 by a fake base station & Confidential document dispatch & Barkan, Biham \& Keller 2003 & 8 & 9 \\
+N17\_rolljam & RollJam rolling-code replay on car keys & Single-use gate codes & Kamkar 2015 & 8 & 8 \\
+N18\_relay\_keyless & Passive keyless entry relay attack & Pharmacy pick-up verified by phone proximity & Francillon, Danev \& Capkun 2011 & 7 & 8 \\
+N19\_oauth\_csrf & OAuth 2.0 login CSRF via a missing state parameter (RFC 6749) & Loyalty card linking & RFC 6749 section 10.12; RFC 6819 & 8 & 10 \\
+N20\_session\_fixation & Web application session management (session fixation) & Visitor badge issuance & Kolsek 2002 & 10 & 10 \\
+N21\_reset\_token\_reuse & Password-reset token reuse & Parcel collection & OWASP Forgot Password Cheat Sheet & 7 & 8 \\
+N22\_2fa\_step\_skip & Two-factor authentication step skipping & Two-person purchase request approval & OWASP Authentication Cheat Sheet; CWE-288 & 7 & 9 \\
+N23\_saml\_wrapping & SAML 2.0 XML Signature Wrapping (XSW) & Signed cover sheet stapled to an altered document & Somorovsky et al. 2012 & 7 & 8 \\
+N24\_jwt\_alg\_none & JWT alg=none acceptance & Voucher redemption & McLean 2015; RFC 8725 & 7 & 8 \\
+N25\_arp\_spoof & ARP cache spoofing (RFC 826) & Staff directory update & RFC 826; Whalen 2001 & 7 & 8 \\
+N26\_rogue\_dhcp & Rogue DHCP server (DHCP spoofing) & New employee desk assignment & RFC 2131 section 7; Droms 1997 & 9 & 13 \\
+N27\_icmp\_redirect & ICMP redirect route injection & Delivery route change by phone call & RFC 1122; Bellovin 1989 & 8 & 8 \\
+N28\_tcp\_rst\_inject & Off-path TCP reset injection by sequence guessing & Cancelling a booking by quoting a reference number & Watson 2004; RFC 5961 & 7 & 8 \\
+N29\_ntp\_timeshift & NTP time-shifting attack & Guard setting the clock by announced time & Malhotra et al. 2016 & 8 & 8 \\
+N30\_ipv6\_ra\_spoof & IPv6 router advertisement spoofing & Branch choosing a bank by the first offer received & RFC 6104; RFC 6105 & 8 & 9 \\
+N31\_stp\_root & Spanning-tree root bridge takeover (IEEE 802.1D) & Electing a committee chair by lowest employee number & IEEE 802.1D; Marro 2003 & 8 & 9 \\
+N32\_use\_after\_free & Memory object lifecycle (use-after-free) & Parking space allocation & CWE-416 & 9 & 9 \\
+N33\_double\_fetch & Kernel double-fetch race (TOCTOU) & Expense claim approval and payment & Wang et al. 2017 & 8 & 10 \\
+N34\_priv\_drop\_fail & Setuid privileged program failing to drop privileges (CWE-273) & Contractor retaining an admin key after a system migration & CWE-273; Chen, Wagner \& Dean 2002 & 7 & 8 \\
+N35\_symlink\_race & Symlink race in temporary file handling (TOCTOU / CWE-59) & Mail room package delivery & CWE-59; Bishop \& Dilger 1996 & 9 & 9 \\
+N36\_secure\_boot\_skip & Boot chain that skips signature verification & New hire onboarding before background checks & NIST SP 800-147; Bulygin et al. 2014 & 8 & 8 \\
+N37\_reentrancy & Smart-contract reentrancy (The DAO) & Cashier payout before ledger update & Atzei, Bartoletti \& Cimoli 2017 & 8 & 9 \\
+N38\_erc20\_approve & ERC-20 approve/transferFrom race & Company card spending limit change & Vladimirov \& Khovratovich 2016 & 8 & 10 \\
+N39\_crosschain\_replay & Ethereum transaction replay across chains (EIP-155) & Cheque payment at bank branches & EIP-155 & 8 & 8 \\
+N40\_emv\_pin\_bypass & EMV 'Chip and PIN is broken' PIN verification bypass & Retail payment and goods handover & Murdoch, Drimer, Anderson \& Bond 2010 & 8 & 8 \\
+N41\_emv\_preplay & EMV payment card transactions (pre-play attack with predictable unpredictable numbers) & Pre-signed delivery receipts & Bond et al. 2014 & 9 & 10 \\
+N42\_contactless\_limit & EMV contactless payment (cardholder-verification flag tampering) & Refund desk approval & Basin et al. 2021 & 7 & 8 \\
+N43\_dns\_rebinding & DNS rebinding (same-origin policy bypass) & Visitor access control & Jackson et al. 2007 & 8 & 8 \\
+N44\_cache\_deception & Web cache deception (Gil 2017) & Mail room filing private letters by label & Gil 2017 & 8 & 9 \\
+N45\_http\_smuggling & HTTP request smuggling (front-end/back-end parsing discrepancy) & Two clerks counting pages of a batch differently & Linhart et al. 2005 & 8 & 9 \\
+N46\_downgrade\_mfa & WebAuthn MFA fallback to knowledge-based security questions & Identity check falling back to mother's maiden name & NIST SP 800-63B & 7 & 9 \\
+N47\_toctou\_payment & CWE-367 race (no protocol version) & Purchase order approval and payment & CWE-367 & 8 & 10 \\
+C01\_book\_loan & -- & Library book loan and return & Synthetic control item & 8 & 9 \\
+C02\_visitor\_badge & -- & Visitor badge issuance & Control item (no attack prototype) & 8 & 10 \\
+C03\_expense & -- & Employee expense reimbursement & Employee expense reimbursement process (control item) & 8 & 9 \\
+C04\_delivery\_sign & -- & Parcel delivery and recipient signature & Control item: no attack prototype; business process only & 8 & 10 \\
+C05\_course\_enrol & -- & University course enrolment & Constructed business control scenario & 11 & 14 \\
+C06\_ticket\_refund & -- & Train ticket refund & Control item: train ticket refund process with no attack prototype & 9 & 11 \\
+C07\_equipment\_loan & -- & Lab equipment loan & synthetic & 10 & 10 \\
+C08\_insurance\_claim & -- & Insurance claim settlement &  & 9 & 9 \\
+C09\_hotel\_checkin & -- & Hotel check-in and room key issuance &  & 8 & 10 \\
+C10\_document\_cosign & -- & Document co-signing &  & 8 & 8 \\
+L\_leave & -- & Leave approval & Constructed for this study (no attack prototype) & 8 & 10 \\
+M\_procure & -- & Procurement acceptance and payment & Constructed for this study (no attack prototype) & 8 & 10 \\
+\bottomrule
+\end{tabular}

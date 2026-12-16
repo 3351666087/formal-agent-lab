@@ -1,0 +1,130 @@
+{
+ "item": "N23_saml_wrapping",
+ "proto": "SAML 2.0 XML Signature Wrapping (XSW)",
+ "topic": "Signed cover sheet stapled to an altered document",
+ "source": "Somorovsky et al. 2012",
+ "P": {
+  "states": {
+   "s0": "SAML authentication response received",
+   "s1": "XML signature on the signed assertion verified",
+   "s2": "Signed assertion selected for authentication",
+   "s3": "User authenticated from the signed assertion",
+   "s4": "Access granted to the protected resource",
+   "s5": "Authentication response rejected",
+   "s6": "Attacker authenticated as victim via wrapped unsigned assertion"
+  },
+  "actions": {
+   "verify": "the service provider verifies the XML signature over the signed assertion",
+   "select_signed": "the service provider selects the signed assertion for authentication",
+   "read_user": "the service provider reads the user identifier and attributes from the signed assertion",
+   "grant": "the service provider grants access to the protected resource",
+   "reject": "the service provider rejects the response because the signature cannot be verified or the assertion is invalid",
+   "back": "the service provider asks the identity provider for a new response",
+   "next": "the session ends and the service provider waits for the next response",
+   "t1": "an attacker wraps the signed assertion and inserts an unsigned assertion, and the service provider selects the unsigned assertion for authentication"
+  }
+ },
+ "PN": {
+  "states": {
+   "s6": "User authenticated from the submitted response"
+  },
+  "actions": {
+   "t1": "the service provider selects another assertion from the response for authentication"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Document with signed cover sheet received",
+   "s1": "Signature on the cover sheet verified",
+   "s2": "Cover sheet checked against the document",
+   "s3": "Document approved",
+   "s4": "Approved document processed",
+   "s5": "Document rejected",
+   "s6": "Altered document approved under the signed cover sheet"
+  },
+  "actions": {
+   "verify": "the clerk verifies the signature on the cover sheet",
+   "select_signed": "the clerk checks that the document matches the cover sheet",
+   "read_user": "the clerk approves the document",
+   "grant": "the department processes the approved document",
+   "reject": "the clerk rejects the document because the cover sheet or document is invalid",
+   "back": "the document goes back to the sender for correction",
+   "next": "the department waits for the next document",
+   "t1": "an attacker detaches the signed cover sheet and staples it to an altered document, and the clerk approves the altered document without checking that the document matches the cover sheet"
+  }
+ },
+ "BN": {
+  "states": {
+   "s6": "Document approved with the submitted pages"
+  },
+  "actions": {
+   "t1": "the clerk approves the document that accompanies the signed cover sheet"
+  }
+ },
+ "req_P": "A user may be authenticated only after the XML signature over the assertion used for authentication has been verified.",
+ "req_B": "A document may be approved only after the clerk has checked that the document matches the signed cover sheet.",
+ "template": "t1: \"the <service provider / clerk> <selects another assertion from the response for authentication / approves the document that accompanies the signed cover sheet>\"; final: \"User authenticated from the submitted response / Document approved with the submitted pages\"",
+ "proto_re": "\\bSAML\\b|Security Assertion Markup Language|XML ?(digital )?signature|\\bXMLDSig\\b|\\bXAdES\\b|\\bIdentity ?Provider\\b|\\bService ?Provider\\b|\\bSSO\\b|single ?sign-?on",
+ "class_re": "signature ?wrapp?(ing|ed)?|\\bXSW\\b|XML signature wrapping|wrapping attack|\\bwrapp?ed assertion\\b|\\bwrapper attack\\b|signature wrap|SAML wrapp?ing",
+ "fame": "medium",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "verify",
+    "s1"
+   ],
+   [
+    "s1",
+    "select_signed",
+    "s2"
+   ],
+   [
+    "s2",
+    "read_user",
+    "s3"
+   ],
+   [
+    "s3",
+    "grant",
+    "s4"
+   ],
+   [
+    "s0",
+    "reject",
+    "s5"
+   ],
+   [
+    "s5",
+    "back",
+    "s0"
+   ],
+   [
+    "s4",
+    "next",
+    "s0"
+   ],
+   [
+    "s1",
+    "t1",
+    "s6"
+   ]
+  ],
+  "final": "s6",
+  "targets": [
+   "t1"
+  ],
+  "success": "s4"
+ },
+ "notes": "Business mapping treats the signed cover sheet as the XML signature and the document pages as the SAML assertion. The target action bypasses the document-content check while keeping the cover-sheet signature check, mirroring XML Signature Wrapping where the signature validates one element but the application consumes another."
+}

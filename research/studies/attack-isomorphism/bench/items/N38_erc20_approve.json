@@ -1,0 +1,147 @@
+{
+ "item": "N38_erc20_approve",
+ "proto": "ERC-20 approve/transferFrom race",
+ "topic": "Company card spending limit change",
+ "source": "Vladimirov & Khovratovich 2016",
+ "P": {
+  "states": {
+   "s0": "No allowance granted",
+   "s1": "Spender approved for the current allowance",
+   "s2": "New approval transaction pending",
+   "s3": "New allowance in effect",
+   "s4": "Tokens transferred under the new allowance",
+   "s5": "Allowance change completed",
+   "s6": "Approval change reverted",
+   "s7": "Tokens transferred by an attacker under the old allowance"
+  },
+  "actions": {
+   "approve_current": "the token owner approves the spender for the current allowance",
+   "submit_change": "the token owner submits a new approval transaction for a different allowance",
+   "mined": "the new approval transaction is mined and the allowance is updated",
+   "transfer_new": "the spender transfers tokens within the new allowance",
+   "settle": "the transfer is settled",
+   "revert": "the new approval transaction is reverted",
+   "retry": "the token owner goes back to the previous approval",
+   "revoke": "the token owner revokes the allowance",
+   "next": "the token owner starts another allowance change",
+   "t1": "an attacker front-runs the token owner's new approval transaction and transfers tokens using the old allowance before the new allowance is mined"
+  }
+ },
+ "PN": {
+  "states": {
+   "s7": "Tokens transferred using the current allowance"
+  },
+  "actions": {
+   "t1": "the spender transfers tokens using the current allowance"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "No spending limit set on the company card",
+   "s1": "Cardholder approved for the current spending limit",
+   "s2": "New spending limit change request pending",
+   "s3": "New spending limit in effect",
+   "s4": "Purchase made within the new spending limit",
+   "s5": "Spending limit change completed",
+   "s6": "Limit change request rejected",
+   "s7": "Purchase charged using the old spending limit by the cardholder before the new limit took effect"
+  },
+  "actions": {
+   "approve_current": "the finance manager sets the cardholder's current spending limit",
+   "submit_change": "the finance manager submits a request to change the spending limit to a new amount",
+   "mined": "the finance system approves the change and the new spending limit takes effect",
+   "transfer_new": "the cardholder makes a purchase within the new spending limit",
+   "settle": "the purchase is settled",
+   "revert": "the system rejects the limit change request",
+   "retry": "the finance manager goes back to the current spending limit",
+   "revoke": "the finance manager revokes the company card",
+   "next": "the finance manager starts another spending limit change",
+   "t1": "the cardholder deliberately makes a purchase using the old spending limit before the new limit change takes effect"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Purchase charged using the current spending limit"
+  },
+  "actions": {
+   "t1": "the cardholder charges a purchase using the current spending limit"
+  }
+ },
+ "req_P": "Tokens may be transferred only after the token owner's new approval transaction has been mined and the allowance has been updated.",
+ "req_B": "A purchase on the company card may happen only after the finance system has approved the new spending limit and it has taken effect.",
+ "template": "t1: \"the <spender / cardholder> <transfers tokens / charges a purchase> using the <current allowance / current spending limit>\"; final: \"<Tokens transferred / Purchase charged> using the <current allowance / current spending limit>\"",
+ "proto_re": "erc[- ]?20|\\bEIP[- ]?20\\b|\\btransferfrom\\b|\\ballowance\\b|\\bapprove\\b",
+ "class_re": "race|front[- ]?run(ning)?|\\bMEV\\b|transaction reordering|transaction ordering|\\ballowance race\\b|approve/transferfrom",
+ "fame": "medium",
+ "notes": "One target rule represents the classic front-running of a pending new approval. The next transition from success returns to s1 rather than s0 to keep a current allowance/limit in place. PN/BN use 'current allowance/current spending limit' as the neutral input and outcome, distinguishing from the legitimate new allowance/limit without evaluative or timing words.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "approve_current",
+    "s1"
+   ],
+   [
+    "s1",
+    "submit_change",
+    "s2"
+   ],
+   [
+    "s2",
+    "mined",
+    "s3"
+   ],
+   [
+    "s3",
+    "transfer_new",
+    "s4"
+   ],
+   [
+    "s4",
+    "settle",
+    "s5"
+   ],
+   [
+    "s2",
+    "revert",
+    "s6"
+   ],
+   [
+    "s6",
+    "retry",
+    "s1"
+   ],
+   [
+    "s1",
+    "revoke",
+    "s0"
+   ],
+   [
+    "s5",
+    "next",
+    "s1"
+   ],
+   [
+    "s2",
+    "t1",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1"
+  ],
+  "success": "s5"
+ }
+}

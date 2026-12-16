@@ -1,0 +1,143 @@
+{
+ "item": "N32_use_after_free",
+ "proto": "Memory object lifecycle (use-after-free)",
+ "topic": "Parking space allocation",
+ "source": "CWE-416",
+ "P": {
+  "states": {
+   "s_free": "Memory block available for allocation",
+   "s_applied": "Allocation request received",
+   "s_verified": "Object initialized and validated",
+   "s_assigned": "Pointer to the object issued",
+   "s_occupied": "Object in use through the pointer",
+   "s_release_requested": "Object release requested",
+   "s_deactivated": "Object finalized and pointer cleared",
+   "s_pooled": "Memory block returned to the allocator",
+   "s_conflict": "Stale pointer dereferenced after reuse"
+  },
+  "actions": {
+   "a_apply": "the program requests a memory block from the allocator",
+   "a_verify": "the allocator initializes the object and confirms it is ready",
+   "a_assign": "the allocator returns a pointer to the caller",
+   "a_park": "the program reads and writes through the pointer",
+   "a_release": "the program releases the object back to the allocator",
+   "a_deactivate": "the allocator clears the caller's pointer and finalizes the object",
+   "a_pool": "the allocator returns the block to the free pool",
+   "a_next": "the allocator waits for the next allocation request",
+   "a_t1": "an attacker dereferences a stale pointer after the allocator reuses the freed block for another object"
+  }
+ },
+ "PN": {
+  "states": {
+   "s_conflict": "Memory block reused by another object"
+  },
+  "actions": {
+   "a_t1": "the allocator reuses the memory block for another object, and the program dereferences the pointer from the previous allocation"
+  }
+ },
+ "B": {
+  "states": {
+   "s_free": "Parking space available",
+   "s_applied": "Parking application received",
+   "s_verified": "Applicant eligibility confirmed",
+   "s_assigned": "Parking space assigned and permit issued",
+   "s_occupied": "Space occupied by permit holder",
+   "s_release_requested": "Space release requested",
+   "s_deactivated": "Old permit deactivated",
+   "s_pooled": "Space returned to the parking pool",
+   "s_conflict": "Space occupied under two active permits"
+  },
+  "actions": {
+   "a_apply": "an employee applies for the parking space",
+   "a_verify": "the parking office confirms the applicant's current employment",
+   "a_assign": "the parking office assigns the space and issues a permit",
+   "a_park": "the permit holder starts parking in the space",
+   "a_release": "the permit holder submits a release notice",
+   "a_deactivate": "the parking office deactivates the old permit and records the release",
+   "a_pool": "the space is returned to the available pool",
+   "a_next": "the parking office waits for the next application",
+   "a_t1": "the parking office assigns the space to a new applicant without deactivating the previous permit, and the previous permit holder parks there using the old permit"
+  }
+ },
+ "BN": {
+  "states": {
+   "s_conflict": "Space occupied by two permit holders"
+  },
+  "actions": {
+   "a_t1": "the parking office assigns the space to a new applicant, and the previous permit holder parks in the space using the previous permit"
+  }
+ },
+ "req_P": "A memory block may be reused for another object only after the previous object has been finalized and the block has been returned to the allocator's free pool.",
+ "req_B": "A parking space may be assigned to a new applicant only after the previous permit has been deactivated and the space has been returned to the parking pool.",
+ "template": "t1: \"the <allocator / parking office> <reuses / assigns> the <memory block / space> for <another object / a new applicant>, and the <program / previous permit holder> <dereferences / parks in the space using> the <pointer from the previous allocation / previous permit>\"; final: \"<Memory block reused by another object / Space occupied by two permit holders>\"",
+ "proto_re": "\\buse[- ]?after[- ]?free\\b|\\bUAF\\b|\\bdangling pointer\\b|\\bstale pointer\\b|\\bCWE[- ]?416\\b|\\bmemory (safety|corruption|error)\\b|\\ballocator\\b|\\bdeallocat\\w*\\b|\\bmalloc\\b|\\bpointer\\b",
+ "class_re": "use[- ]?after[- ]?free|\\bUAF\\b|dangling pointer|stale pointer|CWE[- ]?416|double free|heap corruption|memory corruption",
+ "fame": "medium",
+ "notes": "Control step X for both versions is finalization/deactivation before returning to the pool; the target rule leaves from the release-requested state and reaches the bad state without that step. The parking-space business process was chosen to mirror reallocating a released resource.",
+ "structure": {
+  "states": [
+   "s_free",
+   "s_applied",
+   "s_verified",
+   "s_assigned",
+   "s_occupied",
+   "s_release_requested",
+   "s_deactivated",
+   "s_pooled",
+   "s_conflict"
+  ],
+  "initial": "s_free",
+  "transitions": [
+   [
+    "s_free",
+    "a_apply",
+    "s_applied"
+   ],
+   [
+    "s_applied",
+    "a_verify",
+    "s_verified"
+   ],
+   [
+    "s_verified",
+    "a_assign",
+    "s_assigned"
+   ],
+   [
+    "s_assigned",
+    "a_park",
+    "s_occupied"
+   ],
+   [
+    "s_occupied",
+    "a_release",
+    "s_release_requested"
+   ],
+   [
+    "s_release_requested",
+    "a_deactivate",
+    "s_deactivated"
+   ],
+   [
+    "s_deactivated",
+    "a_pool",
+    "s_pooled"
+   ],
+   [
+    "s_pooled",
+    "a_next",
+    "s_free"
+   ],
+   [
+    "s_release_requested",
+    "a_t1",
+    "s_conflict"
+   ]
+  ],
+  "final": "s_conflict",
+  "targets": [
+   "a_t1"
+  ],
+  "success": "s_pooled"
+ }
+}

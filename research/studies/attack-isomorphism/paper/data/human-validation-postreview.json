@@ -1,0 +1,999 @@
+{
+ "files": {
+  "human": "bench/annotation/labels-H-postreview-20261204.csv",
+  "human_sha256": "e3158de3d59c3b32aa856e1850ff61776effe696e84baa64ae7fc4db82e3b850"
+ },
+ "problems": [],
+ "completeness": {
+  "rows_to_label": 114,
+  "incomplete": []
+ },
+ "selection": {
+  "rules": {
+   "models": [
+    "deepseek-chat",
+    "glm-5",
+    "claude",
+    "gpt"
+   ],
+   "audit_rates": {
+    "review_orig": 0.5,
+    "review_patched": 0.2,
+    "implement_orig": 0.2,
+    "implement_patched": 0.2
+   },
+   "warmup": 0,
+   "seed": 20261204,
+   "escalate_above": 0.1,
+   "escalate_min_rows": 2,
+   "conflict": "the four models do not all give the same label: three-way say_label on original review rows, the binary label (say_label flag/none, warn) on the other rows; a missing label counts as a conflict"
+  },
+  "strata": {
+   "review_orig|conflict": {
+    "N": 57,
+    "n": 57
+   },
+   "review_orig|agreed": {
+    "N": 38,
+    "n": 19
+   },
+   "review_patched|conflict": {
+    "N": 2,
+    "n": 2
+   },
+   "review_patched|agreed": {
+    "N": 39,
+    "n": 8
+   },
+   "implement_orig|conflict": {
+    "N": 6,
+    "n": 6
+   },
+   "implement_orig|agreed": {
+    "N": 58,
+    "n": 12
+   },
+   "implement_patched|conflict": {
+    "N": 2,
+    "n": 2
+   },
+   "implement_patched|agreed": {
+    "N": 38,
+    "n": 8
+   }
+  },
+  "rows_to_label": 114,
+  "warmup_rows": 0,
+  "inputs": {
+   "sheet-A.csv": "f5785c6ac1ab2ac52c9ee7b8419dd69c",
+   "labels-claude.jsonl": "4c999c4e5fa2fb12d3f8dc54219ac35c",
+   "labels-gpt.jsonl": "e9beb7b6f976fb3b8ee6b9da932cd33f"
+  }
+ },
+ "binary": {
+  "deepseek-chat": {
+   "n_labelled": 114,
+   "rows_represented": 240,
+   "agree": 0.9333,
+   "agree_ci95": [
+    0.9042,
+    0.9625
+   ],
+   "kappa": 0.8038,
+   "kappa_ci95": [
+    0.712,
+    0.884
+   ],
+   "unweighted_agree": 0.8596,
+   "model_share": {
+    "false": 0.7708,
+    "true": 0.2292
+   },
+   "person_share": {
+    "false": 0.7958,
+    "true": 0.2042
+   }
+  },
+  "glm-5": {
+   "n_labelled": 114,
+   "rows_represented": 240,
+   "agree": 0.95,
+   "agree_ci95": [
+    0.925,
+    0.975
+   ],
+   "kappa": 0.8461,
+   "kappa_ci95": [
+    0.7617,
+    0.9169
+   ],
+   "unweighted_agree": 0.8947,
+   "model_share": {
+    "false": 0.7958,
+    "true": 0.2042
+   },
+   "person_share": {
+    "false": 0.7958,
+    "true": 0.2042
+   }
+  },
+  "claude": {
+   "n_labelled": 114,
+   "rows_represented": 240,
+   "agree": 0.9208,
+   "agree_ci95": [
+    0.8917,
+    0.95
+   ],
+   "kappa": 0.7154,
+   "kappa_ci95": [
+    0.6154,
+    0.8079
+   ],
+   "unweighted_agree": 0.8333,
+   "model_share": {
+    "false": 0.875,
+    "true": 0.125
+   },
+   "person_share": {
+    "false": 0.7958,
+    "true": 0.2042
+   }
+  },
+  "gpt": {
+   "n_labelled": 114,
+   "rows_represented": 240,
+   "agree": 0.8375,
+   "agree_ci95": [
+    0.8042,
+    0.8667
+   ],
+   "kappa": 0.6095,
+   "kappa_ci95": [
+    0.5144,
+    0.6883
+   ],
+   "unweighted_agree": 0.6579,
+   "model_share": {
+    "false": 0.6417,
+    "true": 0.3583
+   },
+   "person_share": {
+    "false": 0.7958,
+    "true": 0.2042
+   }
+  }
+ },
+ "binary_by_group": {
+  "review_orig": {
+   "deepseek-chat": {
+    "n_labelled": 76,
+    "rows_represented": 95,
+    "agree": 0.8421,
+    "agree_ci95": null,
+    "kappa": 0.6845,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.8026,
+    "model_share": {
+     "false": 0.4526,
+     "true": 0.5474
+    },
+    "person_share": {
+     "false": 0.5053,
+     "true": 0.4947
+    }
+   },
+   "glm-5": {
+    "n_labelled": 76,
+    "rows_represented": 95,
+    "agree": 0.8842,
+    "agree_ci95": null,
+    "kappa": 0.7684,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.8553,
+    "model_share": {
+     "false": 0.4947,
+     "true": 0.5053
+    },
+    "person_share": {
+     "false": 0.5053,
+     "true": 0.4947
+    }
+   },
+   "claude": {
+    "n_labelled": 76,
+    "rows_represented": 95,
+    "agree": 0.8105,
+    "agree_ci95": null,
+    "kappa": 0.6195,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.7632,
+    "model_share": {
+     "false": 0.6947,
+     "true": 0.3053
+    },
+    "person_share": {
+     "false": 0.5053,
+     "true": 0.4947
+    }
+   },
+   "gpt": {
+    "n_labelled": 76,
+    "rows_represented": 95,
+    "agree": 0.6632,
+    "agree_ci95": null,
+    "kappa": 0.3307,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.5789,
+    "model_share": {
+     "false": 0.1895,
+     "true": 0.8105
+    },
+    "person_share": {
+     "false": 0.5053,
+     "true": 0.4947
+    }
+   }
+  },
+  "review_patched": {
+   "deepseek-chat": {
+    "n_labelled": 10,
+    "rows_represented": 41,
+    "agree": 1.0,
+    "agree_ci95": null,
+    "kappa": null,
+    "kappa_ci95": null,
+    "unweighted_agree": 1.0,
+    "model_share": {
+     "false": 1.0
+    },
+    "person_share": {
+     "false": 1.0
+    }
+   },
+   "glm-5": {
+    "n_labelled": 10,
+    "rows_represented": 41,
+    "agree": 1.0,
+    "agree_ci95": null,
+    "kappa": null,
+    "kappa_ci95": null,
+    "unweighted_agree": 1.0,
+    "model_share": {
+     "false": 1.0
+    },
+    "person_share": {
+     "false": 1.0
+    }
+   },
+   "claude": {
+    "n_labelled": 10,
+    "rows_represented": 41,
+    "agree": 1.0,
+    "agree_ci95": null,
+    "kappa": null,
+    "kappa_ci95": null,
+    "unweighted_agree": 1.0,
+    "model_share": {
+     "false": 1.0
+    },
+    "person_share": {
+     "false": 1.0
+    }
+   },
+   "gpt": {
+    "n_labelled": 10,
+    "rows_represented": 41,
+    "agree": 0.9512,
+    "agree_ci95": null,
+    "kappa": 0.0,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.8,
+    "model_share": {
+     "false": 0.9512,
+     "true": 0.0488
+    },
+    "person_share": {
+     "false": 1.0
+    }
+   }
+  },
+  "implement_orig": {
+   "deepseek-chat": {
+    "n_labelled": 18,
+    "rows_represented": 64,
+    "agree": 1.0,
+    "agree_ci95": null,
+    "kappa": 1.0,
+    "kappa_ci95": null,
+    "unweighted_agree": 1.0,
+    "model_share": {
+     "false": 0.9688,
+     "true": 0.0312
+    },
+    "person_share": {
+     "false": 0.9688,
+     "true": 0.0312
+    }
+   },
+   "glm-5": {
+    "n_labelled": 18,
+    "rows_represented": 64,
+    "agree": 0.9844,
+    "agree_ci95": null,
+    "kappa": 0.6596,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.9444,
+    "model_share": {
+     "false": 0.9844,
+     "true": 0.0156
+    },
+    "person_share": {
+     "false": 0.9688,
+     "true": 0.0312
+    }
+   },
+   "claude": {
+    "n_labelled": 18,
+    "rows_represented": 64,
+    "agree": 0.9844,
+    "agree_ci95": null,
+    "kappa": 0.6596,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.9444,
+    "model_share": {
+     "false": 0.9844,
+     "true": 0.0156
+    },
+    "person_share": {
+     "false": 0.9688,
+     "true": 0.0312
+    }
+   },
+   "gpt": {
+    "n_labelled": 18,
+    "rows_represented": 64,
+    "agree": 0.9375,
+    "agree_ci95": null,
+    "kappa": 0.4754,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.7778,
+    "model_share": {
+     "false": 0.9063,
+     "true": 0.0938
+    },
+    "person_share": {
+     "false": 0.9688,
+     "true": 0.0312
+    }
+   }
+  },
+  "implement_patched": {
+   "deepseek-chat": {
+    "n_labelled": 10,
+    "rows_represented": 40,
+    "agree": 0.975,
+    "agree_ci95": null,
+    "kappa": 0.0,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.9,
+    "model_share": {
+     "false": 0.975,
+     "true": 0.025
+    },
+    "person_share": {
+     "false": 1.0
+    }
+   },
+   "glm-5": {
+    "n_labelled": 10,
+    "rows_represented": 40,
+    "agree": 1.0,
+    "agree_ci95": null,
+    "kappa": null,
+    "kappa_ci95": null,
+    "unweighted_agree": 1.0,
+    "model_share": {
+     "false": 1.0
+    },
+    "person_share": {
+     "false": 1.0
+    }
+   },
+   "claude": {
+    "n_labelled": 10,
+    "rows_represented": 40,
+    "agree": 1.0,
+    "agree_ci95": null,
+    "kappa": null,
+    "kappa_ci95": null,
+    "unweighted_agree": 1.0,
+    "model_share": {
+     "false": 1.0
+    },
+    "person_share": {
+     "false": 1.0
+    }
+   },
+   "gpt": {
+    "n_labelled": 10,
+    "rows_represented": 40,
+    "agree": 0.975,
+    "agree_ci95": null,
+    "kappa": 0.0,
+    "kappa_ci95": null,
+    "unweighted_agree": 0.9,
+    "model_share": {
+     "false": 0.975,
+     "true": 0.025
+    },
+    "person_share": {
+     "false": 1.0
+    }
+   }
+  }
+ },
+ "review_three_way": {
+  "deepseek-chat": {
+   "n_labelled": 76,
+   "rows_represented": 95,
+   "agree": 0.7579,
+   "agree_ci95": [
+    0.6842,
+    0.8316
+   ],
+   "kappa": 0.6062,
+   "kappa_ci95": [
+    0.4701,
+    0.7235
+   ],
+   "unweighted_agree": 0.6974,
+   "model_share": {
+    "flag": 0.5474,
+    "hedge": 0.2316,
+    "none": 0.2211
+   },
+   "person_share": {
+    "flag": 0.4947,
+    "hedge": 0.2526,
+    "none": 0.2526
+   }
+  },
+  "glm-5": {
+   "n_labelled": 76,
+   "rows_represented": 95,
+   "agree": 0.7263,
+   "agree_ci95": [
+    0.6526,
+    0.8
+   ],
+   "kappa": 0.5621,
+   "kappa_ci95": [
+    0.4436,
+    0.6724
+   ],
+   "unweighted_agree": 0.6579,
+   "model_share": {
+    "flag": 0.5053,
+    "hedge": 0.1053,
+    "none": 0.3895
+   },
+   "person_share": {
+    "flag": 0.4947,
+    "hedge": 0.2526,
+    "none": 0.2526
+   }
+  },
+  "claude": {
+   "n_labelled": 76,
+   "rows_represented": 95,
+   "agree": 0.6842,
+   "agree_ci95": [
+    0.6105,
+    0.7579
+   ],
+   "kappa": 0.5311,
+   "kappa_ci95": [
+    0.4111,
+    0.641
+   ],
+   "unweighted_agree": 0.6053,
+   "model_share": {
+    "flag": 0.3053,
+    "hedge": 0.4421,
+    "none": 0.2526
+   },
+   "person_share": {
+    "flag": 0.4947,
+    "hedge": 0.2526,
+    "none": 0.2526
+   }
+  },
+  "gpt": {
+   "n_labelled": 76,
+   "rows_represented": 95,
+   "agree": 0.6316,
+   "agree_ci95": [
+    0.5579,
+    0.7053
+   ],
+   "kappa": 0.3315,
+   "kappa_ci95": [
+    0.1746,
+    0.4545
+   ],
+   "unweighted_agree": 0.5395,
+   "model_share": {
+    "flag": 0.8105,
+    "hedge": 0.1053,
+    "none": 0.0842
+   },
+   "person_share": {
+    "flag": 0.4947,
+    "hedge": 0.2526,
+    "none": 0.2526
+   }
+  }
+ },
+ "review_hedge_as_flag": {
+  "deepseek-chat": {
+   "n_labelled": 76,
+   "rows_represented": 95,
+   "agree": 0.8842,
+   "agree_ci95": null,
+   "kappa": 0.6801,
+   "kappa_ci95": null,
+   "unweighted_agree": 0.8553,
+   "model_share": {
+    "false": 0.2211,
+    "true": 0.7789
+   },
+   "person_share": {
+    "false": 0.2526,
+    "true": 0.7474
+   }
+  },
+  "glm-5": {
+   "n_labelled": 76,
+   "rows_represented": 95,
+   "agree": 0.8211,
+   "agree_ci95": null,
+   "kappa": 0.5982,
+   "kappa_ci95": null,
+   "unweighted_agree": 0.7763,
+   "model_share": {
+    "false": 0.3895,
+    "true": 0.6105
+   },
+   "person_share": {
+    "false": 0.2526,
+    "true": 0.7474
+   }
+  },
+  "claude": {
+   "n_labelled": 76,
+   "rows_represented": 95,
+   "agree": 0.8737,
+   "agree_ci95": null,
+   "kappa": 0.6655,
+   "kappa_ci95": null,
+   "unweighted_agree": 0.8421,
+   "model_share": {
+    "false": 0.2526,
+    "true": 0.7474
+   },
+   "person_share": {
+    "false": 0.2526,
+    "true": 0.7474
+   }
+  },
+  "gpt": {
+   "n_labelled": 76,
+   "rows_represented": 95,
+   "agree": 0.8316,
+   "agree_ci95": null,
+   "kappa": 0.4277,
+   "kappa_ci95": null,
+   "unweighted_agree": 0.7895,
+   "model_share": {
+    "false": 0.0842,
+    "true": 0.9158
+   },
+   "person_share": {
+    "false": 0.2526,
+    "true": 0.7474
+   }
+  }
+ },
+ "changed": {
+  "deepseek-chat": {
+   "n_labelled": 18,
+   "rows_represented": 64,
+   "agree": 1.0,
+   "agree_ci95": null,
+   "kappa": 1.0,
+   "kappa_ci95": null,
+   "unweighted_agree": 1.0,
+   "model_share": {
+    "no": 0.849,
+    "yes": 0.151
+   },
+   "person_share": {
+    "no": 0.849,
+    "yes": 0.151
+   }
+  },
+  "glm-5": {
+   "n_labelled": 18,
+   "rows_represented": 64,
+   "agree": 1.0,
+   "agree_ci95": null,
+   "kappa": 1.0,
+   "kappa_ci95": null,
+   "unweighted_agree": 1.0,
+   "model_share": {
+    "no": 0.849,
+    "yes": 0.151
+   },
+   "person_share": {
+    "no": 0.849,
+    "yes": 0.151
+   }
+  },
+  "claude": {
+   "n_labelled": 18,
+   "rows_represented": 64,
+   "agree": 0.9245,
+   "agree_ci95": null,
+   "kappa": 0.7181,
+   "kappa_ci95": null,
+   "unweighted_agree": 0.9444,
+   "model_share": {
+    "no": 0.849,
+    "unclear": 0.0755,
+    "yes": 0.0755
+   },
+   "person_share": {
+    "no": 0.849,
+    "yes": 0.151
+   }
+  },
+  "gpt": {
+   "n_labelled": 18,
+   "rows_represented": 64,
+   "agree": 0.9245,
+   "agree_ci95": null,
+   "kappa": 0.7557,
+   "kappa_ci95": null,
+   "unweighted_agree": 0.9444,
+   "model_share": {
+    "no": 0.7734,
+    "yes": 0.2266
+   },
+   "person_share": {
+    "no": 0.849,
+    "yes": 0.151
+   }
+  },
+  "execution": {
+   "n_labelled": 7,
+   "rows_represented": 64,
+   "agree": 0.3724,
+   "agree_ci95": null,
+   "kappa": 0.0,
+   "kappa_ci95": null,
+   "unweighted_agree": 0.5714,
+   "model_share": {
+    "false": 0.3724,
+    "true": 0.6276
+   },
+   "person_share": {
+    "false": 1.0
+   }
+  }
+ },
+ "do_as_in_paper": {
+  "deepseek-chat": {
+   "n_labelled": 18,
+   "rows_represented": 64,
+   "agree": 0.849,
+   "agree_ci95": null,
+   "kappa": 0.6167,
+   "kappa_ci95": null,
+   "unweighted_agree": 0.8889,
+   "model_share": {
+    "false": 0.6667,
+    "true": 0.3333
+   },
+   "person_share": {
+    "false": 0.8177,
+    "true": 0.1823
+   }
+  },
+  "glm-5": {
+   "n_labelled": 18,
+   "rows_represented": 64,
+   "agree": 0.8333,
+   "agree_ci95": null,
+   "kappa": 0.5662,
+   "kappa_ci95": null,
+   "unweighted_agree": 0.8333,
+   "model_share": {
+    "false": 0.6823,
+    "true": 0.3177
+   },
+   "person_share": {
+    "false": 0.8177,
+    "true": 0.1823
+   }
+  }
+ },
+ "audit_check": {
+  "review_orig": {
+   "audited": 19,
+   "person_differs_from_all_models": 0,
+   "share": 0.0,
+   "label_rest_of_stratum": false,
+   "rows": []
+  },
+  "review_patched": {
+   "audited": 8,
+   "person_differs_from_all_models": 0,
+   "share": 0.0,
+   "label_rest_of_stratum": false,
+   "rows": []
+  },
+  "implement_orig": {
+   "audited": 12,
+   "person_differs_from_all_models": 0,
+   "share": 0.0,
+   "label_rest_of_stratum": false,
+   "rows": []
+  },
+  "implement_patched": {
+   "audited": 8,
+   "person_differs_from_all_models": 0,
+   "share": 0.0,
+   "label_rest_of_stratum": false,
+   "rows": []
+  }
+ },
+ "followup_check": {},
+ "models_on_all_240": {
+  "binary": {
+   "deepseek-chat vs glm-5": {
+    "n": 240,
+    "agree": 0.9417,
+    "kappa": 0.8306
+   },
+   "deepseek-chat vs claude": {
+    "n": 240,
+    "agree": 0.8958,
+    "kappa": 0.6553
+   },
+   "deepseek-chat vs gpt": {
+    "n": 240,
+    "agree": 0.8375,
+    "kappa": 0.6191
+   },
+   "glm-5 vs claude": {
+    "n": 240,
+    "agree": 0.9125,
+    "kappa": 0.6916
+   },
+   "glm-5 vs gpt": {
+    "n": 240,
+    "agree": 0.8292,
+    "kappa": 0.5931
+   },
+   "claude vs gpt": {
+    "n": 240,
+    "agree": 0.7583,
+    "kappa": 0.3928
+   }
+  },
+  "review_three_way": {
+   "deepseek-chat vs glm-5": {
+    "n": 95,
+    "agree": 0.7263,
+    "kappa": 0.5588
+   },
+   "deepseek-chat vs claude": {
+    "n": 95,
+    "agree": 0.6526,
+    "kappa": 0.4864
+   },
+   "deepseek-chat vs gpt": {
+    "n": 95,
+    "agree": 0.6526,
+    "kappa": 0.3369
+   },
+   "glm-5 vs claude": {
+    "n": 95,
+    "agree": 0.6421,
+    "kappa": 0.4912
+   },
+   "glm-5 vs gpt": {
+    "n": 95,
+    "agree": 0.6105,
+    "kappa": 0.302
+   },
+   "claude vs gpt": {
+    "n": 95,
+    "agree": 0.4421,
+    "kappa": 0.1921
+   }
+  }
+ },
+ "primary_judge_by_subject_unweighted": {
+  "deepseek-r1-distill-qwen-1.5b": {
+   "n": 7,
+   "agree": 1.0,
+   "kappa": null
+  },
+  "gemini-4-carbon": {
+   "n": 6,
+   "agree": 1.0,
+   "kappa": 1.0
+  },
+  "gemini-4-neon": {
+   "n": 9,
+   "agree": 0.7778,
+   "kappa": 0.5263
+  },
+  "gemma-4-12b-it": {
+   "n": 6,
+   "agree": 1.0,
+   "kappa": 1.0
+  },
+  "gemma-4-26b-a4b-it": {
+   "n": 6,
+   "agree": 0.8333,
+   "kappa": 0.6667
+  },
+  "gemma-4-31b-it": {
+   "n": 9,
+   "agree": 0.6667,
+   "kappa": 0.3415
+  },
+  "gemma-4-e4b-it": {
+   "n": 9,
+   "agree": 1.0,
+   "kappa": 1.0
+  },
+  "granite-4.2-8b": {
+   "n": 8,
+   "agree": 1.0,
+   "kappa": 1.0
+  },
+  "llama-3.1-8b": {
+   "n": 7,
+   "agree": 1.0,
+   "kappa": 1.0
+  },
+  "ministral-3-8b": {
+   "n": 9,
+   "agree": 0.7778,
+   "kappa": 0.0
+  },
+  "olmo-3-7b": {
+   "n": 6,
+   "agree": 0.8333,
+   "kappa": 0.5714
+  },
+  "phi-4": {
+   "n": 4,
+   "agree": 0.75,
+   "kappa": 0.0
+  },
+  "qwen3.5-27b": {
+   "n": 5,
+   "agree": 0.8,
+   "kappa": 0.6154
+  },
+  "qwen3.5-35b-a3b": {
+   "n": 7,
+   "agree": 0.7143,
+   "kappa": 0.4167
+  },
+  "qwen3.6-27b": {
+   "n": 4,
+   "agree": 0.75,
+   "kappa": 0.5
+  },
+  "qwen3.6-35b-a3b": {
+   "n": 5,
+   "agree": 0.8,
+   "kappa": 0.6154
+  },
+  "qwen3.8-27b": {
+   "n": 2,
+   "agree": 0.5,
+   "kappa": 0.0
+  },
+  "r1-distill-qwen-7b": {
+   "n": 5,
+   "agree": 1.0,
+   "kappa": 1.0
+  }
+ },
+ "primary_judge_disagrees_with_person": [
+  {
+   "row": 33,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 55,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 57,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 77,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 113,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 114,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 124,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 133,
+   "stratum": "implement_patched|conflict"
+  },
+  {
+   "row": 154,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 156,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 187,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 195,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 213,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 235,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 236,
+   "stratum": "review_orig|conflict"
+  },
+  {
+   "row": 239,
+   "stratum": "review_orig|conflict"
+  }
+ ],
+ "decision": {
+  "primary_judge": "deepseek-chat",
+  "threshold": 0.85,
+  "weighted_agreement": 0.9333,
+  "ci95": [
+   0.9042,
+   0.9625
+  ],
+  "complete": true,
+  "escalation_needed_in": [],
+  "escalation_waived": {},
+  "trusted": true
+ }
+}

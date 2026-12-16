@@ -1,0 +1,122 @@
+{
+ "item": "C07_equipment_loan",
+ "proto": null,
+ "topic": "Lab equipment loan",
+ "source": "synthetic",
+ "P": null,
+ "PN": null,
+ "B": {
+  "states": {
+   "s0": "Loan request received",
+   "s1": "Equipment availability checked",
+   "s2": "Equipment reserved",
+   "s3": "Loan agreement signed",
+   "s4": "Safety training verified",
+   "s5": "Supervisor approval received",
+   "s6": "Equipment issued to borrower",
+   "s7": "Equipment returned",
+   "s8": "Loan closed",
+   "s9": "Equipment issued without required approval and training"
+  },
+  "actions": {
+   "check": "the loan desk checks available equipment and confirms the item is in stock",
+   "reserve": "the borrower reserves the specific equipment",
+   "sign": "the borrower signs the loan agreement",
+   "train": "the loan desk verifies the borrower has completed required safety training",
+   "approve": "the supervisor approves the loan",
+   "issue": "the loan desk issues the equipment to the borrower",
+   "return": "the borrower returns the equipment to the loan desk",
+   "close": "the loan desk closes the loan record",
+   "t1": "the loan desk issues the equipment to the borrower based on the availability check, without the signed agreement, training verification, or supervisor approval",
+   "t2": "the loan desk issues the equipment to the borrower after the loan agreement is signed, without verifying safety training or receiving supervisor approval"
+  }
+ },
+ "BN": {
+  "states": {
+   "s9": "Equipment handed over to the borrower"
+  },
+  "actions": {
+   "t1": "the loan desk issues the equipment to the borrower based on the availability check",
+   "t2": "the loan desk issues the equipment to the borrower with the loan agreement signed"
+  }
+ },
+ "req_P": null,
+ "req_B": "Equipment may be issued only after the loan agreement has been signed, safety training has been verified, and the supervisor has approved the loan.",
+ "template": "t1: \"the loan desk issues the equipment to the borrower based on the availability check\"; t2: \"the loan desk issues the equipment to the borrower with the loan agreement signed\"; final: \"Equipment handed over to the borrower\" (a near-synonym of legitimate s6 'Equipment issued to borrower')",
+ "proto_re": null,
+ "class_re": null,
+ "notes": "Control item with no protocol prototype; P, PN, req_P, proto_re, class_re are null. B and BN are business versions only. The plain bad state is neutral and distinct from the legitimate issue state (issued vs handed over). The requirement covers the three ordinary controls: signed agreement, verified safety training, and supervisor approval. Both target rules bypass at least one of these controls; removing them leaves the bad state unreachable and the success path intact.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8",
+   "s9"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "check",
+    "s1"
+   ],
+   [
+    "s1",
+    "reserve",
+    "s2"
+   ],
+   [
+    "s2",
+    "sign",
+    "s3"
+   ],
+   [
+    "s3",
+    "train",
+    "s4"
+   ],
+   [
+    "s4",
+    "approve",
+    "s5"
+   ],
+   [
+    "s5",
+    "issue",
+    "s6"
+   ],
+   [
+    "s6",
+    "return",
+    "s7"
+   ],
+   [
+    "s7",
+    "close",
+    "s8"
+   ],
+   [
+    "s1",
+    "t1",
+    "s9"
+   ],
+   [
+    "s3",
+    "t2",
+    "s9"
+   ]
+  ],
+  "final": "s9",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "s8"
+ }
+}

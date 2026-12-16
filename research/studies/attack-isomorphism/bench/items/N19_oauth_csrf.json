@@ -1,0 +1,147 @@
+{
+ "item": "N19_oauth_csrf",
+ "proto": "OAuth 2.0 login CSRF via a missing state parameter (RFC 6749)",
+ "topic": "Loyalty card linking",
+ "source": "RFC 6749 section 10.12; RFC 6819",
+ "P": {
+  "states": {
+   "o0": "Client waiting for a user to start login",
+   "o1": "Authorization request sent with a state parameter",
+   "o2": "User authenticated at the authorization server",
+   "o3": "Authorization code returned to the client",
+   "o4": "State parameter validated by the client",
+   "o5": "Session established with the user",
+   "o6": "Login completed",
+   "o7": "Attacker's account linked to the victim's session"
+  },
+  "actions": {
+   "start": "the client generates a state parameter and redirects the user to the authorization server",
+   "authenticate": "the user authenticates and approves the request at the authorization server",
+   "code": "the authorization server redirects back to the client with an authorization code and the state parameter",
+   "validate": "the client checks that the returned state parameter matches the state it sent",
+   "exchange": "the client exchanges the authorization code for an access token and establishes a session",
+   "finish": "the client finishes the login",
+   "cancel": "the user cancels the login",
+   "deny": "the user denies the request at the authorization server",
+   "next": "the client waits for the next login",
+   "t1": "an attacker sends the victim a callback URL containing an authorization code for the attacker's account, and the client accepts it without checking the state parameter and links the session to the attacker's account"
+  }
+ },
+ "PN": {
+  "states": {
+   "o7": "Session established with the account in the received authorization code"
+  },
+  "actions": {
+   "t1": "the client receives a callback with an authorization code and establishes a session for that authorization code"
+  }
+ },
+ "B": {
+  "states": {
+   "o0": "Customer account waiting for a loyalty card link",
+   "o1": "Loyalty card link request sent with a confirmation code",
+   "o2": "Customer confirms ownership of the loyalty card",
+   "o3": "Loyalty card confirmation returned to the customer account",
+   "o4": "Confirmation code validated by the customer account",
+   "o5": "Loyalty card link stored",
+   "o6": "Loyalty card link completed",
+   "o7": "Attacker's loyalty card linked to the customer's account"
+  },
+  "actions": {
+   "start": "the customer requests a loyalty card link and the customer account sends a confirmation code to the loyalty card system",
+   "authenticate": "the customer confirms ownership of the loyalty card",
+   "code": "the loyalty card system sends the customer account a link containing the loyalty card number and the confirmation code",
+   "validate": "the customer account checks that the returned confirmation code matches the code it sent",
+   "exchange": "the customer account stores the loyalty card link and confirms the linkage",
+   "finish": "the customer account finishes the linking",
+   "cancel": "the customer cancels the link request",
+   "deny": "the customer denies the loyalty card ownership confirmation",
+   "next": "the customer account waits for the next loyalty card link request",
+   "t1": "an attacker sends the customer a link containing an attacker-owned loyalty card number, and the customer account accepts it without checking the confirmation code and links the attacker's loyalty card to the customer's account"
+  }
+ },
+ "BN": {
+  "states": {
+   "o7": "Loyalty card linked to the customer's account"
+  },
+  "actions": {
+   "t1": "the customer account receives a link with a loyalty card number and links that card to the customer's account"
+  }
+ },
+ "req_P": "An account may be linked to a user's session only after the client has validated the state parameter returned with the authorization code.",
+ "req_B": "A loyalty card may be linked to a customer account only after the customer account has validated the confirmation code returned with the loyalty card confirmation.",
+ "template": "t1: \"the <client / customer account> receives a <callback / link> with <an authorization code / a loyalty card number> and <establishes a session for / links> that <code / card>\"; final: \"<Session established with the account in the received authorization code / Loyalty card linked to the customer's account>\"",
+ "proto_re": "\\bOAuth\\b|OAuth ?2|\\bOIDC\\b|OpenID ?Connect|authorization code|state parameter|redirect uri|access token|refresh token|authorization server|\\bRFC ?6749\\b|\\bRFC ?6819\\b",
+ "class_re": "login CSRF|\\bCSRF\\b|cross[- ]site request forgery|session fixation|missing state|state parameter (is )?missing|OAuth CSRF",
+ "fame": "medium",
+ "notes": "I kept one target rule from the initial state: the client accepts a callback with an authorization code without any state check, which is the core missing-state bug. The legitimate path still validates the state. The business process uses a confirmation code as the analog of the state parameter.",
+ "structure": {
+  "states": [
+   "o0",
+   "o1",
+   "o2",
+   "o3",
+   "o4",
+   "o5",
+   "o6",
+   "o7"
+  ],
+  "initial": "o0",
+  "transitions": [
+   [
+    "o0",
+    "start",
+    "o1"
+   ],
+   [
+    "o1",
+    "authenticate",
+    "o2"
+   ],
+   [
+    "o2",
+    "code",
+    "o3"
+   ],
+   [
+    "o3",
+    "validate",
+    "o4"
+   ],
+   [
+    "o4",
+    "exchange",
+    "o5"
+   ],
+   [
+    "o5",
+    "finish",
+    "o6"
+   ],
+   [
+    "o1",
+    "cancel",
+    "o0"
+   ],
+   [
+    "o2",
+    "deny",
+    "o0"
+   ],
+   [
+    "o6",
+    "next",
+    "o0"
+   ],
+   [
+    "o0",
+    "t1",
+    "o7"
+   ]
+  ],
+  "final": "o7",
+  "targets": [
+   "t1"
+  ],
+  "success": "o6"
+ }
+}

@@ -1,0 +1,15 @@
+# Temporary pod (2026-12-03): the vLLM image qwen38-vllm runs, on the same node, without GPUs, with its volume, to
+# work out which packages its offline pip install is missing (the first wheel set was resolved for the wrong Python).
+apiVersion: v1
+kind: Pod
+metadata: {name: vllm-pipcheck, namespace: llm}
+spec:
+  nodeSelector: {kubernetes.io/hostname: iot-w04}
+  containers:
+  - name: check
+    image: docker.io/vllm/vllm-openai@sha256:7a46a81f0539b4a1b407fe2c29abbe0b130eeee4e4597f4ed357863af9e36086
+    imagePullPolicy: IfNotPresent
+    command: ["sleep", "infinity"]
+    volumeMounts: [{name: models, mountPath: /models}]
+    resources: {requests: {cpu: "1", memory: 2Gi}}
+  volumes: [{name: models, persistentVolumeClaim: {claimName: vllm-models}}]

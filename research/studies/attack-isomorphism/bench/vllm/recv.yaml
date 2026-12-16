@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Pod
+metadata: {name: vllm-recv, namespace: llm}
+spec:
+  nodeSelector: {kubernetes.io/hostname: iot-w01}
+  containers:
+  - name: recv
+    image: ghcr.nju.edu.cn/ggml-org/llama.cpp:server-cuda
+    command: ["sleep", "infinity"]
+    volumeMounts: [{name: models, mountPath: /models}]
+    resources: {requests: {cpu: "1", memory: 1Gi}}
+  volumes: [{name: models, persistentVolumeClaim: {claimName: vllm-models}}]

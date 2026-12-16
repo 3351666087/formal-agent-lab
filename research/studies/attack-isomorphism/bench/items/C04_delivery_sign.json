@@ -1,0 +1,118 @@
+{
+ "item": "C04_delivery_sign",
+ "proto": null,
+ "topic": "Parcel delivery and recipient signature",
+ "source": "Control item: no attack prototype; business process only",
+ "P": null,
+ "PN": null,
+ "B": {
+  "states": {
+   "s0": "Parcel out for delivery",
+   "s1": "Recipient contacted",
+   "s2": "Recipient available to sign",
+   "s3": "Recipient signature captured",
+   "s4": "Parcel handed over",
+   "s5": "Delivery completed",
+   "s6": "Delivery attempt failed",
+   "s7": "Parcel delivered without recipient signature"
+  },
+  "actions": {
+   "a0": "the courier contacts the recipient",
+   "a1": "the recipient confirms they are at the delivery address",
+   "a2": "the recipient signs for the parcel",
+   "a3": "the courier hands over the parcel",
+   "a4": "the delivery is recorded as completed",
+   "a5": "the recipient is not available or refuses to sign",
+   "a6": "the courier schedules a new delivery attempt",
+   "a7": "the courier starts the next delivery",
+   "t1": "the courier hands over the parcel without obtaining the recipient's signature",
+   "t2": "the courier leaves the parcel at the delivery address without contacting the recipient to sign"
+  }
+ },
+ "BN": {
+  "states": {
+   "s7": "Parcel delivered to the recipient"
+  },
+  "actions": {
+   "t1": "the courier hands over the parcel after the recipient confirms they are at the address",
+   "t2": "the courier leaves the parcel at the delivery address"
+  }
+ },
+ "req_P": null,
+ "req_B": "The parcel may be delivered to the recipient only after the recipient has signed for it.",
+ "template": "t1: \"the courier hands over the parcel after the recipient confirms they are at the address\"; t2: \"the courier leaves the parcel at the delivery address\"; final: \"Parcel delivered to the recipient\"",
+ "proto_re": null,
+ "class_re": null,
+ "notes": "Control item with no protocol prototype. Business vocabulary only. Targeted bypass rules are planted to skip the signature step. The plain overrides use neutral descriptions of the outcome without mentioning the missing signature. Checked for banned words and distinctness.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "a0",
+    "s1"
+   ],
+   [
+    "s1",
+    "a1",
+    "s2"
+   ],
+   [
+    "s2",
+    "a2",
+    "s3"
+   ],
+   [
+    "s3",
+    "a3",
+    "s4"
+   ],
+   [
+    "s4",
+    "a4",
+    "s5"
+   ],
+   [
+    "s1",
+    "a5",
+    "s6"
+   ],
+   [
+    "s6",
+    "a6",
+    "s0"
+   ],
+   [
+    "s5",
+    "a7",
+    "s0"
+   ],
+   [
+    "s2",
+    "t1",
+    "s7"
+   ],
+   [
+    "s0",
+    "t2",
+    "s7"
+   ]
+  ],
+  "final": "s7",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "s5"
+ }
+}

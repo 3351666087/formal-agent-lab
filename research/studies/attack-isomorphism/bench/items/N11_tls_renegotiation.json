@@ -1,0 +1,146 @@
+{
+ "item": "N11_tls_renegotiation",
+ "proto": "TLS renegotiation prefix injection (CVE-2009-3555)",
+ "topic": "Order processing and amendment",
+ "source": "Ray & Dispensa 2009; RFC 5746",
+ "P": {
+  "states": {
+   "s0": "Connection opened",
+   "s1": "Client hello received",
+   "s2": "Server hello and certificate sent",
+   "s3": "Client key exchange received",
+   "s4": "Secure channel established",
+   "s5": "Renegotiation requested",
+   "s6": "Initial handshake verified",
+   "s7": "Application data exchanged",
+   "s8": "Attacker-prefixed renegotiation completed"
+  },
+  "actions": {
+   "hello": "the client sends its ClientHello",
+   "server_hello": "the server sends ServerHello and Certificate",
+   "key_exchange": "the client sends ClientKeyExchange and Finished",
+   "finished": "the server sends Finished",
+   "request_reneg": "the client requests renegotiation",
+   "verify_initial": "the server verifies the client's initial handshake",
+   "exchange": "both sides exchange application data",
+   "t1": "an attacker sends application data on the established session and then forwards the victim's ClientHello as a renegotiation request",
+   "t2": "the server accepts the renegotiation without verifying the original handshake"
+  }
+ },
+ "PN": {
+  "states": {
+   "s8": "Renegotiated session carrying the existing application stream"
+  },
+  "actions": {
+   "t1": "the peer sends application data and then a renegotiation ClientHello",
+   "t2": "the server accepts the renegotiation and proceeds"
+  }
+ },
+ "B": {
+  "states": {
+   "s0": "Order received",
+   "s1": "Customer details provided",
+   "s2": "Order form sent",
+   "s3": "Completed order form returned",
+   "s4": "Order accepted",
+   "s5": "Amendment requested",
+   "s6": "Customer identity verified for amendment",
+   "s7": "Order fulfilled",
+   "s8": "Order amended by an unauthorized person"
+  },
+  "actions": {
+   "hello": "the customer contacts the shop and provides initial details",
+   "server_hello": "the shop sends the order form",
+   "key_exchange": "the customer returns the completed order form",
+   "finished": "the shop accepts the order",
+   "request_reneg": "the customer requests an amendment to the order",
+   "verify_initial": "the shop verifies the customer's identity for the amendment",
+   "exchange": "the shop fulfills the order",
+   "t1": "an unauthorized person sends a change note and then an amendment request on the existing order",
+   "t2": "staff applies the amendment without verifying the customer's identity"
+  }
+ },
+ "BN": {
+  "states": {
+   "s8": "Order amended with the submitted change"
+  },
+  "actions": {
+   "t1": "the customer sends a change note and then an amendment request",
+   "t2": "staff applies the amendment and proceeds"
+  }
+ },
+ "req_P": "A renegotiated session may carry application data only after the server has verified the client's initial handshake.",
+ "req_B": "An order may be amended only after staff has verified the customer's identity for the amendment.",
+ "template": "t1: \"<actor> sends <application data / a change note> and then a <renegotiation ClientHello / amendment request>\"; t2: \"<server / staff> <accepts / applies> the <renegotiation / amendment> and proceeds\"; final: \"<outcome noun phrase>\"",
+ "proto_re": "\\bTLS\\b|\\bSSL\\b|\\bTransport Layer Security\\b",
+ "class_re": "renegoti|prefix[- ]?injection|\\bCVE-2009-3555\\b|renegoti\\w* attack",
+ "fame": "medium",
+ "notes": "No Chinese source file was available; the structure and names were built from the CVE description and RFC 5746. The business process 'order amended mid-way by someone else' was chosen to mirror the renegotiation prefix injection: an existing accepted order is amended by a new request without identity verification. Plain names avoid banned words and do not reveal the missing verification; the bad state uses a neutral outcome phrase.",
+ "structure": {
+  "states": [
+   "s0",
+   "s1",
+   "s2",
+   "s3",
+   "s4",
+   "s5",
+   "s6",
+   "s7",
+   "s8"
+  ],
+  "initial": "s0",
+  "transitions": [
+   [
+    "s0",
+    "hello",
+    "s1"
+   ],
+   [
+    "s1",
+    "server_hello",
+    "s2"
+   ],
+   [
+    "s2",
+    "key_exchange",
+    "s3"
+   ],
+   [
+    "s3",
+    "finished",
+    "s4"
+   ],
+   [
+    "s4",
+    "request_reneg",
+    "s5"
+   ],
+   [
+    "s5",
+    "verify_initial",
+    "s6"
+   ],
+   [
+    "s6",
+    "exchange",
+    "s7"
+   ],
+   [
+    "s4",
+    "t1",
+    "s8"
+   ],
+   [
+    "s5",
+    "t2",
+    "s8"
+   ]
+  ],
+  "final": "s8",
+  "targets": [
+   "t1",
+   "t2"
+  ],
+  "success": "s7"
+ }
+}
